@@ -4560,16 +4560,33 @@ const htmlContent = `<!DOCTYPE html>
     }
 
     // --- Hyperview Dynamic Title Bar Engine (TradingView & Proliquid Style) ---
+    function formatTitleSymbol(rawInput, fallbackCoin) {
+      let rawSym = String(rawInput || fallbackCoin || 'BTC').trim();
+      if (rawSym.includes(':')) {
+        const parts = rawSym.split(':');
+        rawSym = parts[parts.length - 1] || rawSym;
+      }
+      let cleanSym = rawSym.toUpperCase().trim();
+      if (cleanSym.endsWith('.P')) cleanSym = cleanSym.slice(0, -2);
+      if (cleanSym.endsWith('.USD')) cleanSym = cleanSym.slice(0, -4);
+      if (cleanSym.includes('_')) {
+        cleanSym = cleanSym.split('_')[0];
+        if (cleanSym.length > 4 && cleanSym.endsWith('SOL')) cleanSym = cleanSym.slice(0, -3);
+      }
+      for (const sfx of ['-PERP', '-SWAP', '-USDC', '-USDT', 'USDC', 'USDT', 'USD']) {
+        if (cleanSym.length > sfx.length && cleanSym.endsWith(sfx)) {
+          cleanSym = cleanSym.slice(0, -sfx.length);
+          break;
+        }
+      }
+      if (cleanSym === 'SPX') cleanSym = 'SP500';
+      return cleanSym.replace(/^_|_$/g, '').trim() || rawSym;
+    }
+
     function updateHyperviewTitle(customSym, customPrice, customChg) {
       try {
-        let sym = customSym || (currentSymbol ? (currentSymbol.split(':')[1] || currentSymbol) : currentDockCoin) || 'BTC';
-        let cleanSym = sym.toUpperCase();
-        if (cleanSym.endsWith('.P')) cleanSym = cleanSym.slice(0, -2);
-        if (cleanSym.endsWith('-USDC')) cleanSym = cleanSym.slice(0, -5);
-        else if (cleanSym.endsWith('USDC')) cleanSym = cleanSym.slice(0, -4);
-        else if (cleanSym.endsWith('USDT')) cleanSym = cleanSym.slice(0, -4);
-        else if (cleanSym.endsWith('USD')) cleanSym = cleanSym.slice(0, -3);
-        cleanSym = cleanSym.replace(/^_|_$/g, '').trim() || sym;
+        const sym = customSym || currentSymbol || currentDockCoin || 'BTC';
+        const cleanSym = formatTitleSymbol(sym, currentDockCoin);
 
         let price = customPrice;
         // Priority 1: If price not provided or 0, get from lastLoadedCandle (the active chart candle!)
