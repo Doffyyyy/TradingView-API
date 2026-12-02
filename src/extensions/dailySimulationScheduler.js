@@ -88,10 +88,11 @@ async function syncDailySimulation() {
 
     const startDate = new Date('2026-01-01T00:00:00Z');
     const today = new Date();
-    const curYear = today.getFullYear() >= 2026 ? today.getFullYear() : 2026;
-    const curMonth = today.getFullYear() >= 2026 ? Math.max(10, today.getMonth()) : 10;
+    const vnNow = new Date(today.getTime() + (7 * 60 + today.getTimezoneOffset()) * 60000);
+    const curYear = vnNow.getFullYear() > 2026 ? vnNow.getFullYear() : 2026;
+    const curMonth = vnNow.getFullYear() > 2026 ? vnNow.getMonth() : Math.max(10, vnNow.getMonth());
     const endOfMonth = new Date(Date.UTC(curYear, curMonth + 1, 0, 23, 59, 59));
-    const todayEnd = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate(), 23, 59, 59));
+    const todayEnd = new Date(Date.UTC(vnNow.getFullYear(), vnNow.getMonth(), vnNow.getDate(), 23, 59, 59));
     const endCap = endOfMonth.getTime() < todayEnd.getTime() ? endOfMonth : todayEnd;
     const curD = new Date(startDate);
 
@@ -208,6 +209,15 @@ async function syncDailySimulation() {
     }
     netProfit = Math.round(netProfit * 100) / 100;
 
+    const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const sortedDayKeys = Object.keys(daysMap).sort();
+    const latestDayKey = sortedDayKeys[sortedDayKeys.length - 1] || `${vnNow.getFullYear()}-${String(vnNow.getMonth() + 1).padStart(2, '0')}-01`;
+    const latestYear = parseInt(latestDayKey.slice(0, 4), 10) || 2026;
+    const latestMonthIdx = Math.max(0, Math.min(11, (parseInt(latestDayKey.slice(5, 7), 10) || 12) - 1));
+    const periodLabel = latestYear === 2026
+      ? `Jan to ${SHORT_MONTHS[latestMonthIdx]} 2026`
+      : `Jan 2026 to ${SHORT_MONTHS[latestMonthIdx]} ${latestYear}`;
+
     const summary = {
       initialBalance: 10000.0,
       endingBalance: Math.round((10000.0 + netProfit) * 100) / 100,
@@ -221,7 +231,7 @@ async function syncDailySimulation() {
       avgWin: Math.round((res.avgWin || 0) * 100) / 100,
       avgLoss: Math.round((res.avgLoss || 0) * 100) / 100,
       realizedRR: Math.round((res.payoff || 0) * 100) / 100,
-      strategy: 'Strategy V2 (Oliver Kell Enhanced R:R Edition - Jan to Nov 2026)',
+      strategy: `Strategy V2 (Oliver Kell Enhanced R:R Edition - ${periodLabel})`,
       lastSyncedAt: new Date().toISOString(),
     };
 

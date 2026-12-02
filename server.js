@@ -3036,7 +3036,7 @@ const htmlContent = `<!DOCTYPE html>
           <div class="ts-toolbar">
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
               <select class="ts-select sh-select" id="ts-month-mode">
-                <option value="sim6m" selected>Paper Trading Journal (Jan – Nov 2026)</option>
+                <option value="sim6m" selected id="ts-opt-sim6m">Paper Trading Journal (Jan 2026 – Present)</option>
                 <option value="current">Current Live Paper Trading</option>
                 <option value="march2026">March 2026 (Demo Showcase)</option>
               </select>
@@ -3253,7 +3253,7 @@ const htmlContent = `<!DOCTYPE html>
               </div>
               <div class="ts-cal-nav">
                 <button class="ts-cal-nav-btn" id="btn-ts-prev-month" type="button" title="Previous month">&lt;</button>
-                <div class="ts-cal-nav-title" id="ts-cal-title">November 2026</div>
+                <div class="ts-cal-nav-title" id="ts-cal-title">Loading...</div>
                 <button class="ts-cal-nav-btn" id="btn-ts-next-month" type="button" title="Next month">&gt;</button>
               </div>
               <div class="ts-cal-actions">
@@ -4448,26 +4448,89 @@ const htmlContent = `<!DOCTYPE html>
         ]
       }
     };
+    const JOURNAL_MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const JOURNAL_MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+    function getLocalTodayDateStr() {
+      const d = new Date();
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+
+    function parseYearMonthKey(ymStr) {
+      if (typeof ymStr !== "string" || ymStr.length < 7) return null;
+      const y = parseInt(ymStr.slice(0, 4), 10);
+      const m = parseInt(ymStr.slice(5, 7), 10) - 1;
+      if (!isFinite(y) || !isFinite(m) || m < 0 || m > 11) return null;
+      return y * 12 + m;
+    }
+
+    function buildSimMonthList(simData, paperStatus) {
+      const startYm = 2026 * 12 + 0; // 2026-01
+      let maxYm = 2026 * 12 + 10;    // Floor: 2026-11
+      const now = new Date();
+      const nowYm = now.getFullYear() * 12 + now.getMonth();
+      if (nowYm > maxYm) maxYm = nowYm;
+
+      if (simData && simData.daysMap) {
+        for (const k of Object.keys(simData.daysMap)) {
+          const ym = parseYearMonthKey(k.slice(0, 7));
+          if (ym !== null && ym > maxYm) maxYm = ym;
+        }
+      }
+      if (paperStatus && Array.isArray(paperStatus.allTrades)) {
+        paperStatus.allTrades.forEach(t => {
+          const dt = t.exitTime || t.entryTime;
+          const ym = parseYearMonthKey(dt ? dt.slice(0, 7) : "");
+          if (ym !== null && ym > maxYm) maxYm = ym;
+        });
+      }
+
+      const list = [];
+      for (let ym = startYm; ym <= maxYm; ym++) {
+        const y = Math.floor(ym / 12);
+        const m = ym % 12;
+        const prefix = y + "-" + String(m + 1).padStart(2, "0");
+        list.push({
+          name: JOURNAL_MONTH_NAMES[m] + " " + y,
+          year: y,
+          month: m,
+          prefix: prefix,
+          isLive: prefix >= "2026-11"
+        });
+      }
+      return list;
+    }
+
     let currentJournalMode = "sim6m";
-    let currentSelectedDate = "2026-10-04";
+    let currentSelectedDate = getLocalTodayDateStr();
     let cachedPaperStatus = null;
     let cachedSim6mData = null;
     let lastSimFetchStatus = 0;
     let currentJournalDaysMap = {};
-    let simActiveMonthIndex = 10;
-    const simMonthList = [
-      { name: "January 2026", year: 2026, month: 0, prefix: "2026-01" },
-      { name: "February 2026", year: 2026, month: 1, prefix: "2026-02" },
-      { name: "March 2026", year: 2026, month: 2, prefix: "2026-03" },
-      { name: "April 2026", year: 2026, month: 3, prefix: "2026-04" },
-      { name: "May 2026", year: 2026, month: 4, prefix: "2026-05" },
-      { name: "June 2026", year: 2026, month: 5, prefix: "2026-06" },
-      { name: "July 2026", year: 2026, month: 6, prefix: "2026-07" },
-      { name: "August 2026", year: 2026, month: 7, prefix: "2026-08" },
-      { name: "September 2026", year: 2026, month: 8, prefix: "2026-09" },
-      { name: "October 2026", year: 2026, month: 9, prefix: "2026-10" },
-      { name: "November 2026", year: 2026, month: 10, prefix: "2026-11", isLive: true }
-    ];
+    let simMonthList = buildSimMonthList(null, null);
+    let simActiveMonthIndex = simMonthList.length - 1;
+    let simUserNavigated = false;
+
+    function syncSimMonthList(simData, paperStatus) {
+      const prevPrefix = simMonthList[simActiveMonthIndex] ? simMonthList[simActiveMonthIndex].prefix : null;
+      simMonthList = buildSimMonthList(simData, paperStatus);
+      if (!simUserNavigated) {
+        simActiveMonthIndex = simMonthList.length - 1;
+      } else {
+        const foundIdx = prevPrefix ? simMonthList.findIndex(item => item.prefix === prevPrefix) : -1;
+        simActiveMonthIndex = foundIdx >= 0 ? foundIdx : (simMonthList.length - 1);
+      }
+      const simOpt = document.getElementById("ts-opt-sim6m");
+      if (simOpt && simMonthList.length > 0) {
+        const lastM = simMonthList[simMonthList.length - 1];
+        if (lastM.year === 2026) {
+          simOpt.textContent = "Paper Trading Journal (Jan – " + JOURNAL_MONTH_SHORT[lastM.month] + " 2026)";
+        } else {
+          simOpt.textContent = "Paper Trading Journal (Jan 2026 – " + JOURNAL_MONTH_SHORT[lastM.month] + " " + lastM.year + ")";
+        }
+      }
+    }
+    syncSimMonthList(null, null);
 
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -9609,32 +9672,35 @@ const htmlContent = `<!DOCTYPE html>
       return null;
     }
 
+    function updateJournalNavButtons() {
+      const prevBtn = document.getElementById("btn-ts-prev-month");
+      const nextBtn = document.getElementById("btn-ts-next-month");
+      if (!prevBtn || !nextBtn) return;
+      if (currentJournalMode === "sim6m") {
+        const atStart = simActiveMonthIndex <= 0;
+        const atEnd = simActiveMonthIndex >= simMonthList.length - 1;
+        prevBtn.disabled = atStart;
+        nextBtn.disabled = atEnd;
+        prevBtn.style.opacity = atStart ? "0.35" : "1";
+        nextBtn.style.opacity = atEnd ? "0.35" : "1";
+        prevBtn.title = "Previous month";
+        nextBtn.title = "Next month";
+      } else {
+        prevBtn.disabled = true;
+        nextBtn.disabled = true;
+        prevBtn.style.opacity = "0.35";
+        nextBtn.style.opacity = "0.35";
+        const tip = "Chuyển sang chế độ Paper Trading Journal để duyệt các tháng";
+        prevBtn.title = tip;
+        nextBtn.title = tip;
+      }
+    }
+
     async function renderJournalDashboard() {
       const modeSelect = document.getElementById("ts-month-mode");
       if (modeSelect) currentJournalMode = modeSelect.value;
 
-      const prevBtn = document.getElementById("btn-ts-prev-month");
-      const nextBtn = document.getElementById("btn-ts-next-month");
-      if (prevBtn && nextBtn) {
-        if (currentJournalMode === "sim6m") {
-          const atStart = simActiveMonthIndex <= 0;
-          const atEnd = simActiveMonthIndex >= simMonthList.length - 1;
-          prevBtn.disabled = atStart;
-          nextBtn.disabled = atEnd;
-          prevBtn.style.opacity = atStart ? "0.35" : "1";
-          nextBtn.style.opacity = atEnd ? "0.35" : "1";
-          prevBtn.title = "Previous month";
-          nextBtn.title = "Next month";
-        } else {
-          prevBtn.disabled = true;
-          nextBtn.disabled = true;
-          prevBtn.style.opacity = "0.35";
-          nextBtn.style.opacity = "0.35";
-          const tip = "Chuyển sang chế độ Backtest 2026 để duyệt các tháng";
-          prevBtn.title = tip;
-          nextBtn.title = tip;
-        }
-      }
+      updateJournalNavButtons();
 
       const calTitle = document.getElementById("ts-cal-title");
       const gridBody = document.getElementById("ts-cal-grid-body");
@@ -9648,8 +9714,10 @@ const htmlContent = `<!DOCTYPE html>
       let lossSum = 0;
       let longPnl = 0;
       let shortPnl = 0;
-      let year = 2026;
-      let month = 10; // November
+      const nowInit = new Date();
+      let year = nowInit.getFullYear();
+      let month = nowInit.getMonth();
+      const todayLocalStr = getLocalTodayDateStr();
 
       // Always ensure fresh paper status is available
       if (!cachedPaperStatus && typeof refreshPaperStatus === 'function') {
@@ -9659,23 +9727,36 @@ const htmlContent = `<!DOCTYPE html>
       if (currentJournalMode === "sim6m") {
         const LIVE_CUTOFF_DATE = "2026-11-21";
         const simData = await loadSim6mData();
+        syncSimMonthList(simData, cachedPaperStatus);
+        updateJournalNavButtons();
+
         const mInfo = simMonthList[simActiveMonthIndex] || simMonthList[simMonthList.length - 1];
         if (calTitle) {
-          if (!simData && lastSimFetchStatus === 403) {
-            calTitle.textContent = mInfo.name + " (Cần đăng nhập Admin để xem lịch sử Sim)";
+          if (mInfo.prefix >= "2026-12") {
+            calTitle.textContent = mInfo.name + " (Live Paper)";
+          } else if (!simData && lastSimFetchStatus === 403) {
+            if (mInfo.prefix === "2026-11") {
+              calTitle.textContent = mInfo.name + " (Live từ 21/11 · Sim cần Admin)";
+            } else {
+              calTitle.textContent = mInfo.name + " (Cần đăng nhập Admin để xem lịch sử Sim)";
+            }
+          } else if (mInfo.prefix === "2026-11") {
+            calTitle.textContent = mInfo.name + " (Sim + Live)";
           } else {
-            calTitle.textContent = mInfo.name + (mInfo.prefix >= "2026-11" ? " (Sim + Live)" : " (Enhanced R:R Sim)");
+            calTitle.textContent = mInfo.name + " (Enhanced R:R Sim)";
           }
         }
         year = mInfo.year;
         month = mInfo.month;
 
-        // Pre-fill all calendar days in active month
+        // Pre-fill only elapsed calendar days in active month (omit future days)
         daysMap = {};
         const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
         for (let d = 1; d <= daysInMonth; d++) {
           const dStr = mInfo.prefix + '-' + String(d).padStart(2, '0');
-          daysMap[dStr] = { pnl: 0, trades: [] };
+          if (dStr <= todayLocalStr) {
+            daysMap[dStr] = { pnl: 0, trades: [] };
+          }
         }
 
         // 1. Load Enhanced Oliver Kell R:R Simulation for dates < 2026-11-21 (Jan - Nov 20, 2026)
@@ -9691,7 +9772,8 @@ const htmlContent = `<!DOCTYPE html>
         }
 
         // 2. Merge authentic Live Paper Trades from 2026-11-21 onwards
-        if (cachedPaperStatus && cachedPaperStatus.allTrades) {
+        const hasLivePaperTrades = Boolean(cachedPaperStatus && Array.isArray(cachedPaperStatus.allTrades));
+        if (hasLivePaperTrades) {
           cachedPaperStatus.allTrades.forEach(t => {
             const exitTime = t.exitTime || t.entryTime;
             if (!exitTime) return;
@@ -9718,6 +9800,15 @@ const htmlContent = `<!DOCTYPE html>
               });
             }
           });
+        } else if (simData && simData.daysMap) {
+          for (const [dStr, dObj] of Object.entries(simData.daysMap)) {
+            if (dStr.startsWith(mInfo.prefix) && dStr >= LIVE_CUTOFF_DATE) {
+              daysMap[dStr] = {
+                pnl: Math.round(Number(dObj.pnl || 0) * 100) / 100,
+                trades: [...(dObj.trades || [])]
+              };
+            }
+          }
         }
 
         // Calculate stats for all trades in this active month
@@ -9736,7 +9827,11 @@ const htmlContent = `<!DOCTYPE html>
             totalPnl += pVal;
           });
         }
+        totalPnl = Math.round(totalPnl * 100) / 100;
+        longPnl = Math.round(longPnl * 100) / 100;
+        shortPnl = Math.round(shortPnl * 100) / 100;
       } else if (currentJournalMode === "march2026") {
+        syncSimMonthList(cachedSim6mData, cachedPaperStatus);
         if (calTitle) calTitle.textContent = "March 2026";
         year = 2026;
         month = 2;
@@ -9749,13 +9844,21 @@ const htmlContent = `<!DOCTYPE html>
         longPnl = 1630.0;
         shortPnl = 1265.0;
       } else {
+        syncSimMonthList(cachedSim6mData, cachedPaperStatus);
         const now = new Date();
         year = now.getFullYear();
         month = now.getMonth();
-        const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-        if (calTitle) calTitle.textContent = monthNames[month] + " " + year + " (Live Paper)";
+        if (calTitle) calTitle.textContent = JOURNAL_MONTH_NAMES[month] + " " + year + " (Live Paper)";
 
         const currentMonthPrefix = year + "-" + String(month + 1).padStart(2, "0");
+        const daysInCurMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+        for (let d = 1; d <= daysInCurMonth; d++) {
+          const dStr = currentMonthPrefix + "-" + String(d).padStart(2, "0");
+          if (dStr <= todayLocalStr) {
+            daysMap[dStr] = { pnl: 0, trades: [] };
+          }
+        }
+
         const allTrades = (cachedPaperStatus && cachedPaperStatus.allTrades) || [];
         allTrades.forEach(t => {
           const exitTime = t.exitTime || t.entryTime;
@@ -9763,14 +9866,15 @@ const htmlContent = `<!DOCTYPE html>
           const dStr = exitTime.slice(0, 10);
           if (dStr.startsWith(currentMonthPrefix)) {
             if (!daysMap[dStr]) daysMap[dStr] = { pnl: 0, trades: [] };
-            daysMap[dStr].pnl += (t.pnl || 0);
+            const tPnl = Math.round(Number(t.pnl || 0) * 100) / 100;
+            daysMap[dStr].pnl = Math.round((daysMap[dStr].pnl + tPnl) * 100) / 100;
             daysMap[dStr].trades.push({
               id: t.id,
               symbol: t.symbol,
               side: t.side,
               entryPrice: t.entryPrice,
               exitPrice: t.exitPrice,
-              pnl: t.pnl,
+              pnl: tPnl,
               pnlPercent: t.pnlPercent,
               strategy: t.strategy,
               reason: t.reason,
@@ -9779,26 +9883,21 @@ const htmlContent = `<!DOCTYPE html>
               exitTime: exitTime
             });
 
-            if (t.pnl > 0) {
+            if (tPnl > 0) {
               winCount++;
-              winSum += t.pnl;
-            } else {
+              winSum += tPnl;
+            } else if (tPnl < 0) {
               lossCount++;
-              lossSum += Math.abs(t.pnl);
+              lossSum += Math.abs(tPnl);
             }
-            if (t.side === "LONG") longPnl += t.pnl;
-            else shortPnl += t.pnl;
-            totalPnl += t.pnl;
+            if (t.side === "LONG") longPnl += tPnl;
+            else shortPnl += tPnl;
+            totalPnl += tPnl;
           }
         });
-
-        const todayStr = new Date().toISOString().slice(0, 10);
-        if (cachedPaperStatus && cachedPaperStatus.dailyPnl !== undefined && !daysMap[todayStr]) {
-          daysMap[todayStr] = {
-            pnl: cachedPaperStatus.dailyPnl,
-            trades: cachedPaperStatus.recentTrades || []
-          };
-        }
+        totalPnl = Math.round(totalPnl * 100) / 100;
+        longPnl = Math.round(longPnl * 100) / 100;
+        shortPnl = Math.round(shortPnl * 100) / 100;
       }
 
       // 1. Update 5 KPI Cards
@@ -10102,6 +10201,7 @@ const htmlContent = `<!DOCTYPE html>
       if (currentJournalMode !== "sim6m") return;
       if (simActiveMonthIndex > 0) {
         simActiveMonthIndex--;
+        simUserNavigated = true;
         renderJournalDashboard();
       }
     });
@@ -10109,6 +10209,7 @@ const htmlContent = `<!DOCTYPE html>
       if (currentJournalMode !== "sim6m") return;
       if (simActiveMonthIndex < simMonthList.length - 1) {
         simActiveMonthIndex++;
+        simUserNavigated = simActiveMonthIndex < simMonthList.length - 1;
         renderJournalDashboard();
       }
     });
