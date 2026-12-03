@@ -370,6 +370,9 @@ const htmlContent = `<!DOCTYPE html>
   <title id="page-title">Hyperview</title>
   <link id="page-favicon" rel="icon" type="image/svg+xml" href="/public/favicon.svg">
   <link rel="alternate icon" href="/public/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="/public/lightweight-charts.js"></script>
   <script src="/public/drawingTools.js"></script>
   <script src="/public/replayStudio.js"></script>
@@ -377,160 +380,149 @@ const htmlContent = `<!DOCTYPE html>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
-      --bg-primary: #0f1117;
-      --bg-secondary: #181b24;
-      --bg-tertiary: #222634;
-      --text-primary: #f0f3f6;
-      --text-secondary: #8c93a3;
-      --border-color: #2b3040;
-      --accent-green: #26a69a;
-      --accent-red: #ef5350;
-      --accent-blue: #2962ff;
+      --bg-primary: #09090b;
+      --bg-secondary: #0c0c0f;
+      --bg-surface: #111114;
+      --bg-tertiary: #18181b;
+      --text-primary: #fafafa;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --border-color: #27272a;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --accent-green: #10b981;
+      --accent-red: #ef4444;
+      --accent-blue: #3b82f6;
       --accent-yellow: #f59e0b;
       --accent-purple: #a855f7;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
     body {
-      background: #080b12 radial-gradient(circle at 50% 0%, #111728 0%, #06080e 100%);
+      background: var(--bg-primary);
       color: var(--text-primary); height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+      font-size: 12.5px;
     }
 
     header {
-      background: rgba(12, 16, 26, 0.72) !important;
-      backdrop-filter: blur(24px) saturate(190%) !important;
-      -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
-      padding: 8px 16px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0 16px;
+      min-height: 48px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
       z-index: 20;
+      flex-shrink: 0;
     }
-    .brand-section { display: flex; align-items: center; gap: 10px; }
+    .brand-section { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .brand-wordmark {
+      font-size: 16px; font-weight: 700; letter-spacing: -0.025em; color: #fafafa;
+      display: flex; align-items: center; gap: 8px;
+    }
     .badge {
-      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
-      background: rgba(38, 166, 154, 0.12) !important; color: #4ade80 !important;
-      border-radius: 999px; font-size: 11px; font-weight: 700;
-      border: 1px solid rgba(74, 222, 128, 0.28) !important;
-      backdrop-filter: blur(8px) !important;
-      box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.15);
+      display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px;
+      background: rgba(16, 185, 129, 0.1); color: #34d399;
+      border-radius: 999px; font-size: 11px; font-weight: 600;
+      border: 1px solid rgba(16, 185, 129, 0.28);
     }
-    .badge-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 8px #4ade80; animation: pulse 1.8s infinite; }
-    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.85); } }
+    .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: #10b981; }
 
-    .nav-tabs { display: flex; gap: 6px; align-items: center; }
-    .tab-btn {
-      background: rgba(255, 255, 255, 0.035); color: #94a3b8; border: 1px solid rgba(255, 255, 255, 0.07);
-      padding: 6px 12px; border-radius: 8px; font-size: 11.5px; font-weight: 600; cursor: pointer;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); backdrop-filter: blur(8px);
-      box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.1);
+    .nav-tabs {
+      display: flex; gap: 4px; align-items: center; overflow-x: auto; scrollbar-width: none; min-width: 0;
     }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      background: transparent; color: var(--text-secondary); border: 1px solid transparent;
+      height: 32px; padding: 0 10px; border-radius: 6px; font-size: 12.5px; font-weight: 500; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0;
+      transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tab-btn svg { flex-shrink: 0; opacity: 0.78; }
     .tab-btn:hover {
-      color: #fff; background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.16);
-      transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25), inset 0 1px 0.5px rgba(255, 255, 255, 0.18);
+      color: var(--text-primary); background: var(--bg-tertiary); border-color: transparent;
     }
     .tab-btn.active {
-      background: linear-gradient(135deg, rgba(37, 99, 235, 0.9), rgba(29, 78, 216, 0.95)) !important;
-      color: #fff !important; border: 1px solid rgba(96, 165, 250, 0.45) !important;
-      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.3) !important;
+      background: var(--bg-tertiary); color: var(--text-primary); border-color: #3f3f46; font-weight: 600;
     }
+    .tab-btn.active svg { opacity: 1; color: #fafafa; }
 
-    .content-area { flex: 1; position: relative; overflow: hidden; }
-    .view-panel { width: 100%; height: 100%; display: none; flex-direction: column; }
+    .content-area { flex: 1; position: relative; overflow: hidden; min-height: 0; }
+    .view-panel { width: 100%; height: 100%; display: none; flex-direction: column; min-height: 0; }
     .view-panel.active { display: flex; }
 
     .controls-bar {
-      background: rgba(16, 20, 32, 0.72) !important;
-      backdrop-filter: blur(20px) saturate(180%) !important;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
       padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
-    .preset-group, .tf-group { display: flex; gap: 4px; }
+    .preset-group, .tf-group { display: flex; gap: 3px; }
     .btn {
-      background: rgba(255, 255, 255, 0.04); color: #94a3b8; border: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 5px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 600; cursor: pointer;
-      backdrop-filter: blur(6px); transition: all 0.15s;
+      background: var(--bg-tertiary); color: var(--text-secondary); border: 1px solid var(--border-color);
+      padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer;
+      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .btn:hover { color: #fff; background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.15); }
+    .btn:hover { color: var(--text-primary); background: #222226; border-color: #3f3f46; }
     .btn.active {
-      background: linear-gradient(135deg, rgba(37, 99, 235, 0.9), rgba(29, 78, 216, 0.95)) !important;
-      color: #fff !important; border-color: rgba(96, 165, 250, 0.45) !important;
-      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.3), inset 0 1px 0.5px rgba(255, 255, 255, 0.25);
+      background: #fafafa !important; color: #09090b !important; border-color: #fafafa !important; font-weight: 600;
     }
 
     .search-input {
-      background: var(--bg-tertiary); border: 1px solid var(--border-color);
-      color: var(--text-primary); padding: 5px 10px; border-radius: 5px; font-size: 12px; outline: none; width: 180px;
+      background: var(--bg-primary); border: 1px solid var(--border-color);
+      color: var(--text-primary); padding: 6px 10px; border-radius: 6px; font-size: 12.5px; outline: none; width: 180px;
     }
 
-    /* Dark Mode Theme for Native Select & Options (Prevents white background on Chrome/Windows) */
+    /* Dark Mode Theme for Native Select & Options */
     select {
-      background-color: #151924 !important;
-      color: #f0f3f6 !important;
-      border: 1px solid rgba(255, 255, 255, 0.15) !important;
+      background-color: #09090b !important;
+      color: #fafafa !important;
+      border: 1px solid #27272a !important;
     }
     select option {
-      background-color: #131722 !important;
-      color: #f0f3f6 !important;
+      background-color: #0c0c0f !important;
+      color: #fafafa !important;
       padding: 6px 10px;
     }
     select option:checked, select option:hover {
-      background-color: #2563eb !important;
+      background-color: #27272a !important;
       color: #ffffff !important;
     }
 
-    #chart-container { flex: 1; width: 100%; position: relative; }
+    #chart-container { flex: 1; width: 100%; position: relative; min-width: 0; }
     #indicators-hud-stack::-webkit-scrollbar { width: 4px; }
     #indicators-hud-stack::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 2px; }
 
-    /* iOS Liquid Glass Design System */
+    /* Unified Obsidian Zinc Overlay Panels */
     .ios-glass-panel {
       pointer-events: auto;
-      background: rgba(14, 18, 30, 0.65) !important;
-      backdrop-filter: blur(20px) saturate(190%) !important;
-      -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
-      border: 1px solid rgba(255, 255, 255, 0.14) !important;
-      border-radius: 14px !important;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), 
-                  0 4px 12px rgba(0, 0, 0, 0.25), 
-                  inset 0 1px 1px 0 rgba(255, 255, 255, 0.22),
-                  inset 0 -1px 1px 0 rgba(0, 0, 0, 0.25) !important;
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+      background: rgba(12, 12, 15, 0.94) !important;
+      backdrop-filter: blur(12px) !important;
+      -webkit-backdrop-filter: blur(12px) !important;
+      border: 1px solid #27272a !important;
+      border-radius: 10px !important;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6) !important;
+      transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms cubic-bezier(0.22, 1, 0.36, 1) !important;
     }
     .ios-glass-panel:hover {
-      background: rgba(16, 21, 35, 0.78) !important;
-      border-color: rgba(255, 255, 255, 0.22) !important;
-      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55), 
-                  0 6px 16px rgba(0, 0, 0, 0.3), 
-                  inset 0 1px 1px 0 rgba(255, 255, 255, 0.3) !important;
+      background: rgba(17, 17, 20, 0.96) !important;
+      border-color: #3f3f46 !important;
     }
     .ios-glass-card {
-      background: rgba(255, 255, 255, 0.045) !important;
-      backdrop-filter: blur(10px) !important;
-      -webkit-backdrop-filter: blur(10px) !important;
-      border: 1px solid rgba(255, 255, 255, 0.08) !important;
+      background: #09090b !important;
+      border: 1px solid #27272a !important;
       border-radius: 8px !important;
-      box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.15) !important;
     }
     .ios-glass-pill {
-      border-radius: 20px !important;
-      backdrop-filter: blur(8px) !important;
-      -webkit-backdrop-filter: blur(8px) !important;
-      border: 1px solid rgba(255, 255, 255, 0.15) !important;
-      box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.2) !important;
+      border-radius: 999px !important;
+      border: 1px solid #27272a !important;
     }
     .legend-overlay {
-      position: absolute; top: 12px; left: 16px; z-index: 10; pointer-events: none;
-      font-size: 11.5px; line-height: 1.5; background: rgba(13, 17, 28, 0.65);
-      backdrop-filter: blur(16px) saturate(180%);
-      -webkit-backdrop-filter: blur(16px) saturate(180%);
-      padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.12);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0.5px rgba(255, 255, 255, 0.18);
+      position: absolute; top: 10px; left: 12px; z-index: 10; pointer-events: none;
+      font-size: 12px; line-height: 1.45; background: rgba(12, 12, 15, 0.88);
+      padding: 4px 10px; border-radius: 6px; border: 1px solid #27272a;
+      font-variant-numeric: tabular-nums;
     }
     .legend-item { display: inline-block; margin-right: 12px; }
-    .legend-label { color: var(--text-secondary); margin-right: 4px; }
+    .legend-label { color: var(--text-muted); margin-right: 4px; }
 
     .panel-scroll { flex: 1; overflow-y: auto; padding: 20px; }
     .card {
@@ -615,18 +607,18 @@ const htmlContent = `<!DOCTYPE html>
       display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 11px; color: var(--text-secondary);
     }
 
-    /* Proliquid Watchlist Styles */
+    /* Watchlist Panel (Obsidian Zinc Dark) */
     .wl-col-header {
       display: grid;
-      grid-template-columns: 82px 66px 52px 50px 20px;
-      column-gap: 5px;
+      grid-template-columns: minmax(72px, 1.25fr) minmax(54px, 0.9fr) minmax(44px, 0.7fr) minmax(44px, 0.7fr) 16px;
+      column-gap: 4px;
       align-items: center;
-      padding: 6px 14px 6px 8px;
+      padding: 6px 8px;
       border-bottom: 1px solid var(--border-color);
-      font-size: 10.5px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      background: rgba(255, 255, 255, 0.02);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: var(--bg-primary);
       user-select: none;
       box-sizing: border-box;
       width: 100%;
@@ -637,13 +629,13 @@ const htmlContent = `<!DOCTYPE html>
 
     .wl-row {
       display: grid;
-      grid-template-columns: 82px 66px 52px 50px 20px;
-      column-gap: 5px;
+      grid-template-columns: minmax(72px, 1.25fr) minmax(54px, 0.9fr) minmax(44px, 0.7fr) minmax(44px, 0.7fr) 16px;
+      column-gap: 4px;
       align-items: center;
-      padding: 6px 14px 6px 8px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      padding: 7px 8px;
+      border-bottom: 1px solid rgba(39, 39, 42, 0.55);
       cursor: grab;
-      transition: background 0.12s, opacity 0.12s;
+      transition: background-color 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms cubic-bezier(0.22, 1, 0.36, 1);
       position: relative;
       user-select: none;
       box-sizing: border-box;
@@ -652,12 +644,12 @@ const htmlContent = `<!DOCTYPE html>
     .wl-row:active { cursor: grabbing; }
     .wl-row:hover { background: var(--bg-tertiary); }
     .wl-row.active {
-      background: rgba(41, 98, 255, 0.15);
-      border-left: 3px solid var(--accent-blue);
+      background: #18181b;
+      border-left: 2px solid #fafafa;
     }
     .wl-row.dragging {
       opacity: 0.35;
-      background: rgba(41, 98, 255, 0.12);
+      background: rgba(59, 130, 246, 0.12);
       outline: 1px dashed var(--accent-blue);
     }
     .wl-row.drag-over-top {
@@ -666,12 +658,12 @@ const htmlContent = `<!DOCTYPE html>
     .wl-row.drag-over-bottom {
       border-bottom: 2px solid #38bdf8 !important;
     }
-    .wl-left { display: flex; align-items: center; gap: 4px; overflow: hidden; min-width: 0; }
+    .wl-left { display: flex; align-items: center; gap: 5px; overflow: hidden; min-width: 0; }
     .wl-grip {
-      color: #4b5563; font-size: 11px; user-select: none; cursor: grab; padding: 0 1px;
-      transition: color 0.1s; flex-shrink: 0;
+      color: #52525b; font-size: 11px; user-select: none; cursor: grab; padding: 0 1px;
+      transition: color 120ms cubic-bezier(0.22, 1, 0.36, 1); flex-shrink: 0;
     }
-    .wl-row:hover .wl-grip { color: #9ca3af; }
+    .wl-row:hover .wl-grip { color: #a1a1aa; }
     .wl-badge {
       width: 20px; height: 20px; border-radius: 50%;
       background: var(--bg-tertiary); border: 1px solid var(--border-color);
@@ -683,160 +675,161 @@ const htmlContent = `<!DOCTYPE html>
     }
     .wl-fallback {
       width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
-      font-size: 8px; font-weight: 800; color: var(--text-primary); text-transform: uppercase;
+      font-size: 11px; font-weight: 700; color: var(--text-primary); text-transform: uppercase;
     }
-    .wl-info { display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
-    .wl-sym { font-size: 10.5px; font-weight: 700; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .wl-ex { font-size: 8px; color: var(--text-secondary); text-transform: uppercase; }
-    .wl-cell { font-family: monospace; font-size: 10.5px; font-weight: 600; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .wl-cell-last { color: var(--text-primary); font-weight: 700; }
+    .wl-info { display: flex; flex-direction: column; overflow: hidden; min-width: 0; line-height: 1.25; }
+    .wl-sym { font-size: 12px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wl-ex { font-size: 11px; color: var(--text-muted); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wl-cell { font-size: 11.5px; font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wl-cell-last { color: var(--text-primary); font-weight: 600; }
     .wl-del {
-      opacity: 0; color: var(--text-secondary); cursor: pointer; padding: 1px 4px;
-      border-radius: 3px; font-size: 10px; text-align: center; margin-left: 2px; margin-right: 4px;
+      opacity: 0; color: var(--text-muted); cursor: pointer; padding: 1px 3px;
+      border-radius: 4px; font-size: 11px; text-align: center;
+      transition: opacity 140ms cubic-bezier(0.22, 1, 0.36, 1), color 140ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .wl-row:hover .wl-del { opacity: 0.7; }
-    .wl-row .wl-del:hover { opacity: 1; color: var(--accent-red); background: rgba(239, 83, 80, 0.15); }
+    .wl-row:hover .wl-del { opacity: 0.75; }
+    .wl-row .wl-del:hover { opacity: 1; color: var(--accent-red); background: rgba(239, 68, 68, 0.14); }
 
     #watchlist-sidebar {
-      width: 315px;
-      background: rgba(10, 13, 22, 0.72) !important;
-      backdrop-filter: blur(22px) saturate(190%) !important;
-      -webkit-backdrop-filter: blur(22px) saturate(190%) !important;
-      border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+      width: 264px;
+      background: var(--bg-secondary);
+      border-right: 1px solid var(--border-color);
       display: flex; flex-direction: column; height: 100%; flex-shrink: 0; z-index: 5;
       overflow: hidden; box-sizing: border-box;
-      box-shadow: 4px 0 25px rgba(0, 0, 0, 0.35);
     }
     #watchlist-list {
       flex: 1; overflow-y: auto; overflow-x: hidden;
-      scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+      scrollbar-width: thin; scrollbar-color: #27272a transparent;
       scrollbar-gutter: stable;
     }
     #watchlist-list::-webkit-scrollbar { width: 5px; }
     #watchlist-list::-webkit-scrollbar-track { background: transparent; }
-    #watchlist-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 3px; }
+    #watchlist-list::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
 
     .search-sug-item {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 6px 8px; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.04);
-      font-size: 11px; transition: background 0.1s;
+      padding: 6px 8px; cursor: pointer; border-bottom: 1px solid rgba(39, 39, 42, 0.6);
+      font-size: 12px; transition: background-color 140ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .search-sug-item:hover { background: var(--bg-tertiary); }
-    .search-sug-item.active { background: rgba(41, 98, 255, 0.2); }
+    .search-sug-item.active { background: #27272a; }
 
-    /* Hyperliquid Two-Tier Market Header & Chart Toolbar - iOS Liquid Glass */
+    /* Two-Tier Market Header & Chart Toolbar (Obsidian Zinc Dark) */
     .hl-ticker-bar {
       display: flex; align-items: center;
-      padding: 4px 14px;
-      background: rgba(10, 14, 22, 0.70) !important;
-      backdrop-filter: blur(20px) saturate(180%) !important;
-      -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
-      height: 42px; gap: 14px; overflow-x: auto; user-select: none; flex-shrink: 0;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+      padding: 0 12px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      height: 44px; gap: 14px; overflow-x: auto; user-select: none; flex-shrink: 0;
+      scrollbar-width: none;
     }
-    .hl-ticker-bar::-webkit-scrollbar { height: 2px; }
+    .hl-ticker-bar::-webkit-scrollbar { display: none; }
     .hl-ticker-left {
       display: flex; align-items: center; gap: 8px; flex-shrink: 0;
     }
     .hl-drag-handle {
-      color: #64748b; font-size: 14px; cursor: grab; padding: 0 2px;
+      color: var(--text-muted); font-size: 13px; cursor: grab; padding: 0 2px;
     }
     .hl-market-badge {
-      display: flex; align-items: center; gap: 8px; padding: 4px 10px;
-      background: rgba(255, 255, 255, 0.04) !important;
-      border: 1px solid rgba(255, 255, 255, 0.1) !important;
-      border-radius: 9px !important;
-      backdrop-filter: blur(12px) !important;
-      -webkit-backdrop-filter: blur(12px) !important;
-      box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.18);
+      display: flex; align-items: center; gap: 8px; padding: 3px 9px;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
     }
     .hl-badge-sub {
-      font-size: 8px; font-weight: 700; color: #94a3b8; text-transform: uppercase; line-height: 1; letter-spacing: 0.6px; margin-bottom: 3.5px; display: block;
+      font-size: 11px; font-weight: 500; color: var(--text-muted); line-height: 1.1; display: block;
     }
     .hl-badge-title {
-      font-size: 13px; font-weight: 800; color: #fff; line-height: 1.1; letter-spacing: 0.4px;
+      font-size: 13px; font-weight: 600; color: var(--text-primary); line-height: 1.15; letter-spacing: -0.01em;
     }
     .hl-stat-group {
-      display: flex; align-items: center; justify-content: center; gap: 20px;
-      flex: 1; margin: 0 auto;
+      display: flex; align-items: center; justify-content: flex-start; gap: 16px;
+      flex: 1; min-width: 0;
     }
     .hl-stat-item {
       display: flex; flex-direction: column; flex-shrink: 0;
     }
     .hl-stat-lbl {
-      font-size: 8px; color: #8c93a3; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 1.5px;
+      font-size: 11px; color: var(--text-muted); font-weight: 500; line-height: 1.2;
     }
     .hl-stat-val {
-      font-size: 11px; font-weight: 800; color: #fff; line-height: 1.1;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-      font-feature-settings: 'tnum';
-      font-variant-numeric: tabular-nums;
+      font-size: 12.5px; font-weight: 600; color: var(--text-primary); line-height: 1.2;
+      font-variant-numeric: tabular-nums; white-space: nowrap;
     }
     .hl-vdiv {
-      width: 1px; height: 16px; background: rgba(255, 255, 255, 0.08); flex-shrink: 0;
+      width: 1px; height: 16px; background: var(--border-color); flex-shrink: 0;
     }
 
-    /* Tier 2: Chart Toolbar */
+    /* Tier 2: Single-Line Chart Toolbar */
     .hl-chart-toolbar {
       position: relative; z-index: 40;
       display: flex; align-items: center; justify-content: space-between;
-      padding: 3px 12px;
-      background: rgba(12, 16, 26, 0.65) !important;
-      backdrop-filter: blur(16px) saturate(180%) !important;
-      -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
-      height: 34px; gap: 6px; font-size: 11.5px; user-select: none; flex-shrink: 0;
+      padding: 0 8px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      height: 38px; gap: 4px; font-size: 12px; user-select: none; flex-shrink: 0;
+      flex-wrap: nowrap; overflow: visible;
     }
     .hl-tb-left {
-      display: flex; align-items: center; gap: 2px;
+      display: flex; align-items: center; gap: 2px; flex-shrink: 0; white-space: nowrap;
+    }
+    .hl-tb-right {
+      display: flex; align-items: center; gap: 4px; flex-shrink: 0; white-space: nowrap;
     }
     .hl-tf-btn {
-      background: rgba(255, 255, 255, 0.03); border: 1px solid transparent; color: #8c93a3; font-size: 11px; font-weight: 600;
-      padding: 2px 7px; border-radius: 5px; cursor: pointer; transition: all 0.15s;
+      background: transparent; border: 1px solid transparent; color: var(--text-secondary); font-size: 11.5px; font-weight: 500;
+      height: 26px; padding: 0 7px; border-radius: 6px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .hl-tf-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.1); }
+    .hl-tf-btn:hover { color: var(--text-primary); background: var(--bg-tertiary); }
     .hl-tf-btn.active {
-      color: #fff !important; background: rgba(247, 147, 26, 0.2) !important;
-      border-color: rgba(247, 147, 26, 0.4) !important; font-weight: 800;
-      box-shadow: 0 0 10px rgba(247, 147, 26, 0.25);
+      color: #fafafa !important; background: var(--bg-tertiary) !important;
+      border-color: #3f3f46 !important; font-weight: 600;
     }
     .hl-tool-btn {
-      display: flex; align-items: center; gap: 4px; background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      color: #d1d4dc; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; cursor: pointer;
-      backdrop-filter: blur(6px); transition: all 0.15s;
+      display: inline-flex; align-items: center; gap: 5px; background: var(--bg-tertiary);
+      border: 1px solid var(--border-color); white-space: nowrap; flex-shrink: 0;
+      color: var(--text-secondary); font-size: 11.5px; font-weight: 500; height: 26px; padding: 0 9px; border-radius: 6px; cursor: pointer;
+      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .hl-tool-btn:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.15); color: #fff; }
+    .hl-tool-btn:hover { background: #222226; border-color: #3f3f46; color: var(--text-primary); }
     .hl-tool-btn.active {
-      background: rgba(168, 85, 247, 0.2) !important; color: #c084fc !important;
-      border-color: rgba(168, 85, 247, 0.45) !important;
-      box-shadow: 0 0 12px rgba(168, 85, 247, 0.25);
+      background: #fafafa !important; color: #09090b !important; border-color: #fafafa !important; font-weight: 600;
+    }
+    .hl-toggle-btn {
+      display: inline-flex; align-items: center; gap: 5px; background: transparent;
+      border: 1px solid var(--border-color); white-space: nowrap; flex-shrink: 0;
+      color: var(--text-secondary); font-size: 11.5px; font-weight: 500; height: 26px; padding: 0 9px; border-radius: 6px; cursor: pointer;
+      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .hl-toggle-btn:hover { color: var(--text-primary); background: var(--bg-tertiary); }
+    .hl-toggle-btn.active {
+      background: var(--bg-tertiary) !important; color: var(--text-primary) !important; border-color: #3f3f46 !important; font-weight: 600;
     }
     .hl-icon-btn {
-      background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06);
-      color: #8c93a3; font-size: 12px; padding: 3px 6px;
-      border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;
-      transition: all 0.15s;
+      background: var(--bg-tertiary); border: 1px solid var(--border-color);
+      color: var(--text-secondary); font-size: 12px; width: 26px; height: 26px; flex-shrink: 0;
+      border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .hl-icon-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.15); }
+    .hl-icon-btn:hover { color: var(--text-primary); background: #222226; border-color: #3f3f46; }
 
-    /* Vela-Style Drawing Toolbar & Dropdown Menu */
+    /* Drawing Toolbar & Dropdown Menu */
     .draw-tool-btn {
       width: 28px; height: 28px;
       display: flex; align-items: center; justify-content: center;
       background: transparent; border: 1px solid transparent;
-      color: #94a3b8; border-radius: 6px; cursor: pointer;
-      transition: all 0.15s ease;
+      color: var(--text-secondary); border-radius: 6px; cursor: pointer;
+      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .draw-tool-btn:hover {
-      background: rgba(255, 255, 255, 0.08); color: #fff;
+      background: var(--bg-tertiary); color: var(--text-primary);
     }
     .draw-tool-btn.active {
-      background: rgba(168, 85, 247, 0.25) !important;
-      color: #c084fc !important;
-      border-color: rgba(168, 85, 247, 0.5) !important;
-      box-shadow: 0 0 10px rgba(168, 85, 247, 0.3);
+      background: var(--bg-tertiary) !important;
+      color: var(--text-primary) !important;
+      border-color: #3f3f46 !important;
     }
     .draw-dropdown-item {
       width: 100% !important;
@@ -850,287 +843,244 @@ const htmlContent = `<!DOCTYPE html>
       cursor: pointer !important;
       background: transparent !important;
       border: 1px solid transparent !important;
-      color: #94a3b8 !important;
-      font-size: 11.5px !important;
+      color: #a1a1aa !important;
+      font-size: 12px !important;
       font-family: inherit !important;
       white-space: nowrap !important;
       box-sizing: border-box !important;
       text-align: left !important;
       line-height: 1 !important;
-      transition: all 0.15s ease !important;
+      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1) !important;
       outline: none !important;
     }
     .draw-dropdown-item svg {
-      color: #94a3b8 !important;
-      transition: color 0.15s ease !important;
+      color: #a1a1aa !important;
+      transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1) !important;
     }
     .draw-dropdown-item:hover {
       background: rgba(255, 255, 255, 0.06) !important;
-      color: #f1f5f9 !important;
+      color: #fafafa !important;
     }
     .draw-dropdown-item:hover svg {
-      color: #f1f5f9 !important;
+      color: #fafafa !important;
     }
     .draw-dropdown-item.active {
-      background: rgba(56, 189, 248, 0.14) !important;
-      color: #38bdf8 !important;
-      border: 1px solid rgba(56, 189, 248, 0.35) !important;
-      font-weight: 700 !important;
+      background: #18181b !important;
+      color: #fafafa !important;
+      border: 1px solid #3f3f46 !important;
+      font-weight: 600 !important;
     }
-    .draw-dropdown-item.active svg {
-      color: #38bdf8 !important;
+    .draw-dropdown-item.active svg, .draw-dropdown-item.active span {
+      color: #fafafa !important;
     }
-    .draw-dropdown-item.active span {
-      color: #38bdf8 !important;
-    }
-    .draw-dropdown-item[data-tool="ruler"] {
-      color: #38bdf8 !important;
-    }
-    .draw-dropdown-item[data-tool="ruler"] svg, .draw-dropdown-item[data-tool="ruler"] span {
-      color: #38bdf8 !important;
-    }
-    .draw-dropdown-item[data-tool="long_pos"] {
-      color: #34d399 !important;
-    }
-    .draw-dropdown-item[data-tool="long_pos"] span {
-      color: #34d399 !important;
-    }
-    .draw-dropdown-item[data-tool="short_pos"] {
-      color: #f87171 !important;
-    }
-    .draw-dropdown-item[data-tool="short_pos"] span {
-      color: #f87171 !important;
-    }
-    .draw-dropdown-item[data-tool="trash"] {
-      color: #ef4444 !important;
-    }
-    .draw-dropdown-item[data-tool="trash"] svg, .draw-dropdown-item[data-tool="trash"] span {
-      color: #ef4444 !important;
-    }
+    .draw-dropdown-item[data-tool="ruler"],
+    .draw-dropdown-item[data-tool="ruler"] svg,
+    .draw-dropdown-item[data-tool="ruler"] span { color: #38bdf8 !important; }
+    .draw-dropdown-item[data-tool="long_pos"],
+    .draw-dropdown-item[data-tool="long_pos"] span { color: #34d399 !important; }
+    .draw-dropdown-item[data-tool="short_pos"],
+    .draw-dropdown-item[data-tool="short_pos"] span { color: #f87171 !important; }
+    .draw-dropdown-item[data-tool="trash"],
+    .draw-dropdown-item[data-tool="trash"] svg,
+    .draw-dropdown-item[data-tool="trash"] span { color: #ef4444 !important; }
     .draw-sep {
-      width: 20px; height: 1px; background: rgba(255, 255, 255, 0.08); margin: 2px 0;
+      width: 20px; height: 1px; background: var(--border-color); margin: 2px 0;
     }
 
-    /* Proliquid Trading Dock Styles - iOS Liquid Glass Modular Blocks */
+    /* Right Trading Dock (Obsidian Zinc Dark) */
     .dock-panel {
-      width: 400px;
-      background: rgba(10, 14, 24, 0.72) !important;
-      backdrop-filter: blur(24px) saturate(190%) !important;
-      -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
-      border-left: 1px solid rgba(255, 255, 255, 0.08) !important;
+      width: 316px;
+      background: var(--bg-secondary);
+      border-left: 1px solid var(--border-color);
       display: flex; flex-direction: column; height: 100%; z-index: 5; flex-shrink: 0;
-      overflow-y: auto; overflow-x: hidden; padding: 12px; gap: 12px;
-      box-shadow: -6px 0 30px rgba(0, 0, 0, 0.45);
+      overflow-y: auto; overflow-x: hidden; padding: 10px; gap: 10px;
     }
     .dock-panel::-webkit-scrollbar { width: 4px; }
-    .dock-panel::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 2px; }
+    .dock-panel::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
 
     /* Top Dock Navigation Segment */
     .dock-segmented-bar {
       display: flex;
-      background: rgba(255, 255, 255, 0.04) !important;
-      border: 1px solid rgba(255, 255, 255, 0.09) !important;
-      border-radius: 10px !important;
-      padding: 3px; gap: 3px; flex-shrink: 0;
-      backdrop-filter: blur(14px) !important;
-      box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.12);
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 3px; gap: 2px; flex-shrink: 0;
     }
     .dock-seg-btn {
-      flex: 1; padding: 5px 8px; font-size: 10px; font-weight: 700; color: #8c93a3;
-      background: transparent; border: 1px solid transparent; border-radius: 7px; cursor: pointer;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); text-align: center; white-space: nowrap;
+      flex: 1; padding: 5px 4px; font-size: 11px; font-weight: 500; color: var(--text-secondary);
+      background: transparent; border: 1px solid transparent; border-radius: 6px; cursor: pointer;
+      transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+      text-align: center; white-space: nowrap;
     }
-    .dock-seg-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+    .dock-seg-btn:hover { color: var(--text-primary); }
     .dock-seg-btn.active {
-      color: #fff !important;
-      background: linear-gradient(135deg, rgba(37, 99, 235, 0.9), rgba(29, 78, 216, 0.95)) !important;
-      border: 1px solid rgba(96, 165, 250, 0.45) !important;
-      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.3) !important;
+      color: var(--text-primary) !important;
+      background: var(--bg-primary) !important;
+      border-color: var(--border-color) !important;
+      font-weight: 600;
     }
 
     /* Modular Dock Cards / Blocks */
     .dock-block {
-      background: rgba(16, 21, 34, 0.65) !important;
-      backdrop-filter: blur(20px) saturate(180%) !important;
-      -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-      border: 1px solid rgba(255, 255, 255, 0.1) !important;
-      border-radius: 14px !important;
-      padding: 12px 14px; display: flex; flex-direction: column; position: relative;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38), 
-                  0 2px 6px rgba(0, 0, 0, 0.2), 
-                  inset 0 1px 1px rgba(255, 255, 255, 0.2) !important;
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 11px 12px; display: flex; flex-direction: column; position: relative;
+      transition: border-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .dock-block:hover {
-      border-color: rgba(255, 255, 255, 0.16) !important;
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.48), inset 0 1px 1px rgba(255, 255, 255, 0.25) !important;
+      border-color: #3f3f46;
     }
     .dock-block-header {
       display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
-      padding-bottom: 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-      font-size: 11px; font-weight: 800; letter-spacing: 0.5px; color: #fff;
+      padding-bottom: 6px; border-bottom: 1px solid var(--border-color);
+      font-size: 12.5px; font-weight: 600; color: var(--text-primary);
     }
-    
+
     /* Account & Web3 Connect */
     .badge-paper {
-      font-size: 8.5px; padding: 2px 7px; border-radius: 999px;
-      background: rgba(34, 197, 94, 0.12); color: #4ade80; font-weight: 800;
-      border: 1px solid rgba(74, 222, 128, 0.3);
-      backdrop-filter: blur(6px);
-      box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.15);
+      font-size: 11px; padding: 2px 7px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.12); color: #34d399; font-weight: 600;
+      border: 1px solid rgba(16, 185, 129, 0.28);
     }
     .badge-hl-live {
-      font-size: 8.5px; padding: 2px 7px; border-radius: 999px;
-      background: rgba(56, 189, 248, 0.15); color: #38bdf8; font-weight: 800;
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      backdrop-filter: blur(6px);
-      box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.15);
+      font-size: 11px; padding: 2px 7px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12); color: #38bdf8; font-weight: 600;
+      border: 1px solid rgba(56, 189, 248, 0.28);
     }
     .btn-wallet-connect {
-      display: flex; align-items: center; gap: 5px; padding: 4px 10px; font-size: 10px; font-weight: 700;
-      background: linear-gradient(135deg, rgba(37, 99, 235, 0.9), rgba(29, 78, 216, 0.95)) !important;
-      color: #fff; border: 1px solid rgba(96, 165, 250, 0.5) !important;
-      border-radius: 8px !important; cursor: pointer; transition: all 0.2s;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.3) !important;
+      display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; font-size: 11.5px; font-weight: 500;
+      background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);
+      border-radius: 6px; cursor: pointer;
+      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .btn-wallet-connect:hover {
-      background: linear-gradient(135deg, rgba(59, 130, 246, 0.95), rgba(37, 99, 235, 1)) !important;
-      transform: translateY(-1px);
-      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.35) !important;
+      background: #222226; border-color: #3f3f46;
     }
     .account-details-grid {
       display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px;
     }
     .acc-stat-box {
-      background: rgba(255, 255, 255, 0.04) !important;
-      border: 1px solid rgba(255, 255, 255, 0.08) !important;
-      border-radius: 9px !important; padding: 7px 10px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px; padding: 7px 10px;
       min-height: 48px; display: flex; flex-direction: column; justify-content: center;
-      backdrop-filter: blur(10px) !important;
-      box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.15) !important;
     }
-    .acc-stat-lbl { font-size: 8.5px; color: #94a3b8; font-weight: 700; text-transform: uppercase; margin-bottom: 3px; letter-spacing: 0.3px; }
-    .acc-stat-val { 
-      font-size: 11.5px; font-weight: 700; color: #f0f3f6; 
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-      font-feature-settings: 'tnum';
-      font-variant-numeric: tabular-nums;
-      line-height: 1.25;
+    .acc-stat-lbl { font-size: 11px; color: var(--text-muted); font-weight: 500; margin-bottom: 2px; }
+    .acc-stat-val {
+      font-size: 12.5px; font-weight: 600; color: var(--text-primary);
+      font-variant-numeric: tabular-nums; line-height: 1.25;
     }
-    
+
     /* Screener Table */
     .scr-table { width: 100%; display: flex; flex-direction: column; }
     .scr-header-row, .scr-row {
-      display: grid; grid-template-columns: 1.2fr 1fr 1fr; font-size: 11px; padding: 4px 0;
+      display: grid; grid-template-columns: 1.2fr 1fr 1fr; font-size: 11.5px; padding: 5px 0;
       align-items: center;
     }
     .scr-row {
-      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(39, 39, 42, 0.6);
     }
     .scr-header-row {
       margin-bottom: 2px; padding-bottom: 5px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom: 1px solid var(--border-color);
     }
     .scr-col-th {
-      text-align: right; font-size: 9.5px; color: #94a3b8; font-weight: 700; letter-spacing: 0.5px;
+      text-align: right; font-size: 11px; color: var(--text-muted); font-weight: 500;
     }
-    .scr-label { color: #94a3b8; font-size: 9.5px; font-weight: 600; text-transform: uppercase; }
-    .scr-val { text-align: right; font-family: monospace; font-weight: 700; font-size: 11px; }
-    
+    .scr-label { color: var(--text-secondary); font-size: 11px; font-weight: 500; }
+    .scr-val { text-align: right; font-weight: 600; font-size: 12px; font-variant-numeric: tabular-nums; }
+
     /* Orderbook L2 */
-    .ob-row { position: relative; display: flex; justify-content: space-between; padding: 2.5px 6px; font-size: 10px; cursor: pointer; transition: background 0.1s; border-radius: 3px; }
-    .ob-row:hover { background: rgba(255,255,255,0.08); }
-    .ob-bg { position: absolute; top: 0; bottom: 0; right: 0; opacity: 0.22; pointer-events: none; z-index: 1; transition: width 0.15s; border-radius: 3px; }
-    .ob-bg-ask { background: #ef5350; }
-    .ob-bg-bid { background: #26a69a; }
-    .ob-cell { z-index: 2; text-align: right; font-family: monospace; }
-    .ob-cell-price { z-index: 2; text-align: left; font-weight: 700; font-family: monospace; }
+    .ob-row {
+      position: relative; display: flex; justify-content: space-between; padding: 2.5px 6px; font-size: 11px; cursor: pointer;
+      transition: background-color 120ms cubic-bezier(0.22, 1, 0.36, 1); border-radius: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .ob-row:hover { background: rgba(255, 255, 255, 0.06); }
+    .ob-bg { position: absolute; top: 0; bottom: 0; right: 0; opacity: 0.18; pointer-events: none; z-index: 1; transition: width 150ms cubic-bezier(0.22, 1, 0.36, 1); border-radius: 3px; }
+    .ob-bg-ask { background: #ef4444; }
+    .ob-bg-bid { background: #10b981; }
+    .ob-cell { z-index: 2; text-align: right; font-variant-numeric: tabular-nums; }
+    .ob-cell-price { z-index: 2; text-align: left; font-weight: 600; font-variant-numeric: tabular-nums; }
     .ob-spread-bar {
       padding: 5px 8px; margin: 5px 0;
-      background: rgba(255, 255, 255, 0.04) !important;
-      border: 1px solid rgba(255, 255, 255, 0.08) !important;
-      border-radius: 8px !important;
-      display: flex; justify-content: space-between; align-items: center; font-size: 9.5px;
-      backdrop-filter: blur(10px) !important;
-      box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.12) !important;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      display: flex; justify-content: space-between; align-items: center; font-size: 11px;
+      font-variant-numeric: tabular-nums;
     }
     .ob-ratio-bar {
-      width: 100%; height: 4px; background: #ef5350; border-radius: 2px; overflow: hidden; margin-top: 2px;
+      width: 100%; height: 4px; background: #ef4444; border-radius: 999px; overflow: hidden; margin-top: 2px;
       display: flex;
     }
-    .ob-ratio-bid { background: #26a69a; height: 100%; }
+    .ob-ratio-bid { background: #10b981; height: 100%; }
 
     /* Execution Panel */
     .exec-input-group {
-      background: rgba(255, 255, 255, 0.04) !important;
-      border: 1px solid rgba(255, 255, 255, 0.09) !important;
-      border-radius: 9px !important;
-      padding: 5px 8px; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between;
-      backdrop-filter: blur(10px) !important;
-      box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.12) !important;
-      transition: border-color 0.15s;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 6px 8px; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between;
+      transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .exec-input-group:focus-within { border-color: rgba(96, 165, 250, 0.5) !important; }
+    .exec-input-group:focus-within { border-color: #52525b; }
     .exec-input {
-      background: transparent; border: none; color: #fff; font-family: monospace; font-size: 11.5px;
-      font-weight: 700; outline: none; width: 100%;
+      background: transparent; border: none; color: var(--text-primary); font-size: 12.5px;
+      font-weight: 600; outline: none; width: 100%; font-variant-numeric: tabular-nums;
     }
     .exec-slider {
       width: 100%; -webkit-appearance: none; height: 4px; border-radius: 2px;
-      background: rgba(255, 255, 255, 0.08); outline: none; margin: 6px 0;
+      background: #27272a; outline: none; margin: 6px 0;
     }
     .exec-slider::-webkit-slider-thumb {
       -webkit-appearance: none; appearance: none; width: 13px; height: 13px; border-radius: 50%;
-      background: #3b82f6; cursor: pointer; box-shadow: 0 0 8px rgba(59, 130, 246, 0.7);
+      background: #fafafa; cursor: pointer; border: 2px solid #09090b;
     }
     .pct-chips { display: flex; gap: 4px; margin-bottom: 6px; }
     .pct-chip {
-      flex: 1; background: rgba(255, 255, 255, 0.04) !important;
-      border: 1px solid rgba(255, 255, 255, 0.08) !important;
-      color: #94a3b8; border-radius: 6px !important;
-      font-size: 9px; font-weight: 700; padding: 3px 0; text-align: center; cursor: pointer;
-      transition: all 0.15s; backdrop-filter: blur(6px);
+      flex: 1; background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary); border-radius: 6px;
+      font-size: 11px; font-weight: 500; padding: 3px 0; text-align: center; cursor: pointer;
+      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .pct-chip:hover, .pct-chip.active { background: rgba(37, 99, 235, 0.25) !important; color: #fff; border-color: rgba(96, 165, 250, 0.5) !important; }
+    .pct-chip:hover, .pct-chip.active { background: var(--bg-tertiary); color: var(--text-primary); border-color: #3f3f46; }
     .exec-btn {
-      width: 100%; padding: 8px 10px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; transition: all 0.15s;
+      width: 100%; padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .exec-btn-buy {
-      background: linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(16, 185, 129, 0.1)) !important;
-      border: 1px solid rgba(74, 222, 128, 0.35) !important;
-      color: #4ade80 !important;
-      backdrop-filter: blur(8px) !important;
-      box-shadow: 0 4px 14px rgba(34, 197, 94, 0.15), inset 0 1px 0.5px rgba(255, 255, 255, 0.2) !important;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #34d399;
     }
     .exec-btn-buy:hover {
-      background: linear-gradient(135deg, rgba(34, 197, 94, 0.85), rgba(16, 185, 129, 0.95)) !important;
-      color: #fff !important;
-      border-color: rgba(134, 239, 172, 0.5) !important;
-      box-shadow: 0 6px 20px rgba(34, 197, 94, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.3) !important;
+      background: #10b981;
+      color: #09090b;
+      border-color: #10b981;
     }
     .exec-btn-sell {
-      background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(220, 38, 38, 0.1)) !important;
-      border: 1px solid rgba(248, 113, 113, 0.35) !important;
-      color: #f87171 !important;
-      backdrop-filter: blur(8px) !important;
-      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.15), inset 0 1px 0.5px rgba(255, 255, 255, 0.2) !important;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #f87171;
     }
     .exec-btn-sell:hover {
-      background: linear-gradient(135deg, rgba(239, 68, 68, 0.85), rgba(220, 38, 38, 0.95)) !important;
-      color: #fff !important;
-      border-color: rgba(252, 165, 165, 0.5) !important;
-      box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.3) !important;
+      background: #ef4444;
+      color: #fafafa;
+      border-color: #ef4444;
     }
 
     /* Web3 Wallet Modal */
     .web3-modal-overlay {
-      position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.75);
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.78);
       backdrop-filter: blur(8px); z-index: 1000; display: flex; align-items: center; justify-content: center;
     }
     .web3-modal-card {
-      background: #11141c; border: 1px solid #283044; border-radius: 12px; width: 380px; max-width: 90vw;
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.8); overflow: hidden; animation: modalFadeIn 0.2s ease-out;
+      background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 12px; width: 380px; max-width: 90vw;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8); overflow: hidden; animation: modalFadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     }
     @keyframes modalFadeIn {
       from { opacity: 0; transform: scale(0.96); }
@@ -1138,13 +1088,23 @@ const htmlContent = `<!DOCTYPE html>
     }
     .web3-wallet-option {
       display: flex; align-items: center; justify-content: space-between; padding: 12px 14px;
-      border: 1px solid #222736; border-radius: 8px; margin-bottom: 8px; cursor: pointer;
-      background: #161a24; transition: all 0.18s;
+      border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 8px; cursor: pointer;
+      background: var(--bg-primary);
+      transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .web3-wallet-option:hover {
-      background: #1d2331; border-color: #3b82f6; transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      background: var(--bg-tertiary); border-color: #3f3f46;
     }
+
+    @media (max-width: 1520px) {
+      #watchlist-sidebar { width: 244px; }
+      .dock-panel { width: 296px; }
+      .hl-tf-btn { padding: 0 5px; font-size: 11px; }
+      .hl-tool-btn, .hl-toggle-btn { padding: 0 7px; gap: 4px; font-size: 11px; }
+    }
+
+    /* Mobile Workspace Pane Switcher (hidden on desktop) */
+    .mobile-chart-switcher { display: none; }
 
     /* ========================================================
        TRADESYNC JOURNALING DASHBOARD STYLES (SHADCN ZINC DARK)
@@ -1191,7 +1151,8 @@ const htmlContent = `<!DOCTYPE html>
     }
     .ts-pill-btn {
       height: 28px; padding: 0 11px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer;
-      color: #a1a1aa; background: transparent; border: 1px solid transparent; transition: all 0.15s;
+      color: #a1a1aa; background: transparent; border: 1px solid transparent;
+      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
       display: inline-flex; align-items: center; gap: 5px;
     }
     .ts-pill-btn.active {
@@ -1212,24 +1173,28 @@ const htmlContent = `<!DOCTYPE html>
     }
     .ts-subtab-btn {
       padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer;
-      color: #a1a1aa; background: transparent; border: none; transition: all 0.15s;
+      color: #a1a1aa; background: transparent; border: none;
+      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .ts-subtab-btn.active {
       background: #09090b; color: #fafafa;
     }
     .ts-btn-outline {
       background: transparent; border: 1px solid #27272a; border-radius: 6px; color: #fafafa; height: 32px;
-      font-size: 12.5px; font-weight: 500; padding: 0 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s;
+      font-size: 12.5px; font-weight: 500; padding: 0 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .ts-btn-outline:hover { background: #18181b; border-color: #3f3f46; }
     .ts-btn-white {
       background: #fafafa; color: #18181b; border: 1px solid #fafafa; border-radius: 6px; height: 32px;
-      font-size: 12.5px; font-weight: 600; padding: 0 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s;
+      font-size: 12.5px; font-weight: 600; padding: 0 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .ts-btn-white:hover { background: #e4e4e7; }
     .ts-btn-primary {
       background: #fafafa; color: #18181b; border: 1px solid #fafafa; border-radius: 6px; height: 32px;
-      font-size: 12.5px; font-weight: 600; padding: 0 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s;
+      font-size: 12.5px; font-weight: 600; padding: 0 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .ts-btn-primary:hover { background: #e4e4e7; }
     .ts-badge-free {
@@ -1324,7 +1289,8 @@ const htmlContent = `<!DOCTYPE html>
     }
     .ts-cal-nav-btn {
       background: #09090b; border: 1px solid #27272a; color: #a1a1aa; width: 28px; height: 28px; flex-shrink: 0;
-      border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s;
+      border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
       user-select: none;
     }
     .ts-cal-nav-btn:hover { background: #18181b; color: #fafafa; border-color: #3f3f46; }
@@ -1569,7 +1535,7 @@ const htmlContent = `<!DOCTYPE html>
     .sh-view .sh-tab-trigger {
       height: 28px; padding: 0 11px; border-radius: 6px; border: 1px solid transparent;
       background: transparent; color: var(--sh-muted-fg); font-size: 12px; font-weight: 500;
-      cursor: pointer; transition: all 0.15s; white-space: nowrap;
+      cursor: pointer; transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1); white-space: nowrap;
     }
     .sh-view .sh-tab-trigger:hover:not(.active) { color: var(--sh-fg); }
     .sh-view .sh-tab-trigger.active {
@@ -1623,7 +1589,7 @@ const htmlContent = `<!DOCTYPE html>
     .sh-view .sh-filter-chip {
       height: 26px; padding: 0 9px; border-radius: 6px; border: 1px solid var(--sh-border);
       background: transparent; color: var(--sh-muted-fg); font-size: 11.5px; font-weight: 500;
-      cursor: pointer; transition: all 0.12s; white-space: nowrap;
+      cursor: pointer; transition: background-color 140ms cubic-bezier(0.22, 1, 0.36, 1), color 140ms cubic-bezier(0.22, 1, 0.36, 1), border-color 140ms cubic-bezier(0.22, 1, 0.36, 1); white-space: nowrap;
     }
     .sh-view .sh-filter-chip:hover:not(.active) { background: var(--sh-muted); color: var(--sh-fg); }
     .sh-view .sh-filter-chip.active {
@@ -1808,72 +1774,70 @@ const htmlContent = `<!DOCTYPE html>
        AUTH & WEB3 WALLET SECURITY STYLES
        ======================================================== */
     .header-auth-section {
-      display: flex; align-items: center; gap: 8px;
+      display: flex; align-items: center; gap: 6px; flex-shrink: 0;
     }
     .btn-auth-wallet {
-      background: linear-gradient(135deg, rgba(234, 88, 12, 0.15), rgba(249, 115, 22, 0.25));
-      color: #fb923c; border: 1px solid rgba(251, 146, 60, 0.35);
-      padding: 6px 12px; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;
-      display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-      backdrop-filter: blur(8px);
+      background: var(--bg-tertiary);
+      color: var(--text-primary); border: 1px solid var(--border-color);
+      height: 32px; padding: 0 11px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+      transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .btn-auth-wallet:hover {
-      background: linear-gradient(135deg, rgba(234, 88, 12, 0.3), rgba(249, 115, 22, 0.45));
-      color: #fff; border-color: rgba(251, 146, 60, 0.6); transform: translateY(-1px);
-      box-shadow: 0 4px 14px rgba(249, 115, 22, 0.25);
+      background: #222226; border-color: #3f3f46;
     }
     .btn-auth-signin {
-      background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(37, 99, 235, 0.25));
-      color: #60a5fa; border: 1px solid rgba(96, 165, 250, 0.35);
-      padding: 6px 12px; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;
-      display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-      backdrop-filter: blur(8px);
+      background: #fafafa;
+      color: #09090b; border: 1px solid #fafafa;
+      height: 32px; padding: 0 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+      transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .btn-auth-signin:hover {
-      background: linear-gradient(135deg, rgba(59, 130, 246, 0.3), rgba(37, 99, 235, 0.45));
-      color: #fff; border-color: rgba(96, 165, 250, 0.6); transform: translateY(-1px);
-      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.25);
+      background: #e4e4e7; border-color: #e4e4e7;
     }
     .user-profile-pill {
       display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px;
-      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 20px; font-size: 11.5px; color: #fff;
+      background: var(--bg-tertiary); border: 1px solid var(--border-color);
+      border-radius: 999px; font-size: 12px; color: #fafafa; white-space: nowrap;
     }
     .user-role-badge {
-      font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.5px;
+      font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 4px; text-transform: uppercase;
     }
-    .role-admin { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
-    .role-member { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .role-admin { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .role-member { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
     .btn-auth-logout {
-      background: transparent; border: none; color: #94a3b8; cursor: pointer; padding: 2px;
-      display: inline-flex; align-items: center; transition: color 0.15s;
+      background: transparent; border: none; color: #a1a1aa; cursor: pointer; padding: 2px;
+      display: inline-flex; align-items: center; transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .btn-auth-logout:hover { color: #ef4444; }
 
     /* Modal Overlay */
     .auth-modal-overlay {
       position: fixed; inset: 0; background: rgba(4, 7, 14, 0.85);
-      backdrop-filter: blur(16px); z-index: 9999; display: none;
+      backdrop-filter: blur(12px); z-index: 9999; display: none;
       align-items: center; justify-content: center; padding: 16px;
     }
     .auth-modal-card {
-      background: #0f131f; border: 1px solid #1f273b; border-radius: 14px;
-      width: 100%; max-width: 440px; box-shadow: 0 24px 64px rgba(0,0,0,0.7), 0 0 32px rgba(59,130,246,0.1);
-      overflow: hidden; animation: modalFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 12px;
+      width: 100%; max-width: 440px; box-shadow: 0 24px 64px rgba(0,0,0,0.75);
+      overflow: hidden; animation: modalFadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .auth-modal-head {
-      padding: 16px 20px; border-bottom: 1px solid #1c2438; display: flex; justify-content: space-between; align-items: center;
-      background: linear-gradient(180deg, rgba(255,255,255,0.03) 0%, transparent 100%);
+      padding: 16px 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;
+      background: var(--bg-surface);
     }
     .auth-modal-tabs {
-      display: flex; background: #0b0e17; border-bottom: 1px solid #1c2438; padding: 4px 12px; gap: 4px;
+      display: flex; background: var(--bg-primary); border-bottom: 1px solid var(--border-color); padding: 4px 12px; gap: 4px;
     }
     .auth-tab-btn {
-      flex: 1; padding: 8px 10px; background: transparent; border: none; color: #8c93a3; font-size: 11.5px;
-      font-weight: 700; cursor: pointer; border-radius: 6px; transition: all 0.15s; display: flex; align-items: center; justify-content: center; gap: 6px;
+      flex: 1; padding: 8px 10px; background: transparent; border: none; color: #a1a1aa; font-size: 12px;
+      font-weight: 600; cursor: pointer; border-radius: 6px;
+      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex; align-items: center; justify-content: center; gap: 6px;
     }
     .auth-tab-btn.active {
-      background: #1c2438; color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+      background: var(--bg-tertiary); color: #fafafa;
     }
     .auth-tab-pane {
       padding: 20px; display: none;
@@ -1882,48 +1846,123 @@ const htmlContent = `<!DOCTYPE html>
       display: block;
     }
     .auth-input-box {
-      width: 100%; background: #080b12; border: 1px solid #232c42; color: #fff;
+      width: 100%; background: var(--bg-primary); border: 1px solid var(--border-color); color: #fafafa;
       padding: 10px 12px; border-radius: 8px; font-size: 12.5px; outline: none; margin-bottom: 12px;
-      box-sizing: border-box; transition: border-color 0.15s;
+      box-sizing: border-box; transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .auth-input-box:focus { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.2); }
+    .auth-input-box:focus { border-color: #52525b; }
     .btn-auth-submit {
-      width: 100%; padding: 10px; background: #2563eb; color: #fff; border: none; border-radius: 8px;
-      font-size: 12.5px; font-weight: 700; cursor: pointer; transition: all 0.15s;
+      width: 100%; padding: 10px; background: #fafafa; color: #09090b; border: none; border-radius: 8px;
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .btn-auth-submit:hover { background: #1d4ed8; }
+    .btn-auth-submit:hover { background: #e4e4e7; }
 
     /* Security Badge Info Box */
     .auth-sec-box {
-      background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.2);
-      border-radius: 8px; padding: 10px 12px; margin-top: 14px; font-size: 11px; color: #94a3b8; line-height: 1.5;
+      background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.22);
+      border-radius: 8px; padding: 10px 12px; margin-top: 14px; font-size: 11.5px; color: #a1a1aa; line-height: 1.5;
     }
 
     /* Auth Toast */
     .auth-toast {
-      position: fixed; bottom: 24px; right: 24px; background: #101524; border: 1px solid #2563eb;
-      color: #fff; padding: 12px 18px; border-radius: 8px; font-size: 12px; font-weight: 600;
-      box-shadow: 0 12px 32px rgba(0,0,0,0.5); z-index: 10000; display: none; align-items: center; gap: 8px;
+      position: fixed; bottom: 24px; right: 24px; background: var(--bg-surface); border: 1px solid #3f3f46;
+      color: #fafafa; padding: 12px 18px; border-radius: 8px; font-size: 12.5px; font-weight: 500;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.6); z-index: 10000; display: none; align-items: center; gap: 8px;
+    }
+
+    /* Mobile Responsive Terminal Layout */
+    @media (max-width: 960px) {
+      header {
+        flex-wrap: wrap; padding: 8px 12px; gap: 8px; min-height: auto;
+      }
+      .brand-section { order: 1; }
+      .header-auth-section { order: 2; }
+      .nav-tabs { order: 3; width: 100%; overflow-x: auto; padding-bottom: 2px; }
+      .btn-auth-wallet span, .btn-auth-signin span { font-size: 11.5px; }
+      .btn-auth-wallet, .btn-auth-signin { height: 28px; padding: 0 9px; }
+
+      .mobile-chart-switcher {
+        display: flex; gap: 4px; padding: 6px 10px;
+        background: var(--bg-secondary); border-bottom: 1px solid var(--border-color); flex-shrink: 0;
+      }
+      .mobile-pane-btn {
+        flex: 1; height: 30px; border-radius: 6px; font-size: 12px; font-weight: 500;
+        color: var(--text-secondary); background: transparent; border: 1px solid transparent; cursor: pointer;
+        transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .mobile-pane-btn.active {
+        background: var(--bg-tertiary); color: var(--text-primary); border-color: #3f3f46; font-weight: 600;
+      }
+
+      #btn-toggle-watchlist, #btn-toggle-dock { display: none !important; }
+      .hl-chart-toolbar { overflow-x: auto; scrollbar-width: none; }
+      .hl-chart-toolbar::-webkit-scrollbar { display: none; }
+      #indicators-hud-stack { display: none !important; }
+      .legend-overlay { font-size: 11px; max-width: calc(100% - 82px); padding: 3px 8px; }
+      #view-chart-workspace[data-mobile-pane="chart"] #watchlist-sidebar,
+      #view-chart-workspace[data-mobile-pane="chart"] #trading-dock { display: none !important; }
+      #view-chart-workspace[data-mobile-pane="chart"] #chart-center-pane { display: flex !important; width: 100% !important; }
+      #view-chart-workspace[data-mobile-pane="watchlist"] #chart-center-pane,
+      #view-chart-workspace[data-mobile-pane="watchlist"] #trading-dock { display: none !important; }
+      #view-chart-workspace[data-mobile-pane="watchlist"] #watchlist-sidebar { display: flex !important; width: 100% !important; border-right: none !important; }
+      #view-chart-workspace[data-mobile-pane="dock"] #chart-center-pane,
+      #view-chart-workspace[data-mobile-pane="dock"] #watchlist-sidebar { display: none !important; }
+      #view-chart-workspace[data-mobile-pane="dock"] #trading-dock { display: flex !important; width: 100% !important; border-left: none !important; }
+
+      .sh-view .sh-container, .ts-dashboard { padding: 14px 12px 24px; }
+      .ts-calendar-card { overflow-x: auto; }
+      .ts-cal-grid { min-width: 640px; }
+      footer { padding: 0 10px; font-size: 11px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+      }
     }
   </style>
 </head>
 <body>
   <header>
     <div class="brand-section">
-      <div class="badge"><span class="badge-dot"></span><span>LIVE ENGINE</span></div>
-      <strong style="font-size: 14px; display: flex; align-items: center; gap: 6px;">
-        <img src="/public/favicon.svg" alt="Hyperview" style="width: 18px; height: 18px; border-radius: 4px; vertical-align: middle;">
+      <strong class="brand-wordmark">
+        <img src="/public/favicon.svg" alt="Hyperview" style="width: 20px; height: 20px; border-radius: 4px; vertical-align: middle;">
         <span>Hyperview</span>
       </strong>
     </div>
     <div class="nav-tabs" id="main-nav">
-      <button class="tab-btn active" data-target="view-chart">📈 Live Chart</button>
-      <button class="tab-btn" data-target="view-paper" style="background: rgba(34, 197, 94, 0.12); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.32); font-weight: 700;">💼 Paper Trade ($10k)</button>
-      <button class="tab-btn" data-target="view-journal" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); font-weight: 700;">📅 Daily PnL Journal</button>
-      <button class="tab-btn" data-target="view-macro" style="background: rgba(245, 158, 11, 0.12); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.35); font-weight: 700;">⚡ Macro Calendar</button>
-      <button class="tab-btn" data-target="view-ai-hub" style="background: rgba(168, 85, 247, 0.12); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.35); font-weight: 700;">🤖 AI Intelligence Hub</button>
-      <button class="tab-btn" data-target="view-replay">⏪ Replay Engine</button>
-      <button class="tab-btn" data-target="view-alert">🔔 Telegram</button>
+      <button class="tab-btn active" data-target="view-chart">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <span>Live Chart</span>
+      </button>
+      <button class="tab-btn" data-target="view-paper">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+        <span>Paper Trade</span>
+      </button>
+      <button class="tab-btn" data-target="view-journal">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Daily PnL Journal</span>
+      </button>
+      <button class="tab-btn" data-target="view-macro">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <span>Macro Calendar</span>
+      </button>
+      <button class="tab-btn" data-target="view-ai-hub">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg>
+        <span>AI Hub</span>
+      </button>
+      <button class="tab-btn" data-target="view-replay">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/></svg>
+        <span>Replay Engine</span>
+      </button>
+      <button class="tab-btn" data-target="view-alert">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        <span>Telegram</span>
+      </button>
     </div>
     <div class="header-auth-section" id="header-auth-section">
       <button class="btn-auth-wallet" id="btn-header-wallet" title="Connect MetaMask / EVM Wallet (EIP-4361 Secure Signature)">
@@ -1940,35 +1979,43 @@ const htmlContent = `<!DOCTYPE html>
   <div class="content-area">
     <!-- VIEW 1: LIVE CHART -->
     <div class="view-panel active" id="view-chart">
-      <!-- Main Workspace: Watchlist on Left, Chart Area in Center, Proliquid Trading Dock on Right -->
-      <div style="flex: 1; display: flex; overflow: hidden; position: relative; height: 100%;">
-        <!-- Left: Proliquid Watchlist Sidebar -->
+      <!-- Mobile Pane Switcher (Chart | Watchlist | Trade Dock) -->
+      <div class="mobile-chart-switcher" id="mobile-chart-switcher">
+        <button type="button" class="mobile-pane-btn active" data-mobile-pane="chart">Chart</button>
+        <button type="button" class="mobile-pane-btn" data-mobile-pane="watchlist">Watchlist</button>
+        <button type="button" class="mobile-pane-btn" data-mobile-pane="dock">Trade Dock</button>
+      </div>
+      <!-- Main Workspace: Watchlist on Left, Chart Area in Center, Trading Dock on Right -->
+      <div id="view-chart-workspace" data-mobile-pane="chart" style="flex: 1; display: flex; overflow: hidden; position: relative; height: 100%; min-height: 0;">
+        <!-- Left: Watchlist Sidebar -->
         <div id="watchlist-sidebar">
           <!-- Header -->
-          <div style="padding: 10px 12px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.01);">
+          <div style="padding: 9px 10px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
             <div style="display: flex; align-items: center; gap: 6px;">
-              <strong style="font-size: 12px; letter-spacing: 0.5px;">PRO WATCHLIST</strong>
-              <span id="wl-total-count" style="font-size: 10px; color: var(--text-secondary); background: var(--bg-tertiary); padding: 1px 6px; border-radius: 10px; font-weight: 700;">23</span>
+              <strong style="font-size: 12.5px; font-weight: 600;">Watchlist</strong>
+              <span id="wl-total-count" style="font-size: 11px; color: var(--text-secondary); background: var(--bg-tertiary); padding: 1px 7px; border-radius: 999px; font-weight: 600; font-variant-numeric: tabular-nums;">23</span>
             </div>
-            <div style="display: flex; gap: 4px;">
-              <button class="btn" id="btn-show-add-token" title="Add token to watchlist" style="padding: 3px 8px; font-size: 11px;">＋ Add</button>
-              <button class="btn" id="btn-refresh-wl-prices" title="Refresh prices" style="padding: 3px 6px; font-size: 11px;">🔄</button>
+            <div style="display: flex; gap: 4px; align-items: center;">
+              <button class="btn" id="btn-show-add-token" title="Add token to watchlist" style="padding: 3px 8px; font-size: 11px;">+ Add</button>
+              <button class="hl-icon-btn" id="btn-refresh-wl-prices" title="Refresh prices">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+              </button>
             </div>
           </div>
 
           <!-- Add Token Bar (collapsible) -->
           <div id="add-token-container" style="display: none; padding: 8px; border-bottom: 1px solid var(--border-color); background: var(--bg-tertiary); position: relative;">
             <div style="display: flex; gap: 4px;">
-              <input type="text" id="input-new-symbol" placeholder="Search token (e.g. ARB, DOGE, PEPE)..." style="flex: 1; background: var(--bg-primary); border: 1px solid var(--border-color); color: #fff; padding: 5px 8px; border-radius: 4px; font-size: 11px; outline: none;">
+              <input type="text" id="input-new-symbol" placeholder="Search token (e.g. ARB, DOGE, PEPE)..." style="flex: 1; background: var(--bg-primary); border: 1px solid var(--border-color); color: var(--text-primary); padding: 5px 8px; border-radius: 6px; font-size: 11.5px; outline: none;">
               <button class="btn active" id="btn-confirm-add-token" style="padding: 5px 8px; font-size: 11px;">Add</button>
             </div>
-            <div id="search-suggestions" style="display: none; margin-top: 6px; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 4px; max-height: 180px; overflow-y: auto;"></div>
-            <div id="add-token-hint" style="font-size: 9px; color: var(--text-secondary); margin-top: 4px;">Type token name (e.g. ARB, PEPE) or pair (BINANCE:ARBUSDT)</div>
+            <div id="search-suggestions" style="display: none; margin-top: 6px; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 6px; max-height: 180px; overflow-y: auto;"></div>
+            <div id="add-token-hint" style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">Type token name (e.g. ARB, PEPE) or pair</div>
           </div>
 
           <!-- Search / Quick Filter -->
-          <div style="padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.04);">
-            <input type="text" id="watchlist-search" placeholder="Search tokens..." style="width: 100%; background: var(--bg-primary); border: 1px solid var(--border-color); color: #fff; padding: 4px 8px; border-radius: 4px; font-size: 11px; outline: none;">
+          <div style="padding: 6px 8px; border-bottom: 1px solid var(--border-color);">
+            <input type="text" id="watchlist-search" placeholder="Search tokens..." style="width: 100%; background: var(--bg-primary); border: 1px solid var(--border-color); color: var(--text-primary); padding: 5px 8px; border-radius: 6px; font-size: 11.5px; outline: none;">
           </div>
 
           <!-- Table Column Headers: Symbol | Last | Chg | Chg% -->
@@ -1985,13 +2032,13 @@ const htmlContent = `<!DOCTYPE html>
         </div>
 
         <!-- Center: Chart Area (Directly Hosts Ticker Bar + Toolbar + Canvas) -->
-        <div style="flex: 1; position: relative; height: 100%; display: flex; flex-direction: column; min-width: 0; background: var(--bg-primary);">
-          <!-- TIER 1: Hyperliquid Market Header & Ticker Bar -->
+        <div id="chart-center-pane" style="flex: 1; position: relative; height: 100%; display: flex; flex-direction: column; min-width: 0; background: var(--bg-primary);">
+          <!-- TIER 1: Market Header & Ticker Bar -->
           <div class="hl-ticker-bar">
             <div class="hl-ticker-left">
               <span class="hl-drag-handle">⋮</span>
               <div class="hl-market-badge">
-                <img id="active-symbol-logo" src="https://s3-symbol-logo.tradingview.com/crypto/XTVCBTC.svg" style="width: 20px; height: 20px; border-radius: 50%; object-fit: contain; background: #181b24;" onerror="this.style.display='none';">
+                <img id="active-symbol-logo" src="https://s3-symbol-logo.tradingview.com/crypto/XTVCBTC.svg" style="width: 20px; height: 20px; border-radius: 50%; object-fit: contain; background: #18181b;" onerror="this.style.display='none';">
                 <div style="display: flex; flex-direction: column; justify-content: center;">
                   <span id="active-exchange-badge" class="hl-badge-sub">HYPERLIQUID</span>
                   <strong id="active-symbol-title" class="hl-badge-title">BTC-USDC</strong>
@@ -2002,33 +2049,33 @@ const htmlContent = `<!DOCTYPE html>
 
             <div class="hl-stat-group">
               <div class="hl-stat-item">
-                <span class="hl-stat-lbl">LAST</span>
-                <strong id="hl-stat-last" class="hl-stat-val" style="display: inline-block; width: 60px; white-space: nowrap;">$80,452.00</strong>
+                <span class="hl-stat-lbl">Last</span>
+                <strong id="hl-stat-last" class="hl-stat-val">$80,452.00</strong>
               </div>
               <div class="hl-stat-item">
-                <span class="hl-stat-lbl">INDEX</span>
+                <span class="hl-stat-lbl">Index</span>
                 <strong id="hl-stat-index" class="hl-stat-val">$80,440</strong>
               </div>
               <div class="hl-stat-item">
-                <span class="hl-stat-lbl">CHANGE</span>
+                <span class="hl-stat-lbl">24h</span>
                 <strong id="hl-stat-change" class="hl-stat-val val-red">-1.02%</strong>
               </div>
               <div class="hl-stat-item">
-                <span class="hl-stat-lbl">VOLUME</span>
+                <span class="hl-stat-lbl">Volume</span>
                 <strong id="hl-stat-volume" class="hl-stat-val">$1.44b</strong>
               </div>
               <div class="hl-stat-item">
-                <span class="hl-stat-lbl">OPEN INTEREST</span>
+                <span class="hl-stat-lbl">Open Interest</span>
                 <strong id="hl-stat-oi" class="hl-stat-val">$3.31b</strong>
               </div>
               <div class="hl-stat-item">
-                <span class="hl-stat-lbl">FUNDING / COUNTDOWN</span>
-                <div class="hl-stat-val" style="font-size: 11px;">
-                  <span id="hl-stat-funding" class="val-red" style="font-weight: 800;">0.0013%</span> / <span id="hl-stat-countdown" style="font-weight: 700; color: #d1d4dc;">00:54:34</span>
+                <span class="hl-stat-lbl">Funding</span>
+                <div class="hl-stat-val">
+                  <span id="hl-stat-funding" class="val-red" style="font-weight: 600;">0.0013%</span> <span style="color: var(--text-muted);">·</span> <span id="hl-stat-countdown" style="font-weight: 500; color: var(--text-secondary);">00:54:34</span>
                 </div>
               </div>
               <div class="hl-stat-item">
-                <span class="hl-stat-lbl">MARKETCAP</span>
+                <span class="hl-stat-lbl">Mcap</span>
                 <strong id="hl-stat-mcap" class="hl-stat-val">$1.62t</strong>
               </div>
               <div class="hl-stat-item">
@@ -2083,8 +2130,8 @@ const htmlContent = `<!DOCTYPE html>
               <div style="position: relative; display: inline-block;">
                 <button class="hl-tool-btn" id="btn-draw-menu" title="Drawing Tools & Long/Short Position">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m18 2 4 4-12 12H6v-4L18 2z"/><path d="m14 6 4 4"/></svg>
-                  <span>Draw Tools</span>
-                  <span style="font-size: 8px; color: #8c93a3;">⌄</span>
+                  <span>Draw</span>
+                  <span style="font-size: 10px; color: var(--text-muted);">⌄</span>
                 </button>
                 <div id="draw-dropdown" class="ios-glass-panel" style="display: none; position: absolute; top: 32px; left: 0; z-index: 1000; min-width: 220px; width: max-content; max-width: 240px; padding: 10px 12px; background: rgba(13, 17, 28, 0.96) !important; backdrop-filter: blur(24px) !important; -webkit-backdrop-filter: blur(24px) !important; border: 1px solid rgba(255, 255, 255, 0.12) !important; border-radius: 10px !important; box-shadow: 0 16px 40px rgba(0,0,0,0.75) !important;">
                   <div style="font-size: 10px; font-weight: 800; color: #94a3b8; letter-spacing: 0.5px; margin-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 5px; display: flex; justify-content: space-between; align-items: center;">
@@ -2340,18 +2387,24 @@ const htmlContent = `<!DOCTYPE html>
               </div>
             </div>
 
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <button class="btn active" id="btn-toggle-watchlist" style="background: rgba(41, 98, 255, 0.2); color: #78a9ff; border: 1px solid #2962ff; padding: 2px 7px; font-size: 10.5px;">📑 Watchlist</button>
-              <button class="btn active" id="btn-toggle-dock" style="background: rgba(38, 166, 154, 0.2); color: #4ade80; border: 1px solid #26a69a; padding: 2px 7px; font-size: 10.5px;">⚡ Terminal Dock</button>
+            <div class="hl-tb-right">
+              <button class="hl-toggle-btn active" id="btn-toggle-watchlist" type="button" title="Toggle Watchlist">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                <span>Watchlist</span>
+              </button>
+              <button class="hl-toggle-btn active" id="btn-toggle-dock" type="button" title="Toggle Trading Dock">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/></svg>
+                <span>Dock</span>
+              </button>
 
               <div class="hl-vdiv"></div>
 
-              <!-- Chart Grid Layout Selector (Vela Architecture) -->
+              <!-- Chart Grid Layout Selector -->
               <div style="position: relative; display: inline-block;">
                 <button class="hl-tool-btn" id="btn-layout-menu" title="Select Chart Layout">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
                   <span id="layout-current-label">1 Chart</span>
-                  <span style="font-size: 8px; color: #8c93a3;">⌄</span>
+                  <span style="font-size: 10px; color: var(--text-muted);">⌄</span>
                 </button>
                 <div id="layout-dropdown" class="ios-glass-panel" style="display: none; position: absolute; top: 32px; right: 0; z-index: 1000; width: 175px; padding: 6px; box-shadow: 0 16px 40px rgba(0,0,0,0.6);">
                   <div class="layout-opt-btn" data-layout="1" style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; cursor: pointer; color: #fff; font-size: 11px; font-weight: 600;">
@@ -2386,7 +2439,7 @@ const htmlContent = `<!DOCTYPE html>
           </div>
 
           <!-- Chart Workspace: Main Chart Container -->
-          <div style="flex: 1; display: flex; width: 100%; position: relative; overflow: hidden; height: calc(100% - 74px);">
+          <div style="flex: 1; display: flex; width: 100%; position: relative; overflow: hidden; height: calc(100% - 82px);">
             <!-- Charts Grid Container (Supports 1, 2V, 2H, 4 - Vela Architecture) -->
             <div id="charts-grid-wrapper" style="flex: 1; display: flex; width: 100%; height: 100%; position: relative; overflow: hidden;">
               <!-- Cell 1 (Main Chart) -->
@@ -2632,22 +2685,22 @@ const htmlContent = `<!DOCTYPE html>
     </div>
   </div>
 
-        <!-- Right: Proliquid Trading & Execution Dock (Modular Blocks) -->
+        <!-- Right: Trading & Execution Dock (Modular Blocks) -->
         <div id="trading-dock" class="dock-panel">
           <!-- Dock Top View Filter Bar -->
           <div class="dock-segmented-bar">
-            <button class="dock-seg-btn active" data-dock-tab="all">🎛️ All Blocks</button>
-            <button class="dock-seg-btn" data-dock-tab="screener">📊 Screener</button>
-            <button class="dock-seg-btn" data-dock-tab="orderbook">📖 Orderbook</button>
-            <button class="dock-seg-btn" data-dock-tab="exec">⚡ Execution</button>
+            <button class="dock-seg-btn active" data-dock-tab="all">All Blocks</button>
+            <button class="dock-seg-btn" data-dock-tab="screener">Screener</button>
+            <button class="dock-seg-btn" data-dock-tab="orderbook">Orderbook</button>
+            <button class="dock-seg-btn" data-dock-tab="exec">Execution</button>
           </div>
 
           <!-- Block 1: Account & Web3 Connect -->
           <div class="dock-block" id="dock-block-account">
             <div class="dock-block-header">
               <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="color: #fff; font-weight: 800;">💼 ACCOUNT</span>
-                <span id="account-mode-badge" class="badge-paper">● PAPER $10K</span>
+                <span>Account</span>
+                <span id="account-mode-badge" class="badge-paper">Paper $10K</span>
               </div>
               <button class="btn-wallet-connect" id="btn-dock-mode-toggle" title="Connect Web3 Wallet (MetaMask, Rabby, Phantom)">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
@@ -2657,24 +2710,24 @@ const htmlContent = `<!DOCTYPE html>
             
             <div class="account-details-grid">
               <div class="acc-stat-box">
-                <div class="acc-stat-lbl">AVAILABLE CAPITAL</div>
+                <div class="acc-stat-lbl">Available Capital</div>
                 <div class="acc-stat-val" id="dock-avail-bal">$10,214.44</div>
               </div>
               <div class="acc-stat-box">
-                <div class="acc-stat-lbl">ACTIVE POSITION</div>
+                <div class="acc-stat-lbl">Active Position</div>
                 <div class="acc-stat-val" id="dock-active-pos">--</div>
               </div>
             </div>
 
             <!-- Connected Wallet Ribbon -->
-            <div id="wallet-connected-bar" style="display: none; align-items: center; justify-content: space-between; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 6px; padding: 5px 8px; margin-top: 6px; font-size: 10.5px;">
+            <div id="wallet-connected-bar" style="display: none; align-items: center; justify-content: space-between; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 6px; padding: 6px 8px; margin-top: 8px; font-size: 11.5px;">
               <div style="display: flex; align-items: center; gap: 6px;">
                 <span id="wallet-provider-icon" style="font-size: 13px;">🦊</span>
-                <span id="wallet-address-display" style="font-family: monospace; color: #38bdf8; font-weight: 700;">0x...</span>
+                <span id="wallet-address-display" style="color: #38bdf8; font-weight: 600; font-variant-numeric: tabular-nums;">0x...</span>
               </div>
               <div style="display: flex; gap: 4px;">
-                <button class="btn" id="btn-copy-wallet" style="padding: 2px 6px; font-size: 9px;" title="Copy Address">📋</button>
-                <button class="btn" id="btn-disconnect-hl-wallet" style="padding: 2px 6px; font-size: 9px; color: #ef5350; background: rgba(239, 83, 80, 0.15);">Disconnect</button>
+                <button class="btn" id="btn-copy-wallet" style="padding: 2px 7px; font-size: 11px;" title="Copy Address">Copy</button>
+                <button class="btn" id="btn-disconnect-hl-wallet" style="padding: 2px 7px; font-size: 11px; color: #f87171; background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.3);">Disconnect</button>
               </div>
             </div>
           </div>
@@ -2683,35 +2736,35 @@ const htmlContent = `<!DOCTYPE html>
           <div class="dock-block" id="dock-block-screener">
             <div class="dock-block-header">
               <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="color: #fff; font-weight: 800;">📊 SCREENER</span>
-                <span id="scr-coin-badge" style="font-size: 9px; padding: 1px 5px; border-radius: 3px; background: rgba(56, 189, 248, 0.15); color: #38bdf8; font-weight: 800;">BTC</span>
+                <span>Screener</span>
+                <span id="scr-coin-badge" style="font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-secondary); font-weight: 600;">BTC</span>
               </div>
-              <span style="font-size: 9.5px; color: var(--text-secondary);">Market Velocity</span>
+              <span style="font-size: 11px; color: var(--text-muted); font-weight: 500;">Market Velocity</span>
             </div>
             
             <div class="scr-table">
               <div class="scr-header-row">
-                <span class="scr-col-th" style="text-align: left;">METRIC</span>
-                <span class="scr-col-th">5 M</span>
-                <span class="scr-col-th">15 M</span>
+                <span class="scr-col-th" style="text-align: left;">Metric</span>
+                <span class="scr-col-th">5m</span>
+                <span class="scr-col-th">15m</span>
               </div>
               <div class="scr-row">
-                <span class="scr-label">TRADES</span>
+                <span class="scr-label">Trades</span>
                 <span class="scr-val" id="scr-trades-5m">--</span>
                 <span class="scr-val" id="scr-trades-15m">--</span>
               </div>
               <div class="scr-row">
-                <span class="scr-label">CHANGE %</span>
+                <span class="scr-label">Change %</span>
                 <span class="scr-val" id="scr-chg-5m">--</span>
                 <span class="scr-val" id="scr-chg-15m">--</span>
               </div>
               <div class="scr-row">
-                <span class="scr-label">VOLUME</span>
+                <span class="scr-label">Volume</span>
                 <span class="scr-val" id="scr-vol-5m">--</span>
                 <span class="scr-val" id="scr-vol-15m">--</span>
               </div>
               <div class="scr-row" style="border-bottom: none;">
-                <span class="scr-label">VOLUME Δ</span>
+                <span class="scr-label">Volume Δ</span>
                 <span class="scr-val" id="scr-vdelta-5m">--</span>
                 <span class="scr-val" id="scr-vdelta-15m">--</span>
               </div>
@@ -2722,79 +2775,79 @@ const htmlContent = `<!DOCTYPE html>
           <div class="dock-block" id="dock-block-orderbook">
             <div class="dock-block-header">
               <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="color: #fff; font-weight: 800;">📖 L2 ORDERBOOK</span>
-                <span id="ob-coin-badge" style="font-size: 9px; padding: 1px 5px; border-radius: 3px; background: rgba(41, 98, 255, 0.2); color: #78a9ff; font-weight: 800;">BTC</span>
+                <span>L2 Orderbook</span>
+                <span id="ob-coin-badge" style="font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-secondary); font-weight: 600;">BTC</span>
               </div>
-              <div style="font-size: 9.5px; color: var(--text-secondary);">Tick: <strong>1</strong></div>
+              <div style="font-size: 11px; color: var(--text-muted); font-weight: 500;">Tick: <strong>1</strong></div>
             </div>
 
             <!-- Table Header -->
-            <div style="display: flex; justify-content: space-between; padding: 3px 6px; font-size: 9.5px; color: #8c93a3; border-bottom: 1px solid rgba(255,255,255,0.06); font-weight: 700;">
-              <span>PRICE (USDC)</span>
-              <span>SIZE</span>
-              <span>TOTAL</span>
+            <div style="display: flex; justify-content: space-between; padding: 4px 6px; font-size: 11px; color: var(--text-muted); border-bottom: 1px solid var(--border-color); font-weight: 500;">
+              <span>Price (USDC)</span>
+              <span>Size</span>
+              <span>Total</span>
             </div>
 
             <!-- Asks Container -->
-            <div id="ob-asks-list" style="display: flex; flex-direction: column; justify-content: flex-end; height: 110px; overflow: hidden; margin-top: 2px;"></div>
+            <div id="ob-asks-list" style="display: flex; flex-direction: column; justify-content: flex-end; height: 114px; overflow: hidden; margin-top: 2px;"></div>
 
             <!-- Center Spread Bar & Mid Price -->
             <div class="ob-spread-bar">
               <div style="display: flex; align-items: center; gap: 4px;">
-                <span id="ob-spread-val" style="font-weight: 800; color: #fff;">SPREAD --</span>
-                <span id="ob-spread-bp" style="color: #8c93a3; font-size: 8.5px;">(--BP)</span>
+                <span id="ob-spread-val" style="font-weight: 600; color: var(--text-primary);">Spread --</span>
+                <span id="ob-spread-bp" style="color: var(--text-muted); font-size: 11px;">(--BP)</span>
               </div>
               <div style="display: flex; align-items: center; gap: 6px;">
-                <span id="dock-market-price" style="font-family: monospace; font-size: 11px; font-weight: 800; color: #4ade80;">--</span>
-                <span id="ob-max-depth" style="font-family: monospace; font-weight: 600; color: #8c93a3; font-size: 8.5px;">MAX --</span>
+                <span id="dock-market-price" style="font-size: 12px; font-weight: 600; color: #34d399; font-variant-numeric: tabular-nums;">--</span>
+                <span id="ob-max-depth" style="font-weight: 500; color: var(--text-muted); font-size: 11px;">Max --</span>
               </div>
             </div>
             
             <div class="ob-ratio-bar">
               <div id="ob-ratio-bid" class="ob-ratio-bid" style="width: 50%;"></div>
             </div>
-            <div style="display: flex; justify-content: space-between; font-size: 8.5px; color: #8c93a3; margin: 2px 0 4px 0;">
-              <span>BID <strong id="ob-bid-pct" style="color: #4ade80;">50%</strong></span>
-              <span>ASK <strong id="ob-ask-pct" style="color: #f87171;">50%</strong></span>
+            <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin: 3px 0 4px 0; font-variant-numeric: tabular-nums;">
+              <span>Bid <strong id="ob-bid-pct" style="color: #34d399;">50%</strong></span>
+              <span>Ask <strong id="ob-ask-pct" style="color: #f87171;">50%</strong></span>
             </div>
 
             <!-- Bids Container -->
-            <div id="ob-bids-list" style="display: flex; flex-direction: column; height: 110px; overflow: hidden;"></div>
+            <div id="ob-bids-list" style="display: flex; flex-direction: column; height: 114px; overflow: hidden;"></div>
           </div>
 
           <!-- Block 4: Trade Execution Dock -->
           <div class="dock-block" id="dock-block-exec">
             <div class="dock-block-header">
-              <span style="color: #fff; font-weight: 800;">⚡ ORDER EXECUTION</span>
+              <span>Order Execution</span>
               <div style="display: flex; gap: 3px;">
-                <button class="btn active" id="btn-ord-market" style="padding: 2px 6px; font-size: 9.5px;">MARKET</button>
-                <button class="btn" id="btn-ord-limit" style="padding: 2px 6px; font-size: 9.5px;">LIMIT</button>
+                <button class="btn active" id="btn-ord-market" style="padding: 2px 8px; font-size: 11px;">Market</button>
+                <button class="btn" id="btn-ord-limit" style="padding: 2px 8px; font-size: 11px;">Limit</button>
               </div>
             </div>
 
             <div>
               <div id="limit-price-group" style="display: none;" class="exec-input-group">
-                <span style="font-size: 9.5px; color: var(--text-secondary); margin-right: 4px;">LIMIT PRICE:</span>
+                <span style="font-size: 11px; color: var(--text-muted); margin-right: 6px; white-space: nowrap;">Limit Price</span>
                 <input type="number" id="input-exec-price" class="exec-input" step="any" placeholder="Enter limit price">
-                <span style="font-size: 9.5px; color: var(--text-secondary);">USDC</span>
+                <span style="font-size: 11px; color: var(--text-muted);">USDC</span>
               </div>
 
               <div class="exec-input-group">
-                <span style="font-size: 9.5px; color: var(--text-secondary); margin-right: 4px;">QTY:</span>
+                <span style="font-size: 11px; color: var(--text-muted); margin-right: 6px; white-space: nowrap;">Qty</span>
                 <input type="number" id="input-exec-qty" class="exec-input" step="any" placeholder="0">
-                <span id="exec-coin-denom" style="font-size: 9.5px; color: var(--text-secondary);">BTC</span>
+                <span id="exec-coin-denom" style="font-size: 11px; color: var(--text-muted);">BTC</span>
               </div>
 
               <div class="exec-input-group">
-                <span style="font-size: 9.5px; color: var(--text-secondary); margin-right: 4px;">NOTIONAL:</span>
+                <span style="font-size: 11px; color: var(--text-muted); margin-right: 6px; white-space: nowrap;">Notional</span>
                 <input type="number" id="input-exec-notional" class="exec-input" step="any" placeholder="0">
-                <span style="font-size: 9.5px; color: var(--text-secondary);">USDC</span>
+                <span style="font-size: 11px; color: var(--text-muted);">USDC</span>
               </div>
 
               <!-- Slider & Chips -->
-              <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: var(--text-secondary); margin-top: 1px;">
-                <span>ALLOCATION</span>
-                <span id="exec-pct-display" style="color: #fff; font-weight: 700;">0 %</span>
+              <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-top: 2px;">
+                <span>Allocation</span>
+                <span id="exec-pct-display" style="color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums;">0 %</span>
               </div>
               <input type="range" id="exec-pct-slider" class="exec-slider" min="0" max="100" step="5" value="0">
               <div class="pct-chips">
@@ -2806,31 +2859,31 @@ const htmlContent = `<!DOCTYPE html>
 
               <!-- Options -->
               <div style="display: flex; gap: 4px; margin-bottom: 6px;">
-                <button class="btn" id="btn-toggle-reduce" style="flex: 1; padding: 3px 0; font-size: 9px;">REDUCE ONLY</button>
-                <button class="btn" id="btn-toggle-tpsl" style="flex: 1; padding: 3px 0; font-size: 9px;">TP / SL</button>
+                <button class="btn" id="btn-toggle-reduce" style="flex: 1; padding: 4px 0; font-size: 11px;">Reduce Only</button>
+                <button class="btn" id="btn-toggle-tpsl" style="flex: 1; padding: 4px 0; font-size: 11px;">TP / SL</button>
               </div>
 
               <div id="tpsl-inputs-container" style="display: none; margin-bottom: 6px;">
-                <div class="exec-input-group" style="margin-bottom: 3px; padding: 4px 6px;">
-                  <span style="font-size: 9px; color: #4ade80; margin-right: 4px;">TP:</span>
+                <div class="exec-input-group" style="margin-bottom: 4px; padding: 5px 8px;">
+                  <span style="font-size: 11px; color: #34d399; margin-right: 6px;">TP</span>
                   <input type="number" id="input-exec-tp" class="exec-input" placeholder="Take Profit price">
                 </div>
-                <div class="exec-input-group" style="margin-bottom: 0; padding: 4px 6px;">
-                  <span style="font-size: 9px; color: #f87171; margin-right: 4px;">SL:</span>
+                <div class="exec-input-group" style="margin-bottom: 0; padding: 5px 8px;">
+                  <span style="font-size: 11px; color: #f87171; margin-right: 6px;">SL</span>
                   <input type="number" id="input-exec-sl" class="exec-input" placeholder="Stop Loss price">
                 </div>
               </div>
             </div>
 
             <!-- Action buttons -->
-            <div style="display: flex; flex-direction: column; gap: 5px; margin-top: 4px;">
+            <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 4px;">
               <button class="exec-btn exec-btn-buy" id="btn-exec-buy">
-                <span>BUY / LONG</span>
-                <span id="exec-buy-sub" style="font-size: 8.5px; font-weight: 500; opacity: 0.85;">0 BTC @ $0</span>
+                <span>Buy / Long</span>
+                <span id="exec-buy-sub" style="font-size: 11px; font-weight: 500; opacity: 0.85; font-variant-numeric: tabular-nums;">0 BTC @ $0</span>
               </button>
               <button class="exec-btn exec-btn-sell" id="btn-exec-sell">
-                <span>SELL / SHORT</span>
-                <span id="exec-sell-sub" style="font-size: 8.5px; font-weight: 500; opacity: 0.85;">0 BTC @ $0</span>
+                <span>Sell / Short</span>
+                <span id="exec-sell-sub" style="font-size: 11px; font-weight: 500; opacity: 0.85; font-variant-numeric: tabular-nums;">0 BTC @ $0</span>
               </button>
             </div>
           </div>
@@ -3196,19 +3249,19 @@ const htmlContent = `<!DOCTYPE html>
             <div class="ts-perf-card">
               <div class="ts-perf-head">
                 <span>Cumulative PnL</span>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                <svg id="ts-spark-cum-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
               </div>
               <div class="ts-perf-val" id="ts-cum-pnl-val">+$2,895</div>
               <svg class="ts-sparkline-svg" viewBox="0 0 180 50">
                 <defs>
                   <linearGradient id="tsGradCum" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stop-color="#10b981" stop-opacity="0.28"/>
-                    <stop offset="100%" stop-color="#10b981" stop-opacity="0.0"/>
+                    <stop id="ts-spark-cum-s1" offset="0%" stop-color="#10b981" stop-opacity="0.28"/>
+                    <stop id="ts-spark-cum-s2" offset="100%" stop-color="#10b981" stop-opacity="0.0"/>
                   </linearGradient>
                 </defs>
-                <path d="M 0 45 L 20 40 L 45 36 L 70 28 L 95 24 L 120 18 L 145 12 L 175 6 L 175 50 L 0 50 Z" fill="url(#tsGradCum)" />
-                <path d="M 0 45 L 20 40 L 45 36 L 70 28 L 95 24 L 120 18 L 145 12 L 175 6" fill="none" stroke="#10b981" stroke-width="1.8" stroke-linecap="round" />
-                <circle cx="175" cy="6" r="2.5" fill="#10b981" />
+                <path id="ts-spark-cum-area" d="M 4 25 L 176 25 L 176 46 L 4 46 Z" fill="url(#tsGradCum)" />
+                <path id="ts-spark-cum-line" d="M 4 25 L 176 25" fill="none" stroke="#10b981" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                <circle id="ts-spark-cum-dot" cx="176" cy="25" r="2.5" fill="#10b981" />
               </svg>
             </div>
 
@@ -3225,21 +3278,22 @@ const htmlContent = `<!DOCTYPE html>
                     <stop offset="100%" stop-color="#ef4444" stop-opacity="0.0"/>
                   </linearGradient>
                 </defs>
-                <path d="M 0 8 L 35 8 L 70 12 L 105 10 L 140 14 L 165 42 L 175 44 L 175 50 L 0 50 Z" fill="url(#tsGradDD)" />
-                <path d="M 0 8 L 35 8 L 70 12 L 105 10 L 140 14 L 165 42 L 175 44" fill="none" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round" />
-                <circle cx="175" cy="44" r="2.5" fill="#ef4444" />
+                <path id="ts-spark-dd-area" d="M 4 8 L 176 8 L 176 46 L 4 46 Z" fill="url(#tsGradDD)" />
+                <path id="ts-spark-dd-line" d="M 4 8 L 176 8" fill="none" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                <circle id="ts-spark-dd-dot" cx="176" cy="8" r="2.5" fill="#ef4444" />
               </svg>
             </div>
 
             <div class="ts-perf-card">
               <div class="ts-perf-head">
                 <span>Month PnL</span>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                <svg id="ts-spark-daily-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
               </div>
               <div class="ts-perf-val" id="ts-today-pnl-val">+$250</div>
               <svg class="ts-sparkline-svg" viewBox="0 0 180 50">
-                <path d="M 0 35 Q 25 15, 50 25 T 100 20 T 140 10 T 175 6" fill="none" stroke="#10b981" stroke-width="1.8" stroke-linecap="round" />
-                <circle cx="175" cy="6" r="2.5" fill="#10b981" />
+                <line id="ts-spark-daily-zero" x1="4" y1="25" x2="176" y2="25" stroke="#27272a" stroke-width="1" stroke-dasharray="2,3" />
+                <path id="ts-spark-daily-line" d="M 4 25 L 176 25" fill="none" stroke="#10b981" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                <circle id="ts-spark-daily-dot" cx="176" cy="25" r="2.5" fill="#10b981" />
               </svg>
             </div>
           </div>
@@ -6363,6 +6417,7 @@ const htmlContent = `<!DOCTYPE html>
     }
 
     function resizeChart() {
+      if (!chartContainer || chartContainer.clientWidth <= 0 || chartContainer.clientHeight <= 0) return;
       chart.applyOptions({ width: chartContainer.clientWidth, height: chartContainer.clientHeight });
       if (window.drawingEngineInstance) {
         window.drawingEngineInstance.resizeCanvas();
@@ -6370,6 +6425,19 @@ const htmlContent = `<!DOCTYPE html>
     }
     window.addEventListener('resize', resizeChart);
     resizeChart();
+
+    document.querySelectorAll('#mobile-chart-switcher .mobile-pane-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const targetPane = btn.getAttribute('data-mobile-pane') || 'chart';
+        const ws = document.getElementById('view-chart-workspace');
+        document.querySelectorAll('#mobile-chart-switcher .mobile-pane-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (ws) ws.setAttribute('data-mobile-pane', targetPane);
+        if (targetPane === 'chart') {
+          setTimeout(resizeChart, 60);
+        }
+      });
+    });
 
     chart.subscribeCrosshairMove((param) => {
       // 1. Mouse left chart or on invalid coordinates -> immediately reset to latest active candle
@@ -9672,6 +9740,86 @@ const htmlContent = `<!DOCTYPE html>
       return null;
     }
 
+    function buildSparkPoints(values, minVal, maxVal, flatY) {
+      const pts = [];
+      const n = values.length;
+      const span = maxVal - minVal;
+      for (let i = 0; i < n; i++) {
+        const x = n <= 1 ? (i === 0 ? 4 : 176) : Math.round((4 + (i / (n - 1)) * 172) * 10) / 10;
+        const y = span <= 1e-6 ? flatY : Math.round((42 - ((values[i] - minVal) / span) * 34) * 10) / 10;
+        pts.push({ x, y });
+      }
+      if (pts.length === 1) {
+        pts.push({ x: 176, y: pts[0].y });
+      }
+      const lineD = pts.map((p, idx) => (idx === 0 ? "M " : " L ") + p.x + " " + p.y).join("");
+      const areaD = lineD + " L 176 46 L 4 46 Z";
+      const last = pts[pts.length - 1];
+      return { lineD, areaD, last };
+    }
+
+    function updateJournalSparklines(daysMap, totalPnl) {
+      const sortedKeys = Object.keys(daysMap || {}).sort();
+      const cumSeries = [0];
+      const ddSeries = [0];
+      const dailySeries = [];
+      let peak = 0;
+      let run = 0;
+
+      sortedKeys.forEach(k => {
+        const dp = Number(daysMap[k]?.pnl || 0);
+        run += dp;
+        if (run > peak) peak = run;
+        const dd = run - peak;
+        cumSeries.push(Math.round(run * 100) / 100);
+        ddSeries.push(Math.round(dd * 100) / 100);
+        dailySeries.push(Math.round(dp * 100) / 100);
+      });
+
+      if (dailySeries.length === 0) dailySeries.push(0);
+
+      const cumMin = Math.min(0, ...cumSeries);
+      const cumMax = Math.max(0, ...cumSeries);
+      const cumGeo = buildSparkPoints(cumSeries, cumMin, cumMax, 25);
+      const isCumPos = totalPnl >= 0;
+      const cumColor = isCumPos ? "#10b981" : "#ef4444";
+      const elCumLine = document.getElementById("ts-spark-cum-line");
+      const elCumArea = document.getElementById("ts-spark-cum-area");
+      const elCumDot = document.getElementById("ts-spark-cum-dot");
+      const elCumS1 = document.getElementById("ts-spark-cum-s1");
+      const elCumS2 = document.getElementById("ts-spark-cum-s2");
+      const elCumIcon = document.getElementById("ts-spark-cum-icon");
+      if (elCumLine) { elCumLine.setAttribute("d", cumGeo.lineD); elCumLine.setAttribute("stroke", cumColor); }
+      if (elCumArea) { elCumArea.setAttribute("d", cumGeo.areaD); }
+      if (elCumDot) { elCumDot.setAttribute("cx", String(cumGeo.last.x)); elCumDot.setAttribute("cy", String(cumGeo.last.y)); elCumDot.setAttribute("fill", cumColor); }
+      if (elCumS1) elCumS1.setAttribute("stop-color", cumColor);
+      if (elCumS2) elCumS2.setAttribute("stop-color", cumColor);
+      if (elCumIcon) elCumIcon.setAttribute("stroke", cumColor);
+
+      const ddMin = Math.min(0, ...ddSeries);
+      const ddGeo = buildSparkPoints(ddSeries, ddMin, 0, 8);
+      const elDdLine = document.getElementById("ts-spark-dd-line");
+      const elDdArea = document.getElementById("ts-spark-dd-area");
+      const elDdDot = document.getElementById("ts-spark-dd-dot");
+      if (elDdLine) elDdLine.setAttribute("d", ddGeo.lineD);
+      if (elDdArea) elDdArea.setAttribute("d", ddGeo.areaD);
+      if (elDdDot) { elDdDot.setAttribute("cx", String(ddGeo.last.x)); elDdDot.setAttribute("cy", String(ddGeo.last.y)); }
+
+      const dayMin = Math.min(0, ...dailySeries);
+      const dayMax = Math.max(0, ...dailySeries);
+      const dayGeo = buildSparkPoints(dailySeries, dayMin, dayMax, 25);
+      const daySpan = dayMax - dayMin;
+      const zeroY = daySpan <= 1e-6 ? 25 : Math.round((42 - ((0 - dayMin) / daySpan) * 34) * 10) / 10;
+      const elDailyZero = document.getElementById("ts-spark-daily-zero");
+      const elDailyLine = document.getElementById("ts-spark-daily-line");
+      const elDailyDot = document.getElementById("ts-spark-daily-dot");
+      const elDailyIcon = document.getElementById("ts-spark-daily-icon");
+      if (elDailyZero) { elDailyZero.setAttribute("y1", String(zeroY)); elDailyZero.setAttribute("y2", String(zeroY)); }
+      if (elDailyLine) { elDailyLine.setAttribute("d", dayGeo.lineD); elDailyLine.setAttribute("stroke", cumColor); }
+      if (elDailyDot) { elDailyDot.setAttribute("cx", String(dayGeo.last.x)); elDailyDot.setAttribute("cy", String(dayGeo.last.y)); elDailyDot.setAttribute("fill", cumColor); }
+      if (elDailyIcon) elDailyIcon.setAttribute("stroke", cumColor);
+    }
+
     function updateJournalNavButtons() {
       const prevBtn = document.getElementById("btn-ts-prev-month");
       const nextBtn = document.getElementById("btn-ts-next-month");
@@ -9951,19 +10099,23 @@ const htmlContent = `<!DOCTYPE html>
         elTodayPnlVal.className = "ts-perf-val " + (totalPnl >= 0 ? "val-green" : "val-red");
       }
 
-      // Calculate Month Max Drawdown for Card 3
+      // Calculate Month Max Drawdown for Card 3 & Update Dynamic Sparklines
       let monthPeak = 0;
       let monthMaxDD = 0;
       let runningPnl = 0;
-      for (const dObj of Object.values(daysMap)) {
-        runningPnl += (dObj.pnl || 0);
+      const sortedDayKeys = Object.keys(daysMap).sort();
+      sortedDayKeys.forEach(k => {
+        runningPnl += (daysMap[k]?.pnl || 0);
         if (runningPnl > monthPeak) monthPeak = runningPnl;
         const dd = monthPeak - runningPnl;
         if (dd > monthMaxDD) monthMaxDD = dd;
-      }
+      });
       const elDdVal = document.getElementById("ts-dd-val");
       if (elDdVal) {
-        elDdVal.innerHTML = (monthMaxDD > 0 ? "-$" + monthMaxDD.toFixed(2) : "$0.00") + ' <span style="font-size: 11px; font-weight: 500; color: #8c93a3;">max</span>';
+        elDdVal.innerHTML = (monthMaxDD > 0 ? "-$" + monthMaxDD.toFixed(2) : "$0.00") + ' <span style="font-size: 11px; font-weight: 500; color: #71717a;">max</span>';
+      }
+      if (typeof updateJournalSparklines === "function") {
+        updateJournalSparklines(daysMap, totalPnl);
       }
 
       // Dynamic Tradesyncer Score calculation:

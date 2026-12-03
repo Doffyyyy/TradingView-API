@@ -29,7 +29,7 @@ function getLoginPageHtml(config = {}) {
   <link rel="icon" type="image/svg+xml" href="/public/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Syncopate:wght@700&family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 
   <style>
@@ -99,8 +99,9 @@ function getLoginPageHtml(config = {}) {
 
     .bg-video-ambient {
       position: absolute; top: 50%; left: 50%; width: 100vw; height: 100vh; min-width: 100%; min-height: 100%;
-      transform: translate(-50%, -50%) scale(1.15);
-      object-fit: cover; filter: blur(52px) saturate(1.8) brightness(0.85); opacity: 0.78;
+      transform: translate(-50%, -50%) scale(1.12);
+      background: url('/public/sweet_dreams_hero.jpg') center/cover no-repeat;
+      filter: blur(48px) saturate(1.4) brightness(0.75); opacity: 0.72;
       z-index: 1;
     }
     .bg-video-stage {
@@ -163,8 +164,8 @@ function getLoginPageHtml(config = {}) {
     }
     .brand-logo-badge svg { width: 15px; height: 15px; }
     .brand-title {
-      font-family: 'Cormorant Garamond', 'Cinzel', serif;
-      font-size: 21px; font-weight: 700; letter-spacing: 4px;
+      font-family: 'Cinzel', serif;
+      font-size: 20px; font-weight: 700; letter-spacing: 3px;
       text-transform: uppercase;
       color: #ffffff;
       text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
@@ -172,16 +173,15 @@ function getLoginPageHtml(config = {}) {
     }
     .brand-status-dot {
       width: 7px; height: 7px; border-radius: 50%; background: #10b981;
-      box-shadow: 0 0 8px #10b981; animation: pulseGlow 2s infinite;
+      cursor: pointer; flex-shrink: 0;
     }
-    @keyframes pulseGlow { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.85); } }
 
     .nav-links {
       display: flex; align-items: center; gap: 28px; list-style: none;
     }
     .nav-link {
       font-size: 13px; font-weight: 600; color: #cbd5e1; text-decoration: none;
-      transition: color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: color 180ms cubic-bezier(0.22, 1, 0.36, 1);
       text-shadow: 0 1px 3px rgba(0,0,0,0.8);
     }
     .nav-link:hover { color: #fff; }
@@ -193,9 +193,9 @@ function getLoginPageHtml(config = {}) {
       color: #fff;
       border: 1px solid rgba(251, 146, 60, 0.7) !important;
       border-radius: 999px; padding: 7px 18px; font-size: 12.5px; font-weight: 700;
-      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
       box-shadow: 0 4px 16px rgba(184, 67, 46, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .btn-nav-cta:hover {
       transform: translateY(-1px);
@@ -205,57 +205,30 @@ function getLoginPageHtml(config = {}) {
     /* Main Container */
     main.landing-main {
       position: relative; z-index: 10;
-      padding-top: 130px; max-width: 1240px; margin: 0 auto; padding-left: 24px; padding-right: 24px;
+      padding-top: 124px; max-width: 1200px; margin: 0 auto; padding-left: 24px; padding-right: 24px;
     }
 
     /* Hero Grid: Split Headline & Monolithic Login Card */
     .hero-split-grid {
-      display: grid; grid-template-columns: 1.15fr 0.95fr; gap: 48px;
+      display: grid; grid-template-columns: 1.12fr 0.92fr; gap: 48px;
       align-items: center; min-height: calc(100vh - 160px);
       padding-bottom: 60px;
     }
-
-    .hero-badge-live {
-      display: inline-flex; align-items: center; gap: 8px;
-      background: rgba(184, 67, 46, 0.22); border: 1px solid rgba(251, 146, 60, 0.5);
-      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-      border-radius: 999px; padding: 5px 14px; font-size: 11px; font-weight: 700;
-      color: #fed7aa; margin-bottom: 20px; letter-spacing: 0.5px; text-transform: uppercase;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-    }
+    .hero-split-grid > *, .sec-grid-2col > * { min-width: 0; max-width: 100%; }
 
     .hero-headline {
-      font-family: 'Cinzel', serif; font-size: 46px; line-height: 1.14; font-weight: 800;
-      margin-bottom: 20px; letter-spacing: -0.5px;
+      font-family: 'Cinzel', serif; font-size: clamp(2rem, 4.4vw, 3.25rem); line-height: 1.08; font-weight: 800;
+      margin-bottom: 20px; letter-spacing: -0.02em;
       background: linear-gradient(180deg, #ffffff 40%, #d8d4c8 100%);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
       text-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+      overflow-wrap: break-word;
     }
 
     .hero-subhead {
-      font-size: 16px; line-height: 1.6; color: #e2e8f0;
-      margin-bottom: 32px; max-width: 540px;
+      font-size: 16px; line-height: 1.65; color: #e2e8f0;
+      margin-bottom: 12px; max-width: 52ch;
       text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
-    }
-
-    .hero-proof-stats {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
-      background: rgba(16, 13, 15, 0.6) !important;
-      backdrop-filter: blur(22px) saturate(190%) !important;
-      -webkit-backdrop-filter: blur(22px) saturate(190%) !important;
-      border: 1px solid rgba(220, 80, 40, 0.3) !important;
-      border-radius: 14px; padding: 18px 22px;
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5), 0 0 24px rgba(184, 67, 46, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-      max-width: 520px;
-    }
-    .stat-metric {
-      font-family: 'JetBrains Mono', monospace; font-size: 22px; font-weight: 700; color: #fff;
-      margin-bottom: 4px; display: flex; align-items: baseline; gap: 4px;
-      font-feature-settings: "tnum"; letter-spacing: -0.5px;
-    }
-    .stat-metric span { font-size: 11.5px; color: #10b981; }
-    .stat-label {
-      font-size: 10px; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700;
     }
 
     /* Monolithic Authentication Console Card (Frosted Glass Translucent with Warm Rim Glow) */
@@ -301,7 +274,7 @@ function getLoginPageHtml(config = {}) {
       border: 1px solid rgba(255, 255, 255, 0.08) !important;
       border-radius: 8px; color: #cbd5e1; font-size: 12px; font-weight: 700;
       cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .tab-trigger:hover { color: #fff; background: rgba(255, 255, 255, 0.08) !important; }
     .tab-trigger.active {
@@ -329,7 +302,7 @@ function getLoginPageHtml(config = {}) {
       border-radius: 12px; font-size: 13.5px; font-weight: 700; cursor: pointer;
       display: flex; align-items: center; justify-content: center; gap: 10px;
       box-shadow: 0 8px 24px rgba(124, 29, 29, 0.5), 0 0 16px rgba(220, 38, 38, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .btn-connect-web3:hover {
       transform: translateY(-1.5px);
@@ -358,7 +331,8 @@ function getLoginPageHtml(config = {}) {
       color: #fff;
       border: 1px solid rgba(96, 165, 250, 0.6) !important;
       border-radius: 10px;
-      font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.2s;
+      font-size: 13px; font-weight: 700; cursor: pointer;
+      transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
       box-shadow: 0 6px 20px rgba(37, 99, 235, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.35);
     }
     .btn-email-submit:hover {
@@ -395,12 +369,8 @@ function getLoginPageHtml(config = {}) {
     .section-head-center {
       text-align: center; max-width: 680px; margin: 0 auto 50px auto;
     }
-    .section-tag {
-      font-family: 'JetBrains Mono', monospace; font-size: 11px; text-transform: uppercase;
-      color: #fb923c; letter-spacing: 1.5px; font-weight: 700; margin-bottom: 12px; display: block;
-    }
     .section-title {
-      font-family: 'Cinzel', serif; font-size: 32px; font-weight: 800; color: #fff; margin-bottom: 14px;
+      font-family: 'Cinzel', serif; font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; color: #fff; margin-bottom: 14px;
       text-shadow: 0 4px 16px rgba(0,0,0,0.6);
     }
     .section-desc {
@@ -411,13 +381,13 @@ function getLoginPageHtml(config = {}) {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;
     }
     .pillar-card {
-      background: rgba(12, 16, 25, 0.34) !important;
-      backdrop-filter: blur(20px) saturate(180%) !important;
-      -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-      border: 1px solid rgba(255, 255, 255, 0.15) !important;
+      background: rgba(12, 16, 25, 0.42) !important;
+      backdrop-filter: blur(18px) saturate(160%) !important;
+      -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
       border-radius: 16px; padding: 28px 24px;
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .pillar-card:hover {
       border-color: rgba(251, 146, 60, 0.6) !important; transform: translateY(-3px);
@@ -639,38 +609,37 @@ function getLoginPageHtml(config = {}) {
       display: flex;
     }
 
-    /* COMPACT & ULTRA-TRANSLUCENT FROSTED GLASS MODAL */
+    /* READABLE FROSTED GLASS MODAL (HIGH CONTRAST) */
     .modal-dialog-box.terms-art-glass {
       position: relative;
       z-index: 4;
-      background: rgba(6, 9, 18, 0.08) !important;
-      backdrop-filter: blur(2px) saturate(1.1) !important;
-      -webkit-backdrop-filter: blur(2px) saturate(1.1) !important;
+      background: rgba(7, 10, 18, 0.74) !important;
+      backdrop-filter: blur(14px) saturate(1.2) !important;
+      -webkit-backdrop-filter: blur(14px) saturate(1.2) !important;
       border: 1px solid rgba(245, 158, 11, 0.45) !important;
       border-radius: 16px !important;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 35px rgba(245, 158, 11, 0.2), inset 0 1px 1px rgba(255, 255, 255, 0.25), inset 0 0 20px rgba(245, 158, 11, 0.05) !important;
-      max-width: 530px !important;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78), 0 0 35px rgba(245, 158, 11, 0.18), inset 0 1px 1px rgba(255, 255, 255, 0.2) !important;
+      max-width: 540px !important;
       max-height: 88vh !important;
     }
     .modal-dialog-box.terms-art-glass .modal-header-strip {
-      background: rgba(6, 9, 18, 0.18) !important;
+      background: rgba(7, 10, 18, 0.55) !important;
       border-bottom: 1px solid rgba(245, 158, 11, 0.28) !important;
-      padding: 13px 18px !important;
+      padding: 14px 18px !important;
     }
     .modal-dialog-box.terms-art-glass .modal-headline-text {
       color: #fef08a !important;
-      text-shadow: 0 0 16px rgba(245, 158, 11, 0.8), 0 2px 6px rgba(0, 0, 0, 0.95) !important;
-      font-size: 15px !important;
-      letter-spacing: 0.6px !important;
+      font-size: 16px !important;
+      letter-spacing: 0.5px !important;
     }
     .modal-dialog-box.terms-art-glass .modal-scrollable-body {
       background: transparent !important;
-      padding: 14px 18px !important;
+      padding: 16px 18px !important;
     }
     .modal-dialog-box.terms-art-glass .modal-footer-strip {
-      background: rgba(6, 9, 18, 0.22) !important;
+      background: rgba(7, 10, 18, 0.58) !important;
       border-top: 1px solid rgba(245, 158, 11, 0.28) !important;
-      padding: 11px 18px !important;
+      padding: 12px 18px !important;
     }
     .modal-dialog-box.terms-art-glass .btn-modal-accept {
       background: linear-gradient(135deg, rgba(217, 119, 6, 0.92), rgba(180, 83, 9, 0.98)) !important;
@@ -678,8 +647,8 @@ function getLoginPageHtml(config = {}) {
       box-shadow: 0 4px 18px rgba(245, 158, 11, 0.45) !important;
       color: #fff !important;
       font-weight: 700 !important;
-      padding: 6px 14px !important;
-      font-size: 11px !important;
+      padding: 7px 14px !important;
+      font-size: 12px !important;
     }
     .modal-dialog-box.terms-art-glass .btn-modal-accept:hover {
       background: linear-gradient(135deg, rgba(245, 158, 11, 0.98), rgba(217, 119, 6, 1)) !important;
@@ -687,34 +656,32 @@ function getLoginPageHtml(config = {}) {
       transform: translateY(-1px);
     }
     .terms-section-card {
-      background: rgba(6, 9, 18, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(12, 16, 28, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       border-left: 3px solid #f59e0b;
       border-radius: 10px;
-      padding: 10px 14px;
-      margin-bottom: 9px;
-      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
-      transition: all 0.2s ease;
+      padding: 12px 15px;
+      margin-bottom: 10px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .terms-section-card:hover {
-      background: rgba(6, 9, 18, 0.2);
-      border-color: rgba(245, 158, 11, 0.4);
+      background: rgba(16, 21, 36, 0.88);
+      border-color: rgba(245, 158, 11, 0.45);
       transform: translateY(-1px);
     }
     .terms-section-card h3 {
-      margin: 0 0 4px 0 !important;
-      color: #fef08a !important;
-      font-size: 12px !important;
+      margin: 0 0 5px 0 !important;
+      color: #fde68a !important;
+      font-size: 13.5px !important;
       font-weight: 700 !important;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 10px rgba(245, 158, 11, 0.5) !important;
     }
     .terms-section-card p {
       margin: 0 !important;
-      color: #ffffff !important;
-      font-size: 11.5px !important;
-      line-height: 1.55;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.98), 0 2px 6px rgba(0, 0, 0, 0.9) !important;
-      font-weight: 500;
+      color: #f1f5f9 !important;
+      font-size: 12.5px !important;
+      line-height: 1.6;
+      font-weight: 400;
     }
 
     .modal-header-strip {
@@ -728,7 +695,8 @@ function getLoginPageHtml(config = {}) {
     .modal-close-btn {
       background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12);
       color: #fff; width: 28px; height: 28px; border-radius: 50%; font-size: 14px; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; transition: all 0.15s;
+      display: flex; align-items: center; justify-content: center;
+      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .modal-close-btn:hover { background: rgba(239, 68, 68, 0.3); border-color: rgba(239, 68, 68, 0.6); }
     .modal-scrollable-body {
@@ -751,14 +719,15 @@ function getLoginPageHtml(config = {}) {
     .btn-modal-accept {
       background: var(--ember-gradient); color: #fff; border: 1px solid var(--border-ember);
       border-radius: 8px; padding: 8px 18px; font-size: 12px; font-weight: 700; cursor: pointer;
-      transition: all 0.2s;
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .btn-modal-accept:hover { transform: translateY(-1px); box-shadow: 0 4px 14px var(--ember-glow); }
 
     .contact-channel-pill {
       display: flex; align-items: center; justify-content: space-between; padding: 12px 16px;
       background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 10px; text-decoration: none; color: inherit; transition: all 0.2s;
+      border-radius: 10px; text-decoration: none; color: inherit;
+      transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .contact-channel-pill:hover {
       background: rgba(255, 255, 255, 0.08); border-color: rgba(184, 67, 46, 0.45);
@@ -794,49 +763,6 @@ function getLoginPageHtml(config = {}) {
       z-index: 10000; display: none; align-items: center; gap: 10px;
     }
 
-    /* Lateral Neoclassical Architectural Columns (Side Flanks Decor) */
-    .flank-pillar {
-      position: fixed; top: 100px; bottom: 35px; width: 36px;
-      display: flex; flex-direction: column; justify-content: space-between; align-items: center;
-      z-index: 6; pointer-events: none; opacity: 0.72;
-      font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: rgba(226, 232, 240, 0.4);
-      user-select: none;
-    }
-    .flank-pillar-left { left: 24px; }
-    .flank-pillar-right { right: 24px; }
-
-    .flank-rail-line {
-      width: 1px; flex: 1; margin: 14px 0;
-      background: linear-gradient(180deg, rgba(251, 146, 60, 0.5) 0%, rgba(255, 255, 255, 0.15) 30%, rgba(184, 67, 46, 0.4) 70%, transparent 100%);
-      position: relative;
-    }
-    .flank-node-dot {
-      width: 5px; height: 5px; border-radius: 50%; background: #fb923c;
-      box-shadow: 0 0 10px #fb923c; position: absolute; left: -2px; top: 35%;
-      animation: pulseNode 4s infinite alternate;
-    }
-    @keyframes pulseNode { from { top: 20%; opacity: 0.3; } to { top: 80%; opacity: 1; } }
-
-    .flank-vertical-text {
-      writing-mode: vertical-rl; transform: rotate(180deg);
-      letter-spacing: 3.5px; font-size: 9px; font-weight: 700;
-      font-family: 'Cinzel', serif; color: rgba(248, 250, 252, 0.45);
-      text-shadow: 0 1px 4px rgba(0,0,0,0.8); margin: 12px 0;
-    }
-    .flank-coordinate-tag {
-      font-size: 8.5px; letter-spacing: 1px; color: rgba(251, 146, 60, 0.65);
-    }
-
-    /* Ambient Renaissance Arch Framing Brackets */
-    .viewport-corner-bracket {
-      position: fixed; width: 28px; height: 28px; pointer-events: none; z-index: 6;
-      border-color: rgba(251, 146, 60, 0.35); border-style: solid;
-    }
-    .bracket-tl { top: 14px; left: 14px; border-width: 1px 0 0 1px; border-top-left-radius: 6px; }
-    .bracket-tr { top: 14px; right: 14px; border-width: 1px 1px 0 0; border-top-right-radius: 6px; }
-    .bracket-bl { bottom: 14px; left: 14px; border-width: 0 0 1px 1px; border-bottom-left-radius: 6px; }
-    .bracket-br { bottom: 14px; right: 14px; border-width: 0 1px 1px 0; border-bottom-right-radius: 6px; }
-
     /* Stealth Admin Vault Console Dialog */
     .admin-vault-dialog {
       max-width: 480px; border-color: rgba(239, 68, 68, 0.45) !important;
@@ -845,56 +771,72 @@ function getLoginPageHtml(config = {}) {
     .vault-header {
       background: rgba(239, 68, 68, 0.08) !important; border-bottom: 1px solid rgba(239, 68, 68, 0.2) !important;
     }
-
-    @media (max-width: 1320px) {
-      .flank-pillar { display: none; }
+    .siwe-code-box {
+      background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px;
+      padding: 22px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px; color: #94a3b8; line-height: 1.6; overflow-x: auto; max-width: 100%;
     }
+    .btn-audit-dossier {
+      background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.4); color: #34d399;
+      padding: 10px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 8px;
+      transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .btn-audit-dossier:hover {
+      background: rgba(16, 185, 129, 0.22); border-color: rgba(16, 185, 129, 0.6);
+    }
+    .link-github-inline {
+      color: #cbd5e1; font-size: 13px; font-weight: 600; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 4px;
+      transition: color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .link-github-inline:hover { color: #ffffff; text-decoration: underline; }
 
     @media (max-width: 960px) {
-      .hero-split-grid { grid-template-columns: 1fr; gap: 40px; }
+      .hero-split-grid { grid-template-columns: 1fr; gap: 32px; min-height: auto; padding-bottom: 36px; }
       .pillars-grid { grid-template-columns: 1fr; }
-      .sec-grid-2col { grid-template-columns: 1fr; }
+      .sec-grid-2col { grid-template-columns: 1fr; gap: 24px; }
       .footer-inner { grid-template-columns: 1fr 1fr; }
       .nav-links { display: none; }
+    }
+
+    @media (max-width: 640px) {
+      header.floating-nav {
+        width: calc(100% - 24px); top: 12px; height: 50px; padding: 0 12px;
+      }
+      .brand-group { gap: 8px; min-width: 0; }
+      .brand-title { font-size: 15px; letter-spacing: 2px; }
+      .nav-github-cta { display: none !important; }
+      .btn-nav-cta { padding: 6px 12px; font-size: 12px; }
+      main.landing-main { padding: 88px 16px 32px; }
+      .card-header-inner { padding: 18px 16px 14px; }
+      .auth-tab-content-area { padding: 18px 16px; }
+      .section-pillars { padding: 56px 0 40px; }
+      .section-security-banner { padding: 26px 18px; margin: 24px 0 56px; }
+      .footer-inner { grid-template-columns: 1fr; gap: 26px; }
+      .footer-bottom-bar { flex-direction: column; gap: 10px; text-align: center; }
+      .siwe-code-box { padding: 16px; font-size: 11px; }
+      .terms-side-wing { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+      }
+      .ambient-smoke-spread { animation: none !important; }
     }
   </style>
 </head>
 <body>
   <div class="film-grain"></div>
 
-  <!-- LATERAL NEOCLASSICAL ARCHITECTURAL COLUMNS (FLANKS DECOR) -->
-  <aside class="flank-pillar flank-pillar-left" aria-hidden="true">
-    <span class="flank-coordinate-tag">EPOCH // T3–T10</span>
-    <div class="flank-rail-line">
-      <div class="flank-node-dot"></div>
-    </div>
-    <div class="flank-vertical-text">VINCIT • QUI • SE • VINCIT</div>
-    <div class="flank-rail-line" style="background: linear-gradient(180deg, rgba(184, 67, 46, 0.4) 0%, transparent 100%);"></div>
-    <span class="flank-coordinate-tag">LAT 41°53'N</span>
-  </aside>
-
-  <aside class="flank-pillar flank-pillar-right" aria-hidden="true">
-    <span class="flank-coordinate-tag">SECP256K1 // EIP-4361</span>
-    <div class="flank-rail-line">
-      <div class="flank-node-dot" style="animation-delay: 1.5s; background: #38bdf8; box-shadow: 0 0 10px #38bdf8;"></div>
-    </div>
-    <div class="flank-vertical-text">AUDACES • FORTUNA • IUVAT</div>
-    <div class="flank-rail-line" style="background: linear-gradient(180deg, rgba(56, 189, 248, 0.4) 0%, transparent 100%);"></div>
-    <span class="flank-coordinate-tag">LON 12°29'E</span>
-  </aside>
-
-  <!-- AMBIENT VIEWPORT CORNER BRACKETS -->
-  <div class="viewport-corner-bracket bracket-tl"></div>
-  <div class="viewport-corner-bracket bracket-tr"></div>
-  <div class="viewport-corner-bracket bracket-bl"></div>
-  <div class="viewport-corner-bracket bracket-br"></div>
-
   <div class="video-background-wrap">
     <div class="ambient-horizon-layer"></div>
     <div class="ambient-smoke-spread"></div>
-    <video class="bg-video-ambient" autoplay loop muted playsinline>
-      <source src="/public/sweet_dreams_loop.mp4" type="video/mp4">
-    </video>
+    <div class="bg-video-ambient" aria-hidden="true"></div>
     <div class="bg-video-stage">
       <video class="bg-video-main" id="bg-video-main" autoplay loop muted playsinline poster="/public/sweet_dreams_hero.jpg">
         <source src="/public/sweet_dreams_loop.mp4" type="video/mp4">
@@ -925,8 +867,8 @@ function getLoginPageHtml(config = {}) {
       <li><a href="javascript:void(0)" onclick="openLegalModal('contact')" class="nav-link">Contact</a></li>
     </ul>
 
-    <div style="display: flex; align-items: center; gap: 8px;">
-      <a href="https://github.com/Doffyyyy/TradingView-API" target="_blank" rel="noopener noreferrer" class="btn-nav-cta" style="background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.15); color: #cbd5e1;" title="Verified Open-Source Code on GitHub">
+    <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+      <a href="https://github.com/Doffyyyy/TradingView-API" target="_blank" rel="noopener noreferrer" class="btn-nav-cta nav-github-cta" style="background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.15); color: #cbd5e1;" title="Verified Open-Source Code on GitHub">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
         <span>GitHub</span>
       </a>
@@ -942,31 +884,12 @@ function getLoginPageHtml(config = {}) {
     <div class="hero-split-grid">
       <!-- Left Hero Pitch -->
       <div>
-        <div class="hero-badge-live">
-          <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#f97316; box-shadow:0 0 8px #f97316;"></span>
-          Institutional Grade Cycle Intelligence
-        </div>
         <h1 class="hero-headline">
           The Execution Edge for Quantitative Crypto Markets.
         </h1>
         <p class="hero-subhead">
-          Powered by Oliver Kell's championship price cycles, 26 technical consensus models, and zero-latency timeframe execution. Built for disciplined capital compounding.
+          Powered by Oliver Kell price cycles, 26 technical consensus models, and low-latency timeframe switching for disciplined capital compounding.
         </p>
-
-        <div class="hero-proof-stats">
-          <div>
-            <div class="stat-metric">$11,547 <span>+15.4%</span></div>
-            <div class="stat-label">Current Equity (T3–T10)</div>
-          </div>
-          <div>
-            <div class="stat-metric">&lt; 18ms <span>INST</span></div>
-            <div class="stat-label">Switching Latency</div>
-          </div>
-          <div>
-            <div class="stat-metric">4-Layer <span style="display:inline-flex; align-items:center; gap:4px;"><span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#10b981; box-shadow:0 0 6px #10b981;"></span>Pure Guard</span></div>
-            <div class="stat-label">Loss Slippage Shield</div>
-          </div>
-        </div>
       </div>
 
       <!-- Right Monolithic Authentication Console -->
@@ -975,10 +898,9 @@ function getLoginPageHtml(config = {}) {
           <div class="card-ember-accent"></div>
           <div class="card-header-inner">
             <div class="card-title-main">
-              <span>SECURITY GATEWAY</span>
-              <span style="font-size: 10px; font-family: 'JetBrains Mono', monospace; color: #fb923c; background: rgba(251, 146, 60, 0.12); padding: 2px 8px; border-radius: 4px; border: 1px solid rgba(251, 146, 60, 0.3);">EIP-4361 VERIFIED</span>
+              <span>Security Gateway</span>
             </div>
-            <div class="card-subtext">Sign in to unlock terminal workspaces, trading logs & live AI engines.</div>
+            <div class="card-subtext">Sign in with Web3 EIP-4361 or Google to access workspaces &amp; journals.</div>
           </div>
 
           <!-- Tabs: Web3 Wallet vs Google -->
@@ -1043,7 +965,6 @@ function getLoginPageHtml(config = {}) {
     <!-- VALUE PROPOSITIONS & INTELLIGENCE PILLARS -->
     <section class="section-pillars" id="features">
       <div class="section-head-center">
-        <span class="section-tag">ENGINEERING CORE</span>
         <h2 class="section-title">Built for the Asymmetric Trader</h2>
         <p class="section-desc">Traditional indicators lag. Hyperview pairs relative strength leader selection with multi-tier capital preservation.</p>
       </div>
@@ -1085,8 +1006,7 @@ function getLoginPageHtml(config = {}) {
     <section class="section-security-banner" id="security">
       <div class="sec-grid-2col">
         <div>
-          <span class="section-tag">DEFENSE IN DEPTH</span>
-          <h2 class="section-title" style="font-size: 28px; margin-bottom: 12px;">Cryptographic SIWE Architecture</h2>
+          <h2 class="section-title" style="margin-bottom: 12px;">Cryptographic SIWE Architecture</h2>
           <p class="section-desc">
             Hyperview operates on modern Web3 security foundations. When connecting your wallet, identity is established via mathematical proof rather than passwords.
           </p>
@@ -1104,18 +1024,16 @@ function getLoginPageHtml(config = {}) {
               <span><strong>HttpOnly, Secure Cookies:</strong> Session tokens isolated from browser scripts to eliminate XSS token exfiltration.</span>
             </li>
           </ul>
-          <div style="margin-top: 22px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
-            <button onclick="openLegalModal('security-audit')" style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #10b981; padding: 10px 18px; border-radius: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s;">
-              <span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:#10b981; box-shadow:0 0 8px #10b981;"></span>
-              View Full Security Architecture Audit Dossier (8/8 Verified) ↗
+          <div style="margin-top: 22px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center;">
+            <button type="button" class="btn-audit-dossier" onclick="openLegalModal('security-audit')">
+              View Security Architecture Audit Dossier
             </button>
-            <a href="https://github.com/Doffyyyy/TradingView-API" target="_blank" rel="noopener noreferrer" style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); color: #cbd5e1; padding: 10px 16px; border-radius: 8px; font-size: 12.5px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s;">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
-              <span>GitHub Verified Open-Source ↗</span>
+            <a href="https://github.com/Doffyyyy/TradingView-API" target="_blank" rel="noopener noreferrer" class="link-github-inline">
+              <span>GitHub Repository ↗</span>
             </a>
           </div>
         </div>
-        <div style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 24px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #94a3b8; line-height: 1.6;">
+        <div class="siwe-code-box">
           <div style="color: #fb923c; margin-bottom: 8px;">// EIP-4361 Challenge Format</div>
           <div>hyperview.ai.id wants you to sign in:</div>
           <div style="color: #fff;">0x71C...4e79</div>
@@ -1245,14 +1163,14 @@ function getLoginPageHtml(config = {}) {
         <button class="modal-close-btn" onclick="closeAdminVaultModal()">✕</button>
       </div>
       <div class="modal-scrollable-body" style="padding:24px;">
-        <p style="font-size:12px; color:#94a3b8; margin-bottom:16px; font-family:'JetBrains Mono', monospace; line-height:1.6;">
+        <p style="font-size:12px; color:#94a3b8; margin-bottom:16px; font-family:ui-monospace, Consolas, monospace; line-height:1.6;">
           ENTER HIGH-CLEARANCE OPERATOR PASSPHRASE TO UNLOCK FULL ADMINISTRATIVE CONTROL (BOT TOGGLE, LIQUIDATION OVERRIDE, RISK RESETS).
         </p>
-        <input type="password" id="stealth-vault-key-input" class="input-auth-field" placeholder="Enter Operator Master Key..." style="border-color:rgba(239,68,68,0.4); font-family:'JetBrains Mono', monospace; font-size:13.5px;" onkeydown="if(event.key==='Enter') submitStealthAdminKey()">
+        <input type="password" id="stealth-vault-key-input" class="input-auth-field" placeholder="Enter Operator Master Key..." style="border-color:rgba(239,68,68,0.4); font-family:ui-monospace, Consolas, monospace; font-size:13.5px;" onkeydown="if(event.key==='Enter') submitStealthAdminKey()">
         <button class="btn-connect-web3" id="btn-submit-vault" onclick="submitStealthAdminKey()" style="background:linear-gradient(135deg, rgba(220,38,38,0.65), rgba(153,27,27,0.75)) !important; border-color:#f87171 !important; box-shadow:0 8px 24px rgba(220,38,38,0.4) !important;">
           Authorize Root Console
         </button>
-        <div id="vault-auth-status" style="margin-top:14px; font-size:12px; font-family:'JetBrains Mono', monospace; font-weight:600; text-align:center; min-height:16px;"></div>
+        <div id="vault-auth-status" style="margin-top:14px; font-size:12px; font-family:ui-monospace, Consolas, monospace; font-weight:600; text-align:center; min-height:16px;"></div>
       </div>
     </div>
   </div>
@@ -1455,23 +1373,31 @@ function getLoginPageHtml(config = {}) {
       setTimeout(openAdminVaultModal, 350);
     }
 
-    // Video Infinite Seamless Loop Assurance
+    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Video Infinite Seamless Loop Assurance (respects reduced motion)
     const mainVid = document.getElementById('bg-video-main');
     if (mainVid) {
-      mainVid.addEventListener('timeupdate', () => {
-        if (mainVid.currentTime >= mainVid.duration - 0.12) {
+      if (prefersReducedMotion) {
+        mainVid.pause();
+        mainVid.removeAttribute('autoplay');
+      } else {
+        mainVid.addEventListener('timeupdate', () => {
+          if (mainVid.currentTime >= mainVid.duration - 0.12) {
+            mainVid.currentTime = 0;
+            mainVid.play();
+          }
+        });
+        mainVid.addEventListener('ended', () => {
           mainVid.currentTime = 0;
           mainVid.play();
-        }
-      });
-      mainVid.addEventListener('ended', () => {
-        mainVid.currentTime = 0;
-        mainVid.play();
-      });
+        });
+      }
     }
 
     // FLOATING BLACK FEATHERS & EMBER PARTICLES ENGINE
     (function initAtmosphericEngine() {
+      if (prefersReducedMotion) return;
       const canvas = document.getElementById('atmospheric-particles');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
@@ -1683,7 +1609,7 @@ function getLoginPageHtml(config = {}) {
         title: 'Security Architecture Audit & Verification Report',
         body: '<div style="background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); border-radius:8px; padding:12px 16px; margin-bottom:16px; display:flex; align-items:center; justify-content:space-between;">'
           + '<div><span style="color:#10b981; font-weight:700; font-size:12px;">● ALL 8 AUDIT VECTORS VERIFIED (100% PASS RATE)</span><br><span style="color:#94a3b8; font-size:11px;">Automated security test suite completed with zero vulnerabilities.</span></div>'
-          + '<span style="font-family:JetBrains Mono, monospace; font-size:11px; color:#10b981; background:rgba(16,185,129,0.15); padding:4px 8px; border-radius:4px; font-weight:700;">AUDIT: PASSED</span>'
+          + '<span style="font-family: ui-monospace, Consolas, monospace; font-size:11px; color:#10b981; background:rgba(16,185,129,0.15); padding:4px 8px; border-radius:4px; font-weight:700;">AUDIT: PASSED</span>'
           + '</div>'
           + '<h3>1. Web3 Cryptographic Security & SIWE (EIP-4361)</h3>'
           + '<p>• <strong>Cryptographic Challenge:</strong> 256-bit single-use random Nonce generated per session request with strict 5-minute TTL.<br>'
