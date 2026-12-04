@@ -743,18 +743,24 @@ const htmlContent = `<!DOCTYPE html>
       font-size: 13px; font-weight: 600; color: var(--text-primary); line-height: 1.15; letter-spacing: -0.01em;
     }
     .hl-stat-group {
-      display: flex; align-items: center; justify-content: flex-start; gap: 16px;
+      display: flex; align-items: center; justify-content: flex-start; gap: 12px;
       flex: 1; min-width: 0;
     }
     .hl-stat-item {
       display: flex; flex-direction: column; flex-shrink: 0;
     }
+    .hl-stat-price { min-width: 86px; }
+    .hl-stat-chg { min-width: 62px; }
+    .hl-stat-vol { min-width: 74px; }
+    .hl-stat-oi { min-width: 78px; }
+    .hl-stat-funding { min-width: 126px; }
+    .hl-stat-cap { min-width: 64px; }
     .hl-stat-lbl {
-      font-size: 11px; color: var(--text-muted); font-weight: 500; line-height: 1.2;
+      font-size: 11px; color: var(--text-muted); font-weight: 500; line-height: 1.2; white-space: nowrap;
     }
     .hl-stat-val {
       font-size: 12.5px; font-weight: 600; color: var(--text-primary); line-height: 1.2;
-      font-variant-numeric: tabular-nums; white-space: nowrap;
+      font-feature-settings: 'tnum'; font-variant-numeric: tabular-nums; white-space: nowrap;
     }
     .hl-vdiv {
       width: 1px; height: 16px; background: var(--border-color); flex-shrink: 0;
@@ -932,26 +938,28 @@ const htmlContent = `<!DOCTYPE html>
       border-color: #3f3f46;
     }
     .dock-block-header {
-      display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px;
       padding-bottom: 6px; border-bottom: 1px solid var(--border-color);
-      font-size: 12.5px; font-weight: 600; color: var(--text-primary);
+      font-size: 12px; font-weight: 600; color: var(--text-primary);
     }
 
     /* Account & Web3 Connect */
     .badge-paper {
-      font-size: 11px; padding: 2px 7px; border-radius: 999px;
+      font-size: 10px; padding: 2px 6px; border-radius: 999px;
       background: rgba(16, 185, 129, 0.12); color: #34d399; font-weight: 600;
       border: 1px solid rgba(16, 185, 129, 0.28);
+      white-space: nowrap; flex-shrink: 0;
     }
     .badge-hl-live {
-      font-size: 11px; padding: 2px 7px; border-radius: 999px;
+      font-size: 10px; padding: 2px 6px; border-radius: 999px;
       background: rgba(56, 189, 248, 0.12); color: #38bdf8; font-weight: 600;
       border: 1px solid rgba(56, 189, 248, 0.28);
+      white-space: nowrap; flex-shrink: 0;
     }
     .btn-wallet-connect {
-      display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; font-size: 11.5px; font-weight: 500;
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; font-size: 11px; font-weight: 500;
       background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);
-      border-radius: 6px; cursor: pointer;
+      border-radius: 6px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
       transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .btn-wallet-connect:hover {
@@ -2048,37 +2056,37 @@ const htmlContent = `<!DOCTYPE html>
             </div>
 
             <div class="hl-stat-group">
-              <div class="hl-stat-item">
+              <div class="hl-stat-item hl-stat-price">
                 <span class="hl-stat-lbl">Last</span>
                 <strong id="hl-stat-last" class="hl-stat-val">$80,452.00</strong>
               </div>
-              <div class="hl-stat-item">
+              <div class="hl-stat-item hl-stat-price">
                 <span class="hl-stat-lbl">Index</span>
-                <strong id="hl-stat-index" class="hl-stat-val">$80,440</strong>
+                <strong id="hl-stat-index" class="hl-stat-val">$80,440.00</strong>
               </div>
-              <div class="hl-stat-item">
+              <div class="hl-stat-item hl-stat-chg">
                 <span class="hl-stat-lbl">24h</span>
                 <strong id="hl-stat-change" class="hl-stat-val val-red">-1.02%</strong>
               </div>
-              <div class="hl-stat-item">
+              <div class="hl-stat-item hl-stat-vol">
                 <span class="hl-stat-lbl">Volume</span>
                 <strong id="hl-stat-volume" class="hl-stat-val">$1.44b</strong>
               </div>
-              <div class="hl-stat-item">
+              <div class="hl-stat-item hl-stat-oi">
                 <span class="hl-stat-lbl">Open Interest</span>
                 <strong id="hl-stat-oi" class="hl-stat-val">$3.31b</strong>
               </div>
-              <div class="hl-stat-item">
+              <div class="hl-stat-item hl-stat-funding">
                 <span class="hl-stat-lbl">Funding</span>
                 <div class="hl-stat-val">
                   <span id="hl-stat-funding" class="val-red" style="font-weight: 600;">0.0013%</span> <span style="color: var(--text-muted);">·</span> <span id="hl-stat-countdown" style="font-weight: 500; color: var(--text-secondary);">00:54:34</span>
                 </div>
               </div>
-              <div class="hl-stat-item">
+              <div class="hl-stat-item hl-stat-cap">
                 <span class="hl-stat-lbl">Mcap</span>
                 <strong id="hl-stat-mcap" class="hl-stat-val">$1.62t</strong>
               </div>
-              <div class="hl-stat-item">
+              <div class="hl-stat-item hl-stat-cap">
                 <span class="hl-stat-lbl">FDV</span>
                 <strong id="hl-stat-fdv" class="hl-stat-val">$1.62t</strong>
               </div>
@@ -7591,7 +7599,7 @@ const htmlContent = `<!DOCTYPE html>
         : ((targetSymbol === currentSymbol) || (cleanTokenBase(targetSymbol) === cleanTokenBase(currentSymbol)));
       if (isActiveChartSymbol) {
         const lastEl = document.getElementById('hl-stat-last');
-        if (lastEl) lastEl.textContent = '$' + (price >= 1 ? price.toLocaleString('en-US') : formatTokenPrice(price));
+        if (lastEl) lastEl.textContent = '$' + formatTokenPrice(price);
         if (changePct !== undefined && changePct !== null && !isNaN(changePct)) {
           const chgEl = document.getElementById('hl-stat-change');
           if (chgEl) {
@@ -7641,7 +7649,7 @@ const htmlContent = `<!DOCTYPE html>
                 updateActiveCandleWithLivePrice(livePrice);
               }
               const lastEl = document.getElementById('hl-stat-last');
-              if (lastEl) lastEl.textContent = '$' + (livePrice >= 1 ? livePrice.toLocaleString('en-US') : formatTokenPrice(livePrice));
+              if (lastEl) lastEl.textContent = '$' + formatTokenPrice(livePrice);
               if (typeof pEntry.change === 'number') {
                 const chgEl = document.getElementById('hl-stat-change');
                 if (chgEl) {
@@ -7650,7 +7658,7 @@ const htmlContent = `<!DOCTYPE html>
                 }
               }
               const dockMktEl = document.getElementById('dock-market-price');
-              if (dockMktEl) dockMktEl.textContent = '$' + (livePrice >= 1 ? livePrice.toLocaleString('en-US') : formatTokenPrice(livePrice));
+              if (dockMktEl) dockMktEl.textContent = '$' + formatTokenPrice(livePrice);
               currentDockPrice = livePrice;
               if (typeof updateExecutionLabels === 'function') updateExecutionLabels();
             }
@@ -7997,7 +8005,7 @@ const htmlContent = `<!DOCTYPE html>
       if (bestAsk || bestBid) {
         currentDockPrice = bestAsk || bestBid || currentDockPrice;
         const mktPriceEl = document.getElementById('dock-market-price');
-        if (mktPriceEl) mktPriceEl.textContent = '$' + (currentDockPrice >= 1 ? currentDockPrice.toLocaleString('en-US') : currentDockPrice.toFixed(4));
+        if (mktPriceEl) mktPriceEl.textContent = '$' + formatTokenPrice(currentDockPrice);
       }
 
       const asksEl = document.getElementById('ob-asks-list');
@@ -8199,7 +8207,7 @@ const htmlContent = `<!DOCTYPE html>
                 if (latestTrade && latestTrade.px) {
                   currentDockPrice = parseFloat(latestTrade.px);
                   const mktPriceEl = document.getElementById('dock-market-price');
-                  if (mktPriceEl) mktPriceEl.textContent = '$' + (currentDockPrice >= 1 ? currentDockPrice.toLocaleString('en-US') : currentDockPrice.toFixed(4));
+                  if (mktPriceEl) mktPriceEl.textContent = '$' + formatTokenPrice(currentDockPrice);
                   updateExecutionLabels();
                   if (typeof syncLivePriceToWatchlist === 'function') {
                     syncLivePriceToWatchlist(currentDockCoin, currentDockPrice);
@@ -8233,9 +8241,9 @@ const htmlContent = `<!DOCTYPE html>
                   if (coin === currentDockCoin && !isClientNonCryptoSymbol(currentSymbol)) {
                     currentDockPrice = px;
                     const mktPriceEl = document.getElementById('dock-market-price');
-                    if (mktPriceEl) mktPriceEl.textContent = '$' + (px >= 1 ? px.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : px.toFixed(4));
+                    if (mktPriceEl) mktPriceEl.textContent = '$' + formatTokenPrice(px);
                     const lastEl = document.getElementById('hl-stat-last');
-                    if (lastEl) lastEl.textContent = '$' + (px >= 1 ? px.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : formatTokenPrice(px));
+                    if (lastEl) lastEl.textContent = '$' + formatTokenPrice(px);
                     if (typeof updateExecutionLabels === 'function') updateExecutionLabels();
                   }
                 }
@@ -8252,14 +8260,14 @@ const htmlContent = `<!DOCTYPE html>
                 if (coin === currentDockCoin && !isClientNonCryptoSymbol(currentSymbol)) {
                   currentDockPrice = markPx;
                   const mktPriceEl = document.getElementById('dock-market-price');
-                  if (mktPriceEl) mktPriceEl.textContent = '$' + (markPx >= 1 ? markPx.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : markPx.toFixed(4));
+                  if (mktPriceEl) mktPriceEl.textContent = '$' + formatTokenPrice(markPx);
                   const lastEl = document.getElementById('hl-stat-last');
-                  if (lastEl) lastEl.textContent = '$' + (markPx >= 1 ? markPx.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : formatTokenPrice(markPx));
+                  if (lastEl) lastEl.textContent = '$' + formatTokenPrice(markPx);
                   if (typeof updateExecutionLabels === 'function') updateExecutionLabels();
                   const idxEl = document.getElementById('hl-stat-index');
                   if (idxEl && ctx.oraclePx) {
                     const orc = parseFloat(ctx.oraclePx);
-                    idxEl.textContent = '$' + (orc >= 1 ? orc.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : formatTokenPrice(orc));
+                    idxEl.textContent = '$' + formatTokenPrice(orc);
                   }
                   if (ctx.funding) {
                     const fundEl = document.getElementById('hl-stat-funding');
@@ -9009,6 +9017,7 @@ const htmlContent = `<!DOCTYPE html>
     });
 
     // --- Hyperliquid & Stock Ticker Bar / Header Logic ---
+    let lastTickerMetaCoin = '';
     async function updateTickerBar(coin) {
       if (!coin || coin !== currentDockCoin) return;
       if (isClientNonCryptoSymbol(currentSymbol)) {
@@ -9043,6 +9052,7 @@ const htmlContent = `<!DOCTYPE html>
           if (mcapEl) mcapEl.textContent = '--';
           const fdvEl = document.getElementById('hl-stat-fdv');
           if (fdvEl) fdvEl.textContent = '--';
+          lastTickerMetaCoin = '';
 
           const titleEl = document.getElementById('active-symbol-title');
           if (titleEl && t.symbol) titleEl.textContent = t.symbol;
@@ -9064,10 +9074,10 @@ const htmlContent = `<!DOCTYPE html>
         if (coin !== currentDockCoin) return;
         if (t && t.last) {
           const isHlNative = currentSymbol && currentSymbol.toUpperCase().startsWith('HYPERLIQUID:');
-          let lastStr = t.last;
+          let rawL = t.rawLast;
+          let lastStr = (rawL && rawL > 0) ? formatTokenPrice(rawL) : t.last;
           let chgStr = t.change;
           let rawChg = t.rawChange;
-          let rawL = t.rawLast;
 
           if (!isHlNative && typeof pricesCache !== 'undefined' && currentSymbol && pricesCache[currentSymbol]?.close) {
             rawL = pricesCache[currentSymbol].close;
@@ -9106,23 +9116,26 @@ const htmlContent = `<!DOCTYPE html>
             chgEl.className = 'hl-stat-val ' + (rawChg >= 0 ? 'val-green' : 'val-red');
           }
 
+          const coinSwitched = coin !== lastTickerMetaCoin;
           const volEl = document.getElementById('hl-stat-volume');
-          if (volEl && t.volume && t.volume !== '--') volEl.textContent = t.volume;
+          if (volEl && (coinSwitched || (t.volume && t.volume !== '--'))) volEl.textContent = t.volume || '--';
 
           const oiEl = document.getElementById('hl-stat-oi');
-          if (oiEl && t.openInterest && t.openInterest !== '--') oiEl.textContent = t.openInterest;
+          if (oiEl && (coinSwitched || (t.openInterest && t.openInterest !== '--'))) oiEl.textContent = t.openInterest || '--';
 
           const fundEl = document.getElementById('hl-stat-funding');
           if (fundEl) {
-            fundEl.textContent = t.funding;
-            fundEl.className = t.rawFunding >= 0 ? 'val-red' : 'val-green';
+            fundEl.textContent = t.funding || '0.0000%';
+            fundEl.className = (t.rawFunding || 0) >= 0 ? 'val-red' : 'val-green';
           }
 
           const mcapEl = document.getElementById('hl-stat-mcap');
-          if (mcapEl && t.marketcap && t.marketcap !== '--') mcapEl.textContent = t.marketcap;
+          if (mcapEl && (coinSwitched || (t.marketcap && t.marketcap !== '--'))) mcapEl.textContent = t.marketcap || '--';
 
           const fdvEl = document.getElementById('hl-stat-fdv');
-          if (fdvEl && t.fdv && t.fdv !== '--') fdvEl.textContent = t.fdv;
+          if (fdvEl && (coinSwitched || (t.fdv && t.fdv !== '--'))) fdvEl.textContent = t.fdv || '--';
+
+          lastTickerMetaCoin = coin;
 
           if (isHlNative) {
             const titleEl = document.getElementById('active-symbol-title');
@@ -14671,7 +14684,10 @@ const server = http.createServer(async (req, res) => {
               ticker.index = ticker.last;
               ticker.rawChange = data.change || 0;
               ticker.change = (data.change >= 0 ? '+' : '') + (data.change || 0).toFixed(2) + '%';
-              if (data.volume) ticker.volume = '$' + (data.volume >= 1e6 ? (data.volume / 1e6).toFixed(2) + 'm' : (data.volume / 1e3).toFixed(1) + 'k');
+              if (data.volume) {
+                const v = data.volume;
+                ticker.volume = '$' + (v >= 1e12 ? (v / 1e12).toFixed(2) + 't' : v >= 1e9 ? (v / 1e9).toFixed(2) + 'b' : v >= 1e6 ? (v / 1e6).toFixed(2) + 'm' : (v / 1e3).toFixed(1) + 'k');
+              }
               break;
             }
           }

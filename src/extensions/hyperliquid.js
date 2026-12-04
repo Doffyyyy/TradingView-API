@@ -37,6 +37,8 @@ class HyperliquidConnector {
     this.liveTradingEnabled = false;
     this.bookCache = {};
     this.screenerCache = {};
+    this.metaCtxCache = null;
+    this.metaCtxCacheTs = 0;
   }
 
   /**
@@ -242,13 +244,32 @@ class HyperliquidConnector {
   async getTickerDetails(coin = 'BTC') {
     const coinName = normalizeCoin(coin);
     try {
-      const res = await axios.post(
-        HL_INFO_URL,
-        { type: 'metaAndAssetCtxs' },
-        { headers: { 'Content-Type': 'application/json' }, timeout: 4000 }
-      );
-      const universe = res.data[0]?.universe || [];
-      const ctxs = res.data[1] || [];
+      let metaData = null;
+      const now = Date.now();
+      if (this.metaCtxCache && (now - this.metaCtxCacheTs) < 10000) {
+        metaData = this.metaCtxCache;
+      } else {
+        try {
+          const res = await axios.post(
+            HL_INFO_URL,
+            { type: 'metaAndAssetCtxs' },
+            { headers: { 'Content-Type': 'application/json' }, timeout: 4500 }
+          );
+          if (Array.isArray(res.data) && res.data.length >= 2) {
+            metaData = res.data;
+            this.metaCtxCache = metaData;
+            this.metaCtxCacheTs = now;
+          }
+        } catch (fetchErr) {
+          if (this.metaCtxCache) {
+            metaData = this.metaCtxCache;
+          } else {
+            throw fetchErr;
+          }
+        }
+      }
+      const universe = metaData?.[0]?.universe || [];
+      const ctxs = metaData?.[1] || [];
       const idx = universe.findIndex(u => u.name === coinName);
       
       let markPx = 0, oraclePx = 0, chgPct = 0, oiUsd = 0, vlmUsd = 0, fundingPct = 0;
