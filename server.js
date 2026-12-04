@@ -368,8 +368,8 @@ const htmlContent = `<!DOCTYPE html>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title id="page-title">Hyperview</title>
-  <link id="page-favicon" rel="icon" type="image/svg+xml" href="/public/favicon.svg">
-  <link rel="alternate icon" href="/public/favicon.svg">
+  <link id="page-favicon" rel="icon" type="image/svg+xml" href="/public/favicon.svg?v=2">
+  <link rel="alternate icon" href="/public/favicon.svg?v=2">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1938,7 +1938,7 @@ const htmlContent = `<!DOCTYPE html>
   <header>
     <div class="brand-section">
       <strong class="brand-wordmark">
-        <img src="/public/favicon.svg" alt="Hyperview" style="width: 20px; height: 20px; border-radius: 4px; vertical-align: middle;">
+        <img src="/public/favicon.svg?v=2" alt="Hyperview" style="width: 22px; height: 22px; border-radius: 5px; vertical-align: middle;">
         <span>Hyperview</span>
       </strong>
     </div>
@@ -12826,7 +12826,7 @@ const htmlContent = `<!DOCTYPE html>
     <div class="auth-modal-card">
       <div class="auth-modal-head">
         <div style="display: flex; align-items: center; gap: 8px;">
-          <img src="/public/favicon.svg" alt="Hyperview" style="width: 20px; height: 20px;">
+          <img src="/public/favicon.svg?v=2" alt="Hyperview" style="width: 22px; height: 22px; border-radius: 5px;">
           <strong style="font-size: 14px; color: #fff;">Hyperview Security Gateway</strong>
         </div>
         <button id="btn-auth-close" style="background: transparent; border: none; color: #8c93a3; font-size: 18px; cursor: pointer;">✕</button>
