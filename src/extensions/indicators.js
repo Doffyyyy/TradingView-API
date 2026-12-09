@@ -899,6 +899,12 @@ async function getMultiTimeframeAnalysis(symbol) {
       if (cur1h > e50 && (e50 >= e200 || cur1h > e200)) bias = 'BULL';
       else if (cur1h < e50 && (e50 <= e200 || cur1h < e200)) bias = 'BEAR';
 
+      const strictBull = cur1h > e50 && e50 > e200;
+      const strictBear = cur1h < e50 && e50 < e200;
+      const base24Idx = Math.max(0, closes1h.length - 25);
+      const perf24h = closes1h[base24Idx] > 0 ? (cur1h - closes1h[base24Idx]) / closes1h[base24Idx] : 0;
+      const prevBar1h = candles1h.length >= 2 ? candles1h[candles1h.length - 2] : candles1h[candles1h.length - 1];
+
       htfData = {
         curPrice: cur1h,
         ema10: e10,
@@ -907,6 +913,10 @@ async function getMultiTimeframeAnalysis(symbol) {
         ema200: e200,
         atr: rlm1h?.atr14 || null,
         bias,
+        strictBull,
+        strictBear,
+        perf24h,
+        prevBar1h: prevBar1h ? { open: prevBar1h.open, high: prevBar1h.high, low: prevBar1h.low, close: prevBar1h.close } : null,
         supertrend: st1h?.trend,
         rlm: rlm1h,
         nearestRes: rlm1h?.nearestResistance,
@@ -964,16 +974,25 @@ async function getMultiTimeframeAnalysis(symbol) {
   };
 }
 
-async function getBtcMarketRegime() {
+async function getBtcMacroContext() {
   try {
     const analysis = await getMultiTimeframeAnalysis('BINANCE:BTCUSDT');
-    const bias = analysis.htf?.bias;
-    if (bias === 'BULL') return 'BULL_REGIME';
-    if (bias === 'BEAR') return 'BEAR_REGIME';
-    return 'CHOPPY_REGIME';
+    const htf = analysis?.htf;
+    let regime = 'CHOPPY_REGIME';
+    if (htf?.strictBull) regime = 'BULL_REGIME';
+    else if (htf?.strictBear) regime = 'BEAR_REGIME';
+    return {
+      regime,
+      perf24h: htf?.perf24h || 0,
+    };
   } catch (e) {
-    return 'CHOPPY_REGIME';
+    return { regime: 'CHOPPY_REGIME', perf24h: 0 };
   }
+}
+
+async function getBtcMarketRegime() {
+  const ctx = await getBtcMacroContext();
+  return ctx.regime;
 }
 
 module.exports = {
@@ -990,6 +1009,7 @@ module.exports = {
   calcReactionLevelMatrix,
   getMultiTimeframeAnalysis,
   getBtcMarketRegime,
+  getBtcMacroContext,
   getPineIndicatorMetadata,
   evaluateEma30BandBreakout: require('./ema30BandBreakout').evaluateEma30BandBreakout,
 };
