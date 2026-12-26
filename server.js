@@ -377,7 +377,7 @@ const htmlContent = `<!DOCTYPE html>
   <script src="/public/drawingTools.js"></script>
   <script src="/public/replayStudio.js"></script>
   <script src="/public/multiChart.js"></script>
-  <script src="/public/chartScannerOverlay.js?v=1"></script>
+  <script src="/public/chartScannerOverlay.js?v=2"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
@@ -8549,7 +8549,7 @@ const htmlContent = `<!DOCTYPE html>
           document.getElementById('dock-avail-bal').textContent = '$' + dockAvailableBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + suffix;
           const allOpenPositions = acc.positions || acc.openPositions || [];
           if (window.chartScannerOverlay) {
-            window.chartScannerOverlay.setPositions(allOpenPositions, currentSymbol);
+            window.chartScannerOverlay.setPositions(allOpenPositions, currentSymbol, isLive ? 'live' : 'paper');
           }
           const matchingPos = allOpenPositions.find(p => (p.symbol && p.symbol.includes(c)) || (p.coin === c));
           const posEl = document.getElementById('dock-active-pos');
@@ -11113,6 +11113,18 @@ const htmlContent = `<!DOCTYPE html>
         const paperList = Array.isArray(data.openPositions) ? data.openPositions : [];
         const varioMeta = data.vario || cachedVarioPositionsMeta || {};
         const varioList = Array.isArray(varioMeta.positions) ? varioMeta.positions : [];
+
+        if (window.chartScannerOverlay) {
+          const botList = Array.isArray(data.botOpenPositions) ? data.botOpenPositions : [];
+          const combinedPaper = paperList.slice();
+          botList.forEach(bp => {
+            if (!combinedPaper.some(pp => pp.symbol === bp.symbol)) combinedPaper.push(bp);
+          });
+          window.chartScannerOverlay.setPositions(combinedPaper, currentSymbol, 'paper');
+          if (data.vario && Array.isArray(data.vario.positions)) {
+            window.chartScannerOverlay.setPositions(data.vario.positions, currentSymbol, 'vario');
+          }
+        }
 
         const summaryBadge = document.getElementById('active-pos-summary-badge');
         if (summaryBadge) {
@@ -14474,6 +14486,7 @@ const server = http.createServer(async (req, res) => {
       payload = paperTraderInstance.getStatus();
     } else if (session) {
       payload = userProfileManager.getUserPaperStatus(session.userId, paperTraderInstance.latestPrices);
+      payload.botOpenPositions = paperTraderInstance.getStatus().openPositions || [];
     } else {
       payload = {
         ...paperTraderInstance.getStatus(),

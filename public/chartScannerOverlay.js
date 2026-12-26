@@ -54,6 +54,8 @@
       this.currentSymbol = '';
       this.candles = [];
       this.positions = [];
+      this.positionBuckets = { paper: [], live: [], vario: [] };
+      this.pollTimer = null;
       this.scannerEnabled = true;
       this.rafId = null;
       this.startTime = performance.now();
@@ -94,17 +96,78 @@
         this.chart.timeScale().subscribeVisibleLogicalRangeChange(this._boundRangeChange);
       } catch (e) {}
 
-      // Fetch active paper positions immediately so trade callouts render on first paint
-      fetch('/api/paper/status')
-        .then(r => (r.ok ? r.json() : null))
-        .then(data => {
-          if (data && Array.isArray(data.openPositions)) {
-            this.setPositions(data.openPositions, this.currentSymbol);
-          }
-        })
-        .catch(() => {});
+      // Fetch active paper, bot & Variational positions immediately and keep synced
+      this.fetchPositions();
+      if (this.pollTimer !== null) clearInterval(this.pollTimer);
+      this.pollTimer = setInterval(() => {
+        if (!document.hidden) this.fetchPositions();
+      }, 5000);
 
       this.startLoop();
+    }
+
+    rebuildPositions() {
+      const merged = [];
+      const seenCoins = new Set();
+
+      const normalize = (p) => {
+        if (!p) return null;
+        const coin = cleanCoin(p.symbol || p.coin);
+        if (!coin) return null;
+        const entryPrice = Number(p.entryPrice ?? p.entry_price ?? p.avgEntryPrice);
+        if (!isFinite(entryPrice) || entryPrice <= 0) return null;
+        const rawSize = Number(p.size ?? p.szi ?? 0);
+        const side = p.side || (rawSize >= 0 ? 'LONG' : 'SHORT');
+        const stopLoss = Number(p.stopLoss ?? p.sl ?? 0);
+        const takeProfit = Number(p.takeProfit ?? p.tp ?? 0);
+        return {
+          ...p,
+          entryPrice,
+          side,
+          stopLoss: isFinite(stopLoss) ? stopLoss : 0,
+          takeProfit: isFinite(takeProfit) ? takeProfit : 0,
+        };
+      };
+
+      const order = ['paper', 'live', 'vario'];
+      for (const bucketKey of order) {
+        const list = this.positionBuckets[bucketKey];
+        if (!Array.isArray(list)) continue;
+        for (const raw of list) {
+          const norm = normalize(raw);
+          if (!norm) continue;
+          const coin = cleanCoin(norm.symbol || norm.coin);
+          if (seenCoins.has(coin)) continue;
+          seenCoins.add(coin);
+          merged.push(norm);
+        }
+      }
+
+      this.positions = merged;
+    }
+
+    fetchPositions() {
+      return fetch('/api/paper/status?includeVario=1', { cache: 'no-store' })
+        .then(r => (r.ok ? r.json() : null))
+        .then(data => {
+          if (!data) return;
+          const paperList = Array.isArray(data.openPositions) ? data.openPositions : [];
+          const botList = Array.isArray(data.botOpenPositions) ? data.botOpenPositions : [];
+          const mergedPaper = paperList.slice();
+          for (const bp of botList) {
+            const coin = cleanCoin(bp && (bp.symbol || bp.coin));
+            if (coin && !mergedPaper.some(pp => cleanCoin(pp && (pp.symbol || pp.coin)) === coin)) {
+              mergedPaper.push(bp);
+            }
+          }
+          this.positionBuckets.paper = mergedPaper;
+          if (data.vario && Array.isArray(data.vario.positions)) {
+            this.positionBuckets.vario = data.vario.positions;
+          }
+          this.rebuildPositions();
+          this.drawNow();
+        })
+        .catch(() => {});
     }
 
     resizeCanvas() {
@@ -137,9 +200,11 @@
       }
     }
 
-    setPositions(positions, sym) {
+    setPositions(positions, sym, source = 'paper') {
+      const bucket = (source === 'live' || source === 'vario') ? source : 'paper';
       if (Array.isArray(positions)) {
-        this.positions = positions;
+        this.positionBuckets[bucket] = positions;
+        this.rebuildPositions();
       }
       if (sym) {
         this.currentSymbol = sym;
@@ -365,9 +430,12 @@
       const sl = Number(pos.stopLoss) || 0;
       if (!isFinite(entry) || entry <= 0) return;
 
-      const stopDist = Number(pos.initialStopDist) || Math.max(entry * 0.008, Math.abs(entry - sl));
-      const tp1 = entry + dir * stopDist * 1.5;
-      const tp2 = Number(pos.takeProfit) || (entry + dir * stopDist * 4.5);
+      const hasExplicitLevels = sl > 0 || Number(pos.takeProfit) > 0 || Number(pos.initialStopDist) > 0;
+      const stopDist = hasExplicitLevels
+        ? (Number(pos.initialStopDist) || Math.max(entry * 0.008, Math.abs(entry - sl)))
+        : 0;
+      const tp1 = hasExplicitLevels ? (entry + dir * stopDist * 1.5) : 0;
+      const tp2 = hasExplicitLevels ? (Number(pos.takeProfit) || (entry + dir * stopDist * 4.5)) : 0;
 
       const priceToY = (p) => {
         if (!isFinite(p) || p <= 0) return null;
@@ -381,8 +449,8 @@
 
       const entryY = priceToY(entry);
       const slY = sl > 0 ? priceToY(sl) : null;
-      const tp1Y = priceToY(tp1);
-      const tp2Y = priceToY(tp2);
+      const tp1Y = tp1 > 0 ? priceToY(tp1) : null;
+      const tp2Y = tp2 > 0 ? priceToY(tp2) : null;
       if (entryY === null) return;
 
       const cardW = 166;
@@ -477,8 +545,24 @@
       rawCards.sort((a, b) => a.priceY - b.priceY);
 
       // 2-pass collision-avoidance solver so stacked callouts never overlap
-      const minY = plotTop + 4;
+      let minY = plotTop + 4;
       const maxBottomY = plotBottom - 4;
+      const totalCardsHeight = rawCards.length * cardH + Math.max(0, rawCards.length - 1) * cardGap;
+      try {
+        const hudEl = document.getElementById('indicators-hud-stack');
+        if (hudEl && this.container) {
+          const hudRect = hudEl.getBoundingClientRect();
+          if (hudRect.width > 0 && hudRect.height > 0) {
+            const contRect = this.container.getBoundingClientRect();
+            const hudLeft = hudRect.left - contRect.left;
+            const hudRight = hudRect.right - contRect.left;
+            const hudBottom = hudRect.bottom - contRect.top;
+            if (hudLeft < cardLeft + cardW && hudRight > cardLeft && (hudBottom + 10 + totalCardsHeight <= maxBottomY)) {
+              minY = Math.max(minY, hudBottom + 10);
+            }
+          }
+        }
+      } catch (e) {}
       rawCards.forEach(card => {
         card.top = card.priceY - cardH / 2;
       });
