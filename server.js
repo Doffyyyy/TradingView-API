@@ -377,6 +377,7 @@ const htmlContent = `<!DOCTYPE html>
   <script src="/public/drawingTools.js"></script>
   <script src="/public/replayStudio.js"></script>
   <script src="/public/multiChart.js"></script>
+  <script src="/public/chartScannerOverlay.js?v=1"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
@@ -2393,6 +2394,11 @@ const htmlContent = `<!DOCTYPE html>
                   </div>
                 </div>
               </div>
+              <div class="hl-vdiv"></div>
+              <button class="hl-toggle-btn active" id="btn-toggle-scanner" type="button" title="Toggle Chart Radar Scanner">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="m16.2 7.8 2.9-2.9"/><path d="M18 12h4"/><path d="M12 18v4"/><path d="m4.9 19.1 2.9-2.9"/><path d="M2 12h4"/><circle cx="12" cy="12" r="3"/></svg>
+                <span>Scan</span>
+              </button>
             </div>
 
             <div class="hl-tb-right">
@@ -6344,6 +6350,9 @@ const htmlContent = `<!DOCTYPE html>
           });
           candleSeries.setData(currentChartStyle === 'heikin' ? computeHeikinAshi(list) : list);
         }
+        if (window.chartScannerOverlay) {
+          window.chartScannerOverlay.setCandles(list);
+        }
       } catch (e) {}
     }
 
@@ -6379,6 +6388,18 @@ const htmlContent = `<!DOCTYPE html>
     // --- Initialize Drawing Engine (Phase 2 - Vela Architecture) ---
     if (window.drawingEngineInstance) {
       window.drawingEngineInstance.init(chart, candleSeries, chartContainer, currentSymbol);
+    }
+
+    // --- Initialize Chart Radar Scanner & Active Trade Callout Overlay ---
+    if (window.chartScannerOverlay) {
+      window.chartScannerOverlay.init(chart, candleSeries, chartContainer, currentSymbol);
+      const btnToggleScanner = document.getElementById('btn-toggle-scanner');
+      if (btnToggleScanner) {
+        btnToggleScanner.addEventListener('click', () => {
+          const enabled = window.chartScannerOverlay.toggleScanner();
+          btnToggleScanner.classList.toggle('active', enabled);
+        });
+      }
     }
 
     // --- Initialize Multi-Chart Manager (Phase 3 - Vela Architecture) ---
@@ -6421,6 +6442,9 @@ const htmlContent = `<!DOCTYPE html>
       }
       if (typeof currentCandlesCache !== 'undefined' && currentCandlesCache && currentCandlesCache.length > 0) {
         currentCandlesCache[currentCandlesCache.length - 1] = updatedCandle;
+        if (window.chartScannerOverlay) {
+          window.chartScannerOverlay.setCandles(currentCandlesCache);
+        }
       }
     }
 
@@ -6429,6 +6453,9 @@ const htmlContent = `<!DOCTYPE html>
       chart.applyOptions({ width: chartContainer.clientWidth, height: chartContainer.clientHeight });
       if (window.drawingEngineInstance) {
         window.drawingEngineInstance.resizeCanvas();
+      }
+      if (window.chartScannerOverlay) {
+        window.chartScannerOverlay.resizeCanvas();
       }
     }
     window.addEventListener('resize', resizeChart);
@@ -6817,6 +6844,9 @@ const htmlContent = `<!DOCTYPE html>
       }
       if (window.drawingEngineInstance) {
         window.drawingEngineInstance.setSymbol(sym);
+      }
+      if (window.chartScannerOverlay) {
+        window.chartScannerOverlay.setSymbol(sym);
       }
 
       // 1. Instant Header & Ticker Update
@@ -8517,7 +8547,11 @@ const htmlContent = `<!DOCTYPE html>
           dockAvailableBalance = isLive ? (acc.equity || acc.available || 0) : (acc.balance || 10000);
           const suffix = isLive ? ' USDC' : '';
           document.getElementById('dock-avail-bal').textContent = '$' + dockAvailableBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + suffix;
-          const matchingPos = (acc.positions || acc.openPositions || []).find(p => (p.symbol && p.symbol.includes(c)) || (p.coin === c));
+          const allOpenPositions = acc.positions || acc.openPositions || [];
+          if (window.chartScannerOverlay) {
+            window.chartScannerOverlay.setPositions(allOpenPositions, currentSymbol);
+          }
+          const matchingPos = allOpenPositions.find(p => (p.symbol && p.symbol.includes(c)) || (p.coin === c));
           const posEl = document.getElementById('dock-active-pos');
           if (posEl) {
             if (matchingPos) {
