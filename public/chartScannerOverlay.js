@@ -388,8 +388,9 @@
       }
     }
 
-    findEntryX(entryTime, plotRight) {
-      const fallbackX = Math.max(24, plotRight - 220);
+    findEntryX(entryTime, plotRight, cardLeft) {
+      const maxEntryX = Math.max(24, (cardLeft || (plotRight - 196)) - 26);
+      const fallbackX = Math.max(24, maxEntryX - 24);
       if (!entryTime || !this.candles || this.candles.length === 0) return fallbackX;
 
       const targetSec = toEpochSeconds(entryTime);
@@ -409,7 +410,7 @@
       try {
         const coord = this.chart.timeScale().timeToCoordinate(closest.time);
         if (coord !== null && isFinite(coord)) {
-          return Math.max(16, Math.min(plotRight - 196, coord));
+          return Math.max(16, Math.min(maxEntryX, coord));
         }
       } catch (e) {}
 
@@ -456,8 +457,9 @@
       const cardW = 166;
       const cardH = 36;
       const cardGap = 6;
-      const cardLeft = Math.max(120, plotRight - cardW - 10);
-      const entryX = this.findEntryX(pos.entryTime, plotRight);
+      const rightReserve = Math.min(118, Math.max(18, Math.floor(plotRight * 0.14)));
+      const cardLeft = Math.max(96, plotRight - cardW - rightReserve);
+      const entryX = this.findEntryX(pos.entryTime, plotRight, cardLeft);
 
       // Subtle shaded R:R zones between entryX and cardLeft
       const zoneW = Math.max(0, cardLeft - entryX);

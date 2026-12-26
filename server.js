@@ -377,7 +377,7 @@ const htmlContent = `<!DOCTYPE html>
   <script src="/public/drawingTools.js"></script>
   <script src="/public/replayStudio.js"></script>
   <script src="/public/multiChart.js"></script>
-  <script src="/public/chartScannerOverlay.js?v=2"></script>
+  <script src="/public/chartScannerOverlay.js?v=3"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
