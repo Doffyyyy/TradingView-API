@@ -37,8 +37,13 @@ const DECIMAL_STR_RE = /^[0-9]{1,16}(\.[0-9]{1,12})?$/;
 const CLIENT_ORDER_ID_RE = /^[A-Za-z0-9_:-]{1,36}$/;
 
 let cachedAesKey = null;
+let warnedMissingSecret = false;
 function getStorageAesKey() {
   if (!cachedAesKey) {
+    if (!process.env.VARIO_KEY_SECRET && process.env.K_SERVICE && !warnedMissingSecret) {
+      warnedMissingSecret = true;
+      console.warn('[Variational] VARIO_KEY_SECRET is not set on Cloud Run; configure it as a fixed env var for stable encryption across restarts.');
+    }
     const secret = process.env.VARIO_KEY_SECRET || (os.hostname() + ':' + __dirname);
     cachedAesKey = crypto.scryptSync(secret, 'hyperview-vario-v1', 32);
   }

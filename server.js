@@ -270,7 +270,10 @@ function getHistory(symbol, timeframe, range = 1000) {
           let pair = querySymbol.replace(/^BINANCE:/i, '').replace(/\.P$/i, '').toUpperCase();
           const lim = Math.min(range || 1000, 1000);
           const urls = isBinancePerp
-            ? [`https://fapi.binance.com/fapi/v1/klines?symbol=${pair}&interval=${bInterval}&limit=${lim}`]
+            ? [
+                `https://fapi.binance.com/fapi/v1/klines?symbol=${pair}&interval=${bInterval}&limit=${lim}`,
+                `https://data-api.binance.vision/api/v3/klines?symbol=${pair}&interval=${bInterval}&limit=${lim}`
+              ]
             : [
                 `https://data-api.binance.vision/api/v3/klines?symbol=${pair}&interval=${bInterval}&limit=${lim}`,
                 `https://api.binance.com/api/v3/klines?symbol=${pair}&interval=${bInterval}&limit=${lim}`
@@ -377,7 +380,7 @@ const htmlContent = `<!DOCTYPE html>
   <script src="/public/drawingTools.js"></script>
   <script src="/public/replayStudio.js"></script>
   <script src="/public/multiChart.js"></script>
-  <script src="/public/chartScannerOverlay.js?v=3"></script>
+  <script src="/public/chartScannerOverlay.js?v=4"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
@@ -1948,10 +1951,6 @@ const htmlContent = `<!DOCTYPE html>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
         <span>Live Chart</span>
       </button>
-      <button class="tab-btn" data-target="view-paper">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-        <span>Paper Trade</span>
-      </button>
       <button class="tab-btn" data-target="view-journal">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
         <span>Daily PnL Journal</span>
@@ -2907,8 +2906,8 @@ const htmlContent = `<!DOCTYPE html>
     </div>
 
     <!-- VIEW PAPER TRADE ($10K) -->
-    <!-- VIEW: PAPER TRADE (SHADCN/UI ZINC DARK) -->
-    <div class="view-panel sh-view" id="view-paper">
+    <!-- VIEW: PAPER TRADE (Hidden for Public Cloud Run Deployment) -->
+    <div class="view-panel sh-view" id="view-paper" style="display: none !important;">
       <div class="sh-scroll">
         <div class="sh-container">
 
@@ -3089,12 +3088,12 @@ const htmlContent = `<!DOCTYPE html>
           <div class="ts-top-header">
             <div>
               <h1 class="ts-title">Daily PnL Journal</h1>
-              <p class="sh-subtitle">Nhật ký hiệu suất giao dịch theo ngày · Mô phỏng V2.1 &amp; Giao dịch trực tiếp</p>
+              <p class="sh-subtitle">Nhật ký hiệu suất giao dịch cá nhân theo ngày · Dữ liệu riêng theo từng tài khoản</p>
             </div>
             <div class="ts-top-right">
               <div class="ts-status-badge">
                 <span class="ts-status-dot"></span>
-                <span>Live Sync</span>
+                <span>Personal Account</span>
               </div>
             </div>
           </div>
@@ -3103,22 +3102,20 @@ const htmlContent = `<!DOCTYPE html>
           <div class="ts-toolbar">
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
               <select class="ts-select sh-select" id="ts-month-mode">
-                <option value="sim6m" selected id="ts-opt-sim6m">Paper Trading Journal (Jan 2026 – Present)</option>
-                <option value="current">Current Live Paper Trading</option>
-                <option value="march2026">March 2026 (Demo Showcase)</option>
+                <option value="personal" selected>Personal Trading Journal</option>
               </select>
             </div>
 
             <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-              <button class="ts-btn-outline" id="btn-ts-export-excel" type="button" title="Tải File Excel (.xlsx)">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h2"/><path d="M8 17h2"/><path d="M14 13h2"/><path d="M14 17h2"/></svg>
-                <span>Export Excel</span>
+              <button class="ts-btn-primary" id="btn-ts-log-trade" type="button" title="Ghi nhận lệnh giao dịch cá nhân">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>+ Log Trade</span>
               </button>
-              <button class="ts-btn-outline" id="btn-ts-send-tele" type="button" title="Gửi Báo Cáo Excel (.xlsx) Sang Telegram">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-                <span>Gửi Telegram</span>
+              <button class="ts-btn-outline" id="btn-ts-export-csv" type="button" title="Xuất nhật ký cá nhân ra CSV">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Export CSV</span>
               </button>
-              <button class="ts-btn-primary" id="btn-ts-sync" type="button">
+              <button class="ts-btn-outline" id="btn-ts-sync" type="button">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
                 <span>Sync</span>
               </button>
@@ -3130,17 +3127,17 @@ const htmlContent = `<!DOCTYPE html>
             <div class="ts-kpi-card">
               <div>
                 <div class="ts-kpi-head"><span>Win Rate</span></div>
-                <div class="ts-kpi-val" id="ts-kpi-winrate">72.7%</div>
-                <div class="ts-kpi-sub" id="ts-kpi-winloss-count">16W - 6L</div>
+                <div class="ts-kpi-val" id="ts-kpi-winrate">0%</div>
+                <div class="ts-kpi-sub" id="ts-kpi-winloss-count">0W - 0L</div>
               </div>
               <div>
                 <div class="ts-bar-dual">
-                  <div class="ts-bar-dual-green" id="ts-kpi-winbar" style="width: 72.7%;"></div>
-                  <div class="ts-bar-dual-red" id="ts-kpi-lossbar" style="width: 27.3%;"></div>
+                  <div class="ts-bar-dual-green" id="ts-kpi-winbar" style="width: 0%;"></div>
+                  <div class="ts-bar-dual-red" id="ts-kpi-lossbar" style="width: 0%;"></div>
                 </div>
                 <div class="ts-kpi-split-foot">
-                  <span style="color: #34d399;" id="ts-kpi-wins-label">16 wins</span>
-                  <span style="color: #f87171;" id="ts-kpi-losses-label">6 losses</span>
+                  <span style="color: #34d399;" id="ts-kpi-wins-label">0 wins</span>
+                  <span style="color: #f87171;" id="ts-kpi-losses-label">0 losses</span>
                 </div>
               </div>
             </div>
@@ -3148,17 +3145,17 @@ const htmlContent = `<!DOCTYPE html>
             <div class="ts-kpi-card">
               <div>
                 <div class="ts-kpi-head"><span>Avg Win / Loss</span></div>
-                <div class="ts-kpi-val" id="ts-kpi-avg-winloss">$131.59</div>
+                <div class="ts-kpi-val" id="ts-kpi-avg-winloss">$0.00</div>
                 <div class="ts-kpi-sub">Per trade expectancy</div>
               </div>
               <div>
                 <div class="ts-sub-bar-row">
-                  <span style="color: #34d399; font-weight: 500; width: 66px;" id="ts-kpi-avg-win-val">+$250.31</span>
-                  <div class="ts-sub-bar-track"><div style="height: 100%; width: 75%; background: #10b981; border-radius: 999px;"></div></div>
+                  <span style="color: #34d399; font-weight: 500; width: 66px;" id="ts-kpi-avg-win-val">+$0.00</span>
+                  <div class="ts-sub-bar-track"><div id="ts-kpi-avg-win-bar" style="height: 100%; width: 0%; background: #10b981; border-radius: 999px;"></div></div>
                 </div>
                 <div class="ts-sub-bar-row">
-                  <span style="color: #f87171; font-weight: 500; width: 66px;" id="ts-kpi-avg-loss-val">-$185.00</span>
-                  <div class="ts-sub-bar-track"><div style="height: 100%; width: 55%; background: #ef4444; border-radius: 999px;"></div></div>
+                  <span style="color: #f87171; font-weight: 500; width: 66px;" id="ts-kpi-avg-loss-val">-$0.00</span>
+                  <div class="ts-sub-bar-track"><div id="ts-kpi-avg-loss-bar" style="height: 100%; width: 0%; background: #ef4444; border-radius: 999px;"></div></div>
                 </div>
               </div>
             </div>
@@ -3166,19 +3163,19 @@ const htmlContent = `<!DOCTYPE html>
             <div class="ts-kpi-card">
               <div>
                 <div class="ts-kpi-head"><span>Long vs Short</span></div>
-                <div class="ts-kpi-val green" id="ts-kpi-ls-total">+$2,895</div>
+                <div class="ts-kpi-val" id="ts-kpi-ls-total">$0</div>
                 <div class="ts-kpi-sub">Total Net PnL</div>
               </div>
               <div>
                 <div class="ts-sub-bar-row">
                   <span style="color: #a1a1aa; font-weight: 500;">L</span>
-                  <div class="ts-sub-bar-track"><div style="height: 100%; width: 68%; background: #10b981; border-radius: 999px;"></div></div>
-                  <span style="color: #34d399; font-weight: 500;" id="ts-kpi-long-val">+$1,630 &gt;</span>
+                  <div class="ts-sub-bar-track"><div id="ts-kpi-long-bar" style="height: 100%; width: 0%; background: #10b981; border-radius: 999px;"></div></div>
+                  <span style="color: #34d399; font-weight: 500;" id="ts-kpi-long-val">$0 &gt;</span>
                 </div>
                 <div class="ts-sub-bar-row">
                   <span style="color: #a1a1aa; font-weight: 500;">S</span>
-                  <div class="ts-sub-bar-track"><div style="height: 100%; width: 52%; background: #10b981; border-radius: 999px;"></div></div>
-                  <span style="color: #34d399; font-weight: 500;" id="ts-kpi-short-val">+$1,265 &gt;</span>
+                  <div class="ts-sub-bar-track"><div id="ts-kpi-short-bar" style="height: 100%; width: 0%; background: #10b981; border-radius: 999px;"></div></div>
+                  <span style="color: #34d399; font-weight: 500;" id="ts-kpi-short-val">$0 &gt;</span>
                 </div>
               </div>
             </div>
@@ -3186,30 +3183,30 @@ const htmlContent = `<!DOCTYPE html>
             <div class="ts-kpi-card">
               <div>
                 <div class="ts-kpi-head"><span>Max Streaks</span></div>
-                <div class="ts-kpi-val green" id="ts-kpi-streak-val">6</div>
+                <div class="ts-kpi-val" id="ts-kpi-streak-val">0</div>
                 <div class="ts-kpi-sub">Best consecutive wins</div>
               </div>
               <div>
                 <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 4px;">
                   <span style="color: #71717a;">Consecutive wins</span>
-                  <strong style="color: #34d399; font-weight: 600;" id="ts-kpi-streak-win">6</strong>
+                  <strong style="color: #34d399; font-weight: 600;" id="ts-kpi-streak-win">0</strong>
                 </div>
                 <div style="display: flex; justify-content: space-between; font-size: 11px;">
                   <span style="color: #71717a;">Consecutive losses</span>
-                  <strong style="color: #f87171; font-weight: 600;" id="ts-kpi-streak-loss">1</strong>
+                  <strong style="color: #f87171; font-weight: 600;" id="ts-kpi-streak-loss">0</strong>
                 </div>
               </div>
             </div>
 
             <div class="ts-kpi-card">
               <div>
-                <div class="ts-kpi-head"><span>Avg Duration</span></div>
-                <div class="ts-kpi-val" id="ts-kpi-avg-duration">2h 20m</div>
-                <div class="ts-kpi-sub">Holding duration</div>
+                <div class="ts-kpi-head"><span>Trades Logged</span></div>
+                <div class="ts-kpi-val" id="ts-kpi-total-trades">0</div>
+                <div class="ts-kpi-sub">This month</div>
               </div>
               <div style="display: flex; justify-content: space-between; font-size: 11px; color: #71717a; margin-top: 4px;">
-                <span>Fastest: <strong style="color: #fafafa; font-weight: 500;">14m</strong></span>
-                <span>Longest: <strong style="color: #fafafa; font-weight: 500;">8h 15m</strong></span>
+                <span>Best: <strong style="color: #34d399; font-weight: 500;" id="ts-kpi-best-trade">$0</strong></span>
+                <span>Worst: <strong style="color: #f87171; font-weight: 500;" id="ts-kpi-worst-trade">$0</strong></span>
               </div>
             </div>
           </div>
@@ -3219,14 +3216,14 @@ const htmlContent = `<!DOCTYPE html>
             <div class="ts-perf-card">
               <div class="ts-perf-head">
                 <span>Performance Score</span>
-                <span class="ts-score-badge" id="ts-score-badge-val">50 / 100</span>
+                <span class="ts-score-badge" id="ts-score-badge-val">-- / 100</span>
               </div>
               <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 4px;">
                 <svg width="96" height="86" viewBox="0 0 100 90">
                   <polygon points="50,15 85,75 15,75" fill="none" stroke="#27272a" stroke-width="1.2" />
                   <polygon points="50,30 72,70 28,70" fill="none" stroke="#18181b" stroke-width="1" />
                   <line x1="50" y1="15" x2="50" y2="75" stroke="#27272a" stroke-width="0.8" stroke-dasharray="2,2" />
-                  <polygon id="ts-radar-polygon" points="50,22 75,68 30,72" fill="rgba(56, 189, 248, 0.2)" stroke="#38bdf8" stroke-width="1.6" />
+                  <polygon id="ts-radar-polygon" points="50,52 50,52 50,52" fill="rgba(56, 189, 248, 0.2)" stroke="#38bdf8" stroke-width="1.6" />
                   <text x="50" y="10" fill="#71717a" font-size="7.5" font-weight="600" text-anchor="middle">R/W</text>
                   <text x="94" y="80" fill="#71717a" font-size="7.5" font-weight="600" text-anchor="end">Win %</text>
                   <text x="6" y="80" fill="#71717a" font-size="7.5" font-weight="600">P.F.</text>
@@ -3234,26 +3231,26 @@ const htmlContent = `<!DOCTYPE html>
                 <div style="flex: 1; margin-left: 12px; display: flex; flex-direction: column; gap: 7px;">
                   <div>
                     <div style="display: flex; justify-content: space-between; font-size: 10px; font-weight: 500; color: #a1a1aa;">
-                      <span>BIAS</span><span style="color: #fafafa;" id="ts-score-bias-val">73</span>
+                      <span>BIAS</span><span style="color: #fafafa;" id="ts-score-bias-val">0</span>
                     </div>
                     <div style="height: 4px; background: #18181b; border-radius: 999px; overflow: hidden; margin-top: 3px;">
-                      <div id="ts-score-bias-bar" style="width: 73%; height: 100%; background: #38bdf8;"></div>
+                      <div id="ts-score-bias-bar" style="width: 0%; height: 100%; background: #38bdf8;"></div>
                     </div>
                   </div>
                   <div>
                     <div style="display: flex; justify-content: space-between; font-size: 10px; font-weight: 500; color: #a1a1aa;">
-                      <span>R/R</span><span style="color: #fafafa;" id="ts-score-rr-val">45</span>
+                      <span>R/R</span><span style="color: #fafafa;" id="ts-score-rr-val">0</span>
                     </div>
                     <div style="height: 4px; background: #18181b; border-radius: 999px; overflow: hidden; margin-top: 3px;">
-                      <div id="ts-score-rr-bar" style="width: 45%; height: 100%; background: #a855f7;"></div>
+                      <div id="ts-score-rr-bar" style="width: 0%; height: 100%; background: #a855f7;"></div>
                     </div>
                   </div>
                   <div>
                     <div style="display: flex; justify-content: space-between; font-size: 10px; font-weight: 500; color: #a1a1aa;">
-                      <span>P.F.</span><span style="color: #fafafa;" id="ts-score-pf-val">34</span>
+                      <span>P.F.</span><span style="color: #fafafa;" id="ts-score-pf-val">0</span>
                     </div>
                     <div style="height: 4px; background: #18181b; border-radius: 999px; overflow: hidden; margin-top: 3px;">
-                      <div id="ts-score-pf-bar" style="width: 34%; height: 100%; background: #10b981;"></div>
+                      <div id="ts-score-pf-bar" style="width: 0%; height: 100%; background: #10b981;"></div>
                     </div>
                   </div>
                 </div>
@@ -3265,7 +3262,7 @@ const htmlContent = `<!DOCTYPE html>
                 <span>Cumulative PnL</span>
                 <svg id="ts-spark-cum-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
               </div>
-              <div class="ts-perf-val" id="ts-cum-pnl-val">+$2,895</div>
+              <div class="ts-perf-val" id="ts-cum-pnl-val">$0</div>
               <svg class="ts-sparkline-svg" viewBox="0 0 180 50">
                 <defs>
                   <linearGradient id="tsGradCum" x1="0%" y1="0%" x2="0%" y2="100%">
@@ -3284,7 +3281,7 @@ const htmlContent = `<!DOCTYPE html>
                 <span>Max Drawdown</span>
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
               </div>
-              <div class="ts-perf-val red" id="ts-dd-val">-$150.00 <span style="font-size: 11px; font-weight: 400; color: #71717a;">max</span></div>
+              <div class="ts-perf-val red" id="ts-dd-val">$0.00 <span style="font-size: 11px; font-weight: 400; color: #71717a;">max</span></div>
               <svg class="ts-sparkline-svg" viewBox="0 0 180 50">
                 <defs>
                   <linearGradient id="tsGradDD" x1="0%" y1="0%" x2="0%" y2="100%">
@@ -3303,7 +3300,7 @@ const htmlContent = `<!DOCTYPE html>
                 <span>Month PnL</span>
                 <svg id="ts-spark-daily-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
               </div>
-              <div class="ts-perf-val" id="ts-today-pnl-val">+$250</div>
+              <div class="ts-perf-val" id="ts-today-pnl-val">$0</div>
               <svg class="ts-sparkline-svg" viewBox="0 0 180 50">
                 <line id="ts-spark-daily-zero" x1="4" y1="25" x2="176" y2="25" stroke="#27272a" stroke-width="1" stroke-dasharray="2,3" />
                 <path id="ts-spark-daily-line" d="M 4 25 L 176 25" fill="none" stroke="#10b981" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
@@ -3353,6 +3350,53 @@ const htmlContent = `<!DOCTYPE html>
         </div>
         <div id="ts-modal-summary" style="display: flex; gap: 12px; margin-bottom: 16px;"></div>
         <div id="ts-modal-trades-list"></div>
+      </div>
+    </div>
+
+    <!-- Personal Log Trade Modal -->
+    <div class="ts-modal-overlay sh-view" id="ts-log-modal-overlay" style="display: none;">
+      <div class="ts-modal-box" style="max-width: 460px;">
+        <div class="ts-modal-head">
+          <strong style="font-size: 15px; font-weight: 600; color: #fafafa;">Log Personal Trade</strong>
+          <button id="btn-ts-log-close" type="button" style="background: transparent; border: none; color: #a1a1aa; font-size: 16px; cursor: pointer; padding: 4px 6px;">✕</button>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;">
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #a1a1aa;">
+            <span>Date</span>
+            <input id="ts-log-date" type="date" style="background: #09090b; border: 1px solid #27272a; border-radius: 6px; padding: 7px 10px; color: #fafafa; font-size: 12.5px;">
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #a1a1aa;">
+            <span>Side</span>
+            <select id="ts-log-side" style="background: #09090b; border: 1px solid #27272a; border-radius: 6px; padding: 7px 10px; color: #fafafa; font-size: 12.5px;">
+              <option value="LONG">LONG</option>
+              <option value="SHORT">SHORT</option>
+            </select>
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #a1a1aa; grid-column: span 2;">
+            <span>Symbol</span>
+            <input id="ts-log-symbol" type="text" placeholder="BTCUSDT" value="BTCUSDT" style="background: #09090b; border: 1px solid #27272a; border-radius: 6px; padding: 7px 10px; color: #fafafa; font-size: 12.5px;">
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #a1a1aa;">
+            <span>Entry Price (optional)</span>
+            <input id="ts-log-entry" type="number" step="any" placeholder="0" style="background: #09090b; border: 1px solid #27272a; border-radius: 6px; padding: 7px 10px; color: #fafafa; font-size: 12.5px;">
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #a1a1aa;">
+            <span>Exit Price (optional)</span>
+            <input id="ts-log-exit" type="number" step="any" placeholder="0" style="background: #09090b; border: 1px solid #27272a; border-radius: 6px; padding: 7px 10px; color: #fafafa; font-size: 12.5px;">
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #a1a1aa; grid-column: span 2;">
+            <span>Net PnL (USD, negative for loss)</span>
+            <input id="ts-log-pnl" type="number" step="any" placeholder="125.50" style="background: #09090b; border: 1px solid #27272a; border-radius: 6px; padding: 7px 10px; color: #fafafa; font-size: 12.5px;">
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #a1a1aa; grid-column: span 2;">
+            <span>Strategy / Notes</span>
+            <input id="ts-log-note" type="text" placeholder="Breakout setup, risk 1%..." style="background: #09090b; border: 1px solid #27272a; border-radius: 6px; padding: 7px 10px; color: #fafafa; font-size: 12.5px;">
+          </label>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px;">
+          <button id="btn-ts-log-cancel" type="button" class="ts-btn-outline">Cancel</button>
+          <button id="btn-ts-log-save" type="button" class="ts-btn-primary">Save Trade</button>
+        </div>
       </div>
     </div>
 
@@ -9867,41 +9911,79 @@ const htmlContent = `<!DOCTYPE html>
       if (elDailyIcon) elDailyIcon.setAttribute("stroke", cumColor);
     }
 
-    function updateJournalNavButtons() {
-      const prevBtn = document.getElementById("btn-ts-prev-month");
-      const nextBtn = document.getElementById("btn-ts-next-month");
-      if (!prevBtn || !nextBtn) return;
-      if (currentJournalMode === "sim6m") {
-        const atStart = simActiveMonthIndex <= 0;
-        const atEnd = simActiveMonthIndex >= simMonthList.length - 1;
-        prevBtn.disabled = atStart;
-        nextBtn.disabled = atEnd;
-        prevBtn.style.opacity = atStart ? "0.35" : "1";
-        nextBtn.style.opacity = atEnd ? "0.35" : "1";
-        prevBtn.title = "Previous month";
-        nextBtn.title = "Next month";
-      } else {
-        prevBtn.disabled = true;
-        nextBtn.disabled = true;
-        prevBtn.style.opacity = "0.35";
-        nextBtn.style.opacity = "0.35";
-        const tip = "Chuyển sang chế độ Paper Trading Journal để duyệt các tháng";
-        prevBtn.title = tip;
-        nextBtn.title = tip;
+    // --- Personal Daily PnL Journal (Per-Account Isolated, Clean Start) ---
+    let journalViewYear = new Date().getFullYear();
+    let journalViewMonth = new Date().getMonth();
+
+    function getPersonalJournalStorageKey() {
+      const uid = (typeof currentAuthUser !== 'undefined' && currentAuthUser && currentAuthUser.userId)
+        ? currentAuthUser.userId
+        : 'guest';
+      return 'hv_personal_journal_v1_' + encodeURIComponent(uid);
+    }
+
+    function loadPersonalJournalTrades() {
+      try {
+        const raw = localStorage.getItem(getPersonalJournalStorageKey());
+        const list = raw ? JSON.parse(raw) : [];
+        return Array.isArray(list) ? list : [];
+      } catch (e) {
+        return [];
       }
     }
 
-    async function renderJournalDashboard() {
-      const modeSelect = document.getElementById("ts-month-mode");
-      if (modeSelect) currentJournalMode = modeSelect.value;
+    function savePersonalJournalTrades(list) {
+      try {
+        localStorage.setItem(getPersonalJournalStorageKey(), JSON.stringify(Array.isArray(list) ? list : []));
+      } catch (e) {}
+    }
 
+    function deletePersonalJournalTrade(tradeId) {
+      const updated = loadPersonalJournalTrades().filter(t => String(t.id) !== String(tradeId));
+      savePersonalJournalTrades(updated);
+      renderJournalDashboard();
+    }
+
+    function openLogTradeModal(prefillDate) {
+      const modal = document.getElementById("ts-log-modal-overlay");
+      if (!modal) return;
+      const dateEl = document.getElementById("ts-log-date");
+      const symEl = document.getElementById("ts-log-symbol");
+      const sideEl = document.getElementById("ts-log-side");
+      const entryEl = document.getElementById("ts-log-entry");
+      const exitEl = document.getElementById("ts-log-exit");
+      const pnlEl = document.getElementById("ts-log-pnl");
+      const noteEl = document.getElementById("ts-log-note");
+      if (dateEl) dateEl.value = prefillDate || getLocalTodayDateStr();
+      if (symEl && !symEl.value) symEl.value = "BTCUSDT";
+      if (sideEl) sideEl.value = "LONG";
+      if (entryEl) entryEl.value = "";
+      if (exitEl) exitEl.value = "";
+      if (pnlEl) pnlEl.value = "";
+      if (noteEl) noteEl.value = "";
+      modal.style.display = "flex";
+    }
+
+    function updateJournalNavButtons() {
+      const prevBtn = document.getElementById("btn-ts-prev-month");
+      const nextBtn = document.getElementById("btn-ts-next-month");
+      if (prevBtn) { prevBtn.disabled = false; prevBtn.style.opacity = "1"; }
+      if (nextBtn) { nextBtn.disabled = false; nextBtn.style.opacity = "1"; }
+    }
+
+    async function renderJournalDashboard() {
       updateJournalNavButtons();
 
       const calTitle = document.getElementById("ts-cal-title");
       const gridBody = document.getElementById("ts-cal-grid-body");
       if (!gridBody) return;
 
-      let daysMap = {};
+      const year = journalViewYear;
+      const month = journalViewMonth;
+      const currentMonthPrefix = year + "-" + String(month + 1).padStart(2, "0");
+      if (calTitle) calTitle.textContent = JOURNAL_MONTH_NAMES[month] + " " + year;
+
+      const daysMap = {};
       let totalPnl = 0;
       let winCount = 0;
       let lossCount = 0;
@@ -9909,195 +9991,83 @@ const htmlContent = `<!DOCTYPE html>
       let lossSum = 0;
       let longPnl = 0;
       let shortPnl = 0;
-      const nowInit = new Date();
-      let year = nowInit.getFullYear();
-      let month = nowInit.getMonth();
-      const todayLocalStr = getLocalTodayDateStr();
+      let bestTrade = 0;
+      let worstTrade = 0;
+      let tradeTotalCount = 0;
 
-      // Always ensure fresh paper status is available
-      if (!cachedPaperStatus && typeof refreshPaperStatus === 'function') {
-        try { await refreshPaperStatus(); } catch (e) {}
-      }
+      // Combine user's personal logged trades (localStorage, isolated per userId)
+      const combinedTrades = loadPersonalJournalTrades().map(t => ({ ...t, _source: 'personal' }));
 
-      if (currentJournalMode === "sim6m") {
-        const LIVE_CUTOFF_DATE = "2026-11-21";
-        const simData = await loadSim6mData();
-        syncSimMonthList(simData, cachedPaperStatus);
-        updateJournalNavButtons();
-
-        const mInfo = simMonthList[simActiveMonthIndex] || simMonthList[simMonthList.length - 1];
-        if (calTitle) {
-          if (mInfo.prefix >= "2026-12") {
-            calTitle.textContent = mInfo.name + " (Live Paper)";
-          } else if (!simData && lastSimFetchStatus === 403) {
-            if (mInfo.prefix === "2026-11") {
-              calTitle.textContent = mInfo.name + " (Live từ 21/11 · Sim cần Admin)";
-            } else {
-              calTitle.textContent = mInfo.name + " (Cần đăng nhập Admin để xem lịch sử Sim)";
-            }
-          } else if (mInfo.prefix === "2026-11") {
-            calTitle.textContent = mInfo.name + " (Sim + Live)";
-          } else {
-            calTitle.textContent = mInfo.name + " (Enhanced R:R Sim)";
-          }
-        }
-        year = mInfo.year;
-        month = mInfo.month;
-
-        // Pre-fill only elapsed calendar days in active month (omit future days)
-        daysMap = {};
-        const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-        for (let d = 1; d <= daysInMonth; d++) {
-          const dStr = mInfo.prefix + '-' + String(d).padStart(2, '0');
-          if (dStr <= todayLocalStr) {
-            daysMap[dStr] = { pnl: 0, trades: [] };
-          }
-        }
-
-        // 1. Load Enhanced Oliver Kell R:R Simulation for dates < 2026-11-21 (Jan - Nov 20, 2026)
-        if (simData && simData.daysMap) {
-          for (const [dStr, dObj] of Object.entries(simData.daysMap)) {
-            if (dStr.startsWith(mInfo.prefix) && dStr < LIVE_CUTOFF_DATE) {
-              daysMap[dStr] = {
-                pnl: Math.round(Number(dObj.pnl || 0) * 100) / 100,
-                trades: [...(dObj.trades || [])]
-              };
-            }
-          }
-        }
-
-        // 2. Merge authentic Live Paper Trades from 2026-11-21 onwards
-        const hasLivePaperTrades = Boolean(cachedPaperStatus && Array.isArray(cachedPaperStatus.allTrades));
-        if (hasLivePaperTrades) {
-          cachedPaperStatus.allTrades.forEach(t => {
-            const exitTime = t.exitTime || t.entryTime;
-            if (!exitTime) return;
-            const dStr = exitTime.slice(0, 10);
-            if (dStr.startsWith(mInfo.prefix) && dStr >= LIVE_CUTOFF_DATE) {
-              if (!daysMap[dStr]) {
-                daysMap[dStr] = { pnl: 0, trades: [] };
-              }
-              const tPnl = Math.round(Number(t.pnl || 0) * 100) / 100;
-              daysMap[dStr].pnl = Math.round((daysMap[dStr].pnl + tPnl) * 100) / 100;
-              daysMap[dStr].trades.push({
-                id: t.id,
-                symbol: t.symbol,
-                side: t.side,
-                entryPrice: t.entryPrice,
-                exitPrice: t.exitPrice,
-                pnl: tPnl,
-                pnlPercent: t.pnlPercent,
-                strategy: t.strategy || 'Oliver Kell Enhanced R:R (V2.1)',
-                reason: t.reason,
-                time: exitTime.slice(11, 16),
-                date: dStr,
-                exitTime: exitTime
-              });
-            }
-          });
-        } else if (simData && simData.daysMap) {
-          for (const [dStr, dObj] of Object.entries(simData.daysMap)) {
-            if (dStr.startsWith(mInfo.prefix) && dStr >= LIVE_CUTOFF_DATE) {
-              daysMap[dStr] = {
-                pnl: Math.round(Number(dObj.pnl || 0) * 100) / 100,
-                trades: [...(dObj.trades || [])]
-              };
-            }
-          }
-        }
-
-        // Calculate stats for all trades in this active month
-        for (const dObj of Object.values(daysMap)) {
-          (dObj.trades || []).forEach(t => {
-            const pVal = typeof t.pnl === 'number' ? t.pnl : (typeof t.pnlDollar === 'number' ? t.pnlDollar : 0);
-            if (pVal > 0) {
-              winCount++;
-              winSum += pVal;
-            } else if (pVal < 0) {
-              lossCount++;
-              lossSum += Math.abs(pVal);
-            }
-            if (t.side === "LONG") longPnl += pVal;
-            else shortPnl += pVal;
-            totalPnl += pVal;
-          });
-        }
-        totalPnl = Math.round(totalPnl * 100) / 100;
-        longPnl = Math.round(longPnl * 100) / 100;
-        shortPnl = Math.round(shortPnl * 100) / 100;
-      } else if (currentJournalMode === "march2026") {
-        syncSimMonthList(cachedSim6mData, cachedPaperStatus);
-        if (calTitle) calTitle.textContent = "March 2026";
-        year = 2026;
-        month = 2;
-        daysMap = MARCH_2026_DEMO_DAYS;
-        totalPnl = 2895.0;
-        winCount = 16;
-        lossCount = 6;
-        winSum = 4005.0;
-        lossSum = 1110.0;
-        longPnl = 1630.0;
-        shortPnl = 1265.0;
-      } else {
-        syncSimMonthList(cachedSim6mData, cachedPaperStatus);
-        const now = new Date();
-        year = now.getFullYear();
-        month = now.getMonth();
-        if (calTitle) calTitle.textContent = JOURNAL_MONTH_NAMES[month] + " " + year + " (Live Paper)";
-
-        const currentMonthPrefix = year + "-" + String(month + 1).padStart(2, "0");
-        const daysInCurMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-        for (let d = 1; d <= daysInCurMonth; d++) {
-          const dStr = currentMonthPrefix + "-" + String(d).padStart(2, "0");
-          if (dStr <= todayLocalStr) {
-            daysMap[dStr] = { pnl: 0, trades: [] };
-          }
-        }
-
-        const allTrades = (cachedPaperStatus && cachedPaperStatus.allTrades) || [];
-        allTrades.forEach(t => {
+      // Also include closed trades from authenticated personal server portfolio (never guest/admin bot)
+      if (typeof currentAuthUser !== 'undefined' && currentAuthUser && currentAuthUser.userId && cachedPaperStatus && Array.isArray(cachedPaperStatus.allTrades) && !cachedPaperStatus.guest) {
+        cachedPaperStatus.allTrades.forEach(t => {
           const exitTime = t.exitTime || t.entryTime;
           if (!exitTime) return;
-          const dStr = exitTime.slice(0, 10);
-          if (dStr.startsWith(currentMonthPrefix)) {
-            if (!daysMap[dStr]) daysMap[dStr] = { pnl: 0, trades: [] };
-            const tPnl = Math.round(Number(t.pnl || 0) * 100) / 100;
-            daysMap[dStr].pnl = Math.round((daysMap[dStr].pnl + tPnl) * 100) / 100;
-            daysMap[dStr].trades.push({
-              id: t.id,
+          const id = 'srv_' + (t.id || (t.symbol + '_' + exitTime));
+          if (!combinedTrades.some(x => x.id === id)) {
+            combinedTrades.push({
+              id,
+              date: exitTime.slice(0, 10),
+              time: exitTime.slice(11, 16),
               symbol: t.symbol,
-              side: t.side,
+              side: t.side || 'LONG',
               entryPrice: t.entryPrice,
               exitPrice: t.exitPrice,
-              pnl: tPnl,
-              pnlPercent: t.pnlPercent,
-              strategy: t.strategy,
-              reason: t.reason,
-              time: exitTime.slice(11, 16),
-              date: dStr,
-              exitTime: exitTime
+              pnl: Math.round(Number(t.pnl || 0) * 100) / 100,
+              pnlPercent: t.pnlPercent || 0,
+              reason: t.reason || t.strategy || '',
+              _source: 'server',
             });
-
-            if (tPnl > 0) {
-              winCount++;
-              winSum += tPnl;
-            } else if (tPnl < 0) {
-              lossCount++;
-              lossSum += Math.abs(tPnl);
-            }
-            if (t.side === "LONG") longPnl += tPnl;
-            else shortPnl += tPnl;
-            totalPnl += tPnl;
           }
         });
-        totalPnl = Math.round(totalPnl * 100) / 100;
-        longPnl = Math.round(longPnl * 100) / 100;
-        shortPnl = Math.round(shortPnl * 100) / 100;
       }
 
+      const monthTrades = combinedTrades
+        .filter(t => String(t.date || '').startsWith(currentMonthPrefix))
+        .sort((a, b) => String((a.date || '') + ' ' + (a.time || '')).localeCompare(String((b.date || '') + ' ' + (b.time || ''))));
+
+      let curWinStreak = 0;
+      let maxWinStreak = 0;
+      let curLossStreak = 0;
+      let maxLossStreak = 0;
+
+      monthTrades.forEach(t => {
+        const dStr = t.date;
+        if (!daysMap[dStr]) daysMap[dStr] = { pnl: 0, trades: [] };
+        const tPnl = Math.round(Number(t.pnl || 0) * 100) / 100;
+        daysMap[dStr].pnl = Math.round((daysMap[dStr].pnl + tPnl) * 100) / 100;
+        daysMap[dStr].trades.push(t);
+
+        tradeTotalCount++;
+        totalPnl += tPnl;
+        if (tPnl > bestTrade) bestTrade = tPnl;
+        if (tPnl < worstTrade) worstTrade = tPnl;
+
+        if (tPnl > 0) {
+          winCount++;
+          winSum += tPnl;
+          curWinStreak++;
+          curLossStreak = 0;
+          if (curWinStreak > maxWinStreak) maxWinStreak = curWinStreak;
+        } else if (tPnl < 0) {
+          lossCount++;
+          lossSum += Math.abs(tPnl);
+          curLossStreak++;
+          curWinStreak = 0;
+          if (curLossStreak > maxLossStreak) maxLossStreak = curLossStreak;
+        }
+
+        if (String(t.side || '').toUpperCase() === "LONG") longPnl += tPnl;
+        else shortPnl += tPnl;
+      });
+
+      totalPnl = Math.round(totalPnl * 100) / 100;
+      longPnl = Math.round(longPnl * 100) / 100;
+      shortPnl = Math.round(shortPnl * 100) / 100;
+
       // 1. Update 5 KPI Cards
-      const totalTradesCount = winCount + lossCount || 1;
-      const winRatePct = Math.round((winCount / totalTradesCount) * 1000) / 10;
+      const denom = winCount + lossCount;
+      const winRatePct = denom > 0 ? Math.round((winCount / denom) * 1000) / 10 : 0;
       const elWinRate = document.getElementById("ts-kpi-winrate");
       if (elWinRate) elWinRate.textContent = winRatePct + "%";
       const elWinLossCount = document.getElementById("ts-kpi-winloss-count");
@@ -10105,8 +10075,8 @@ const htmlContent = `<!DOCTYPE html>
       const elWinBar = document.getElementById("ts-kpi-winbar");
       const elLossBar = document.getElementById("ts-kpi-lossbar");
       if (elWinBar && elLossBar) {
-        elWinBar.style.width = winRatePct + "%";
-        elLossBar.style.width = (100 - winRatePct) + "%";
+        elWinBar.style.width = denom > 0 ? (winRatePct + "%") : "0%";
+        elLossBar.style.width = denom > 0 ? ((100 - winRatePct) + "%") : "0%";
       }
       const elWinsLbl = document.getElementById("ts-kpi-wins-label");
       const elLossesLbl = document.getElementById("ts-kpi-losses-label");
@@ -10115,43 +10085,77 @@ const htmlContent = `<!DOCTYPE html>
 
       const avgWin = winCount > 0 ? (winSum / winCount) : 0;
       const avgLoss = lossCount > 0 ? (lossSum / lossCount) : 0;
-      const avgWinLoss = (winSum - lossSum) / totalTradesCount;
+      const avgWinLoss = denom > 0 ? ((winSum - lossSum) / denom) : 0;
       const elAvgWinLoss = document.getElementById("ts-kpi-avg-winloss");
-      if (elAvgWinLoss) elAvgWinLoss.textContent = "$" + Math.abs(avgWinLoss).toFixed(2);
+      if (elAvgWinLoss) elAvgWinLoss.textContent = (avgWinLoss < 0 ? "-$" : "$") + Math.abs(avgWinLoss).toFixed(2);
       const elAvgWinVal = document.getElementById("ts-kpi-avg-win-val");
       const elAvgLossVal = document.getElementById("ts-kpi-avg-loss-val");
       if (elAvgWinVal) elAvgWinVal.textContent = "+$" + avgWin.toFixed(2);
       if (elAvgLossVal) elAvgLossVal.textContent = "-$" + avgLoss.toFixed(2);
+      const avgScale = Math.max(avgWin, avgLoss, 1);
+      const elAvgWinBar = document.getElementById("ts-kpi-avg-win-bar");
+      const elAvgLossBar = document.getElementById("ts-kpi-avg-loss-bar");
+      if (elAvgWinBar) elAvgWinBar.style.width = avgWin > 0 ? Math.min(100, Math.round((avgWin / avgScale) * 100)) + "%" : "0%";
+      if (elAvgLossBar) elAvgLossBar.style.width = avgLoss > 0 ? Math.min(100, Math.round((avgLoss / avgScale) * 100)) + "%" : "0%";
 
       const elLsTotal = document.getElementById("ts-kpi-ls-total");
       if (elLsTotal) {
-        elLsTotal.textContent = (totalPnl >= 0 ? "+$" : "-$") + Math.abs(totalPnl).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
-        elLsTotal.className = "ts-kpi-val " + (totalPnl >= 0 ? "green" : "red");
+        elLsTotal.textContent = tradeTotalCount === 0 ? "$0" : ((totalPnl >= 0 ? "+$" : "-$") + Math.abs(totalPnl).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 }));
+        elLsTotal.className = "ts-kpi-val " + (tradeTotalCount === 0 ? "" : (totalPnl >= 0 ? "green" : "red"));
       }
       const elLongVal = document.getElementById("ts-kpi-long-val");
       const elShortVal = document.getElementById("ts-kpi-short-val");
-      if (elLongVal) elLongVal.textContent = (longPnl >= 0 ? "+$" : "-$") + Math.abs(longPnl).toLocaleString("en-US") + " >";
-      if (elShortVal) elShortVal.textContent = (shortPnl >= 0 ? "+$" : "-$") + Math.abs(shortPnl).toLocaleString("en-US") + " >";
+      if (elLongVal) {
+        elLongVal.textContent = (longPnl === 0 ? "$0" : ((longPnl > 0 ? "+$" : "-$") + Math.abs(longPnl).toLocaleString("en-US"))) + " >";
+        elLongVal.style.color = longPnl >= 0 ? "#34d399" : "#f87171";
+      }
+      if (elShortVal) {
+        elShortVal.textContent = (shortPnl === 0 ? "$0" : ((shortPnl > 0 ? "+$" : "-$") + Math.abs(shortPnl).toLocaleString("en-US"))) + " >";
+        elShortVal.style.color = shortPnl >= 0 ? "#34d399" : "#f87171";
+      }
+      const lsScale = Math.max(Math.abs(longPnl), Math.abs(shortPnl), 1);
+      const elLongBar = document.getElementById("ts-kpi-long-bar");
+      const elShortBar = document.getElementById("ts-kpi-short-bar");
+      if (elLongBar) {
+        elLongBar.style.width = longPnl === 0 ? "0%" : Math.min(100, Math.round((Math.abs(longPnl) / lsScale) * 100)) + "%";
+        elLongBar.style.background = longPnl >= 0 ? "#10b981" : "#ef4444";
+      }
+      if (elShortBar) {
+        elShortBar.style.width = shortPnl === 0 ? "0%" : Math.min(100, Math.round((Math.abs(shortPnl) / lsScale) * 100)) + "%";
+        elShortBar.style.background = shortPnl >= 0 ? "#10b981" : "#ef4444";
+      }
 
-      // 2. Performance Sparkline Cards & Dynamic Tradesyncer Score
+      const elStreakVal = document.getElementById("ts-kpi-streak-val");
+      const elStreakWin = document.getElementById("ts-kpi-streak-win");
+      const elStreakLoss = document.getElementById("ts-kpi-streak-loss");
+      if (elStreakVal) { elStreakVal.textContent = String(maxWinStreak); elStreakVal.className = "ts-kpi-val " + (maxWinStreak > 0 ? "green" : ""); }
+      if (elStreakWin) elStreakWin.textContent = String(maxWinStreak);
+      if (elStreakLoss) elStreakLoss.textContent = String(maxLossStreak);
+
+      const elTotalTrades = document.getElementById("ts-kpi-total-trades");
+      const elBestTrade = document.getElementById("ts-kpi-best-trade");
+      const elWorstTrade = document.getElementById("ts-kpi-worst-trade");
+      if (elTotalTrades) elTotalTrades.textContent = String(tradeTotalCount);
+      if (elBestTrade) elBestTrade.textContent = bestTrade > 0 ? ("+$" + bestTrade.toFixed(0)) : "$0";
+      if (elWorstTrade) elWorstTrade.textContent = worstTrade < 0 ? ("-$" + Math.abs(worstTrade).toFixed(0)) : "$0";
+
+      // 2. Performance Sparkline Cards & Dynamic Score
       const elCumPnlVal = document.getElementById("ts-cum-pnl-val");
       if (elCumPnlVal) {
-        elCumPnlVal.textContent = (totalPnl >= 0 ? "+$" : "-$") + Math.abs(totalPnl).toLocaleString("en-US");
-        elCumPnlVal.className = "ts-perf-val " + (totalPnl >= 0 ? "val-green" : "val-red");
+        elCumPnlVal.textContent = tradeTotalCount === 0 ? "$0" : ((totalPnl >= 0 ? "+$" : "-$") + Math.abs(totalPnl).toLocaleString("en-US"));
+        elCumPnlVal.className = "ts-perf-val " + (tradeTotalCount === 0 ? "" : (totalPnl >= 0 ? "val-green" : "val-red"));
       }
 
       const elTodayPnlVal = document.getElementById("ts-today-pnl-val");
       if (elTodayPnlVal) {
-        elTodayPnlVal.textContent = (totalPnl >= 0 ? "+$" : "-$") + Math.abs(totalPnl).toLocaleString("en-US");
-        elTodayPnlVal.className = "ts-perf-val " + (totalPnl >= 0 ? "val-green" : "val-red");
+        elTodayPnlVal.textContent = tradeTotalCount === 0 ? "$0" : ((totalPnl >= 0 ? "+$" : "-$") + Math.abs(totalPnl).toLocaleString("en-US"));
+        elTodayPnlVal.className = "ts-perf-val " + (tradeTotalCount === 0 ? "" : (totalPnl >= 0 ? "val-green" : "val-red"));
       }
 
-      // Calculate Month Max Drawdown for Card 3 & Update Dynamic Sparklines
       let monthPeak = 0;
       let monthMaxDD = 0;
       let runningPnl = 0;
-      const sortedDayKeys = Object.keys(daysMap).sort();
-      sortedDayKeys.forEach(k => {
+      Object.keys(daysMap).sort().forEach(k => {
         runningPnl += (daysMap[k]?.pnl || 0);
         if (runningPnl > monthPeak) monthPeak = runningPnl;
         const dd = monthPeak - runningPnl;
@@ -10165,36 +10169,28 @@ const htmlContent = `<!DOCTYPE html>
         updateJournalSparklines(daysMap, totalPnl);
       }
 
-      // Dynamic Tradesyncer Score calculation:
-      const totalTradesForScore = winCount + lossCount;
-      let biasScore = 50;
-      let rrScore = 50;
-      let pfScore = 50;
-      let overallScore = 50;
-
-      if (totalTradesForScore > 0) {
+      let biasScore = 0;
+      let rrScore = 0;
+      let pfScore = 0;
+      let overallScore = 0;
+      if (denom > 0) {
         const pf = lossSum > 0 ? (winSum / lossSum) : (winSum > 0 ? 3.0 : 1.0);
         const avgW = winCount > 0 ? (winSum / winCount) : 0;
         const avgL = lossCount > 0 ? (lossSum / lossCount) : 1;
         const payoff = avgL > 0 ? (avgW / avgL) : 1.0;
-
-        // P.F. Score (0 - 100): 1.0 PF = 50, 1.5 PF = 70, 2.0+ PF = 85-100
         pfScore = Math.min(100, Math.max(10, Math.round(Math.min(pf, 2.5) * 38 + 5)));
-
-        // R/R Score (0 - 100): 1.0 Payoff = 45, 1.8 Payoff = 75, 2.5+ = 95
         rrScore = Math.min(100, Math.max(10, Math.round(Math.min(payoff, 2.8) * 32 + 10)));
-
-        // BIAS Score (0 - 100): Trend quality and win accuracy
         biasScore = Math.min(100, Math.max(10, Math.round(winRatePct * 0.75 + (totalPnl >= 0 ? 25 : 5))));
-
-        // Overall Score (0 - 100)
         overallScore = Math.min(100, Math.max(10, Math.round(biasScore * 0.3 + rrScore * 0.35 + pfScore * 0.35)));
       }
 
       const elScoreBadge = document.getElementById("ts-score-badge-val");
       if (elScoreBadge) {
-        elScoreBadge.textContent = overallScore + " / 100";
-        if (overallScore >= 60) {
+        elScoreBadge.textContent = denom > 0 ? (overallScore + " / 100") : "-- / 100";
+        if (denom === 0) {
+          elScoreBadge.style.color = "#a1a1aa";
+          elScoreBadge.style.background = "rgba(161, 161, 170, 0.12)";
+        } else if (overallScore >= 60) {
           elScoreBadge.style.color = "#10b981";
           elScoreBadge.style.background = "rgba(16, 185, 129, 0.15)";
         } else if (overallScore >= 45) {
@@ -10208,20 +10204,19 @@ const htmlContent = `<!DOCTYPE html>
 
       const elBiasVal = document.getElementById("ts-score-bias-val");
       const elBiasBar = document.getElementById("ts-score-bias-bar");
-      if (elBiasVal) elBiasVal.textContent = biasScore;
+      if (elBiasVal) elBiasVal.textContent = String(biasScore);
       if (elBiasBar) elBiasBar.style.width = biasScore + "%";
 
       const elRrVal = document.getElementById("ts-score-rr-val");
       const elRrBar = document.getElementById("ts-score-rr-bar");
-      if (elRrVal) elRrVal.textContent = rrScore;
+      if (elRrVal) elRrVal.textContent = String(rrScore);
       if (elRrBar) elRrBar.style.width = rrScore + "%";
 
       const elPfVal = document.getElementById("ts-score-pf-val");
       const elPfBar = document.getElementById("ts-score-pf-bar");
-      if (elPfVal) elPfVal.textContent = pfScore;
+      if (elPfVal) elPfVal.textContent = String(pfScore);
       if (elPfBar) elPfBar.style.width = pfScore + "%";
 
-      // Dynamically morph radar triangle polygon
       const elRadarPoly = document.getElementById("ts-radar-polygon");
       if (elRadarPoly) {
         const topY = Math.round(52 - 36 * (rrScore / 100));
@@ -10239,16 +10234,13 @@ const htmlContent = `<!DOCTYPE html>
         html += '<div class="ts-cal-col-head ' + (col === "Weekly" ? "weekly" : "") + '">' + col + '</div>';
       });
 
-      const firstDayOfMonth = new Date(year, month, 1).getDay(); // 0 = Sun
+      const firstDayOfMonth = new Date(year, month, 1).getDay();
       const daysInMonth = new Date(year, month + 1, 0).getDate();
-
       let currentDay = 1;
-      let weekPnl = 0;
-      let weekTrades = 0;
 
       for (let row = 0; row < 6; row++) {
-        weekPnl = 0;
-        weekTrades = 0;
+        let weekPnl = 0;
+        let weekTrades = 0;
 
         for (let col = 0; col < 7; col++) {
           if ((row === 0 && col < firstDayOfMonth) || currentDay > daysInMonth) {
@@ -10316,11 +10308,14 @@ const htmlContent = `<!DOCTYPE html>
       const listEl = document.getElementById("ts-modal-trades-list");
       if (!modal || !titleEl || !summaryEl || !listEl) return;
 
-      titleEl.textContent = "Journal Card — " + dateStr;
+      const targetDate = dateStr || getLocalTodayDateStr();
+      titleEl.textContent = "Journal Card — " + targetDate;
+
+      const addBtnHtml = '<button type="button" class="ts-btn-primary" id="btn-ts-modal-add-trade" style="margin-left:auto;align-self:center;">+ Add Trade for ' + targetDate + '</button>';
 
       if (!dayData || !dayData.trades || dayData.trades.length === 0) {
-        summaryEl.innerHTML = '<span style="color: #a1a1aa; font-size: 12.5px;">No executed trades recorded on this day.</span>';
-        listEl.innerHTML = '<div style="text-align: center; color: #71717a; padding: 24px; font-size: 12.5px;">Market idle or no setups matched entry confluence criteria.</div>';
+        summaryEl.innerHTML = '<span style="color: #a1a1aa; font-size: 12.5px; align-self: center;">No executed trades recorded on this day.</span>' + addBtnHtml;
+        listEl.innerHTML = '<div style="text-align: center; color: #71717a; padding: 24px; font-size: 12.5px;">Click "+ Add Trade" to start logging your personal trading journal.</div>';
       } else {
         const p = dayData.pnl;
         const pClass = p >= 0 ? "val-green" : "val-red";
@@ -10332,29 +10327,36 @@ const htmlContent = `<!DOCTYPE html>
           '<div style="background: #09090b; padding: 10px 14px; border-radius: 8px; border: 1px solid #27272a;">' +
             '<div style="font-size: 11px; color: #71717a; text-transform: uppercase; letter-spacing: 0.04em;">Total Trades</div>' +
             '<div style="font-size: 17px; font-weight: 600; color: #fafafa; font-variant-numeric: tabular-nums; margin-top: 2px;">' + dayData.trades.length + '</div>' +
-          '</div>';
+          '</div>' + addBtnHtml;
+
+        const formatPrice = (val) => {
+          if (val === undefined || val === null || val === "" || isNaN(val) || Number(val) === 0) return "—";
+          const num = Number(val);
+          if (num >= 1000) return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+          if (num >= 1) return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+          return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 6 });
+        };
 
         let tRows = "";
         dayData.trades.forEach(t => {
           const ep = t.entryPrice !== undefined ? t.entryPrice : t.entry;
           const xp = t.exitPrice !== undefined ? t.exitPrice : t.exit;
-          const formatPrice = (val) => {
-            if (val === undefined || val === null || isNaN(val)) return "—";
-            const num = Number(val);
-            if (num >= 1000) return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
-            if (num >= 1) return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-            return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 6 });
-          };
+          const delBtn = t._source === 'personal'
+            ? '<button type="button" class="btn-ts-del-trade" data-del-id="' + String(t.id).replace(/"/g, '&quot;') + '" title="Delete trade" style="background:transparent;border:none;color:#f87171;cursor:pointer;font-size:14px;padding:2px 6px;">×</button>'
+            : '';
+          const noteEsc = String(t.reason || t.strategy || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          const symEsc = String(t.symbol || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
           tRows += '<tr style="border-bottom: 1px solid rgba(39,39,42,0.65);">' +
             '<td style="padding: 8px 10px; color: #a1a1aa;">' + (t.time || "—") + '</td>' +
-            '<td style="padding: 8px 10px; font-weight: 500; color: #fafafa;">' + t.symbol + '</td>' +
+            '<td style="padding: 8px 10px; font-weight: 500; color: #fafafa;">' + symEsc + '</td>' +
             '<td style="padding: 8px 10px;"><span class="action-badge ' + (t.side === "LONG" ? "action-buy" : "action-sell") + '">' + t.side + '</span></td>' +
             '<td style="padding: 8px 10px; text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;">' + formatPrice(ep) + '</td>' +
             '<td style="padding: 8px 10px; text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;">' + formatPrice(xp) + '</td>' +
             '<td style="padding: 8px 10px; text-align: right; font-weight: 600; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;" class="' + (t.pnl >= 0 ? "val-green" : "val-red") + '">' +
-              (t.pnl >= 0 ? "+" : "") + "$" + (t.pnl ? t.pnl.toFixed(2) : "0.00") + ' (' + (t.pnlPercent || 0) + '%)' +
+              (t.pnl >= 0 ? "+" : "-") + "$" + Math.abs(t.pnl || 0).toFixed(2) +
             '</td>' +
-            '<td style="padding: 8px 10px; color: #a1a1aa; font-size: 11.5px;">' + (t.reason || t.strategy) + '</td>' +
+            '<td style="padding: 8px 10px; color: #a1a1aa; font-size: 11.5px;">' + noteEsc + '</td>' +
+            '<td style="padding: 8px 6px; text-align: center;">' + delBtn + '</td>' +
           '</tr>';
         });
 
@@ -10368,13 +10370,27 @@ const htmlContent = `<!DOCTYPE html>
                 '<th style="padding: 8px 10px; text-align: right;">ENTRY</th>' +
                 '<th style="padding: 8px 10px; text-align: right;">EXIT</th>' +
                 '<th style="padding: 8px 10px; text-align: right;">NET PNL</th>' +
-                '<th style="padding: 8px 10px; text-align: left;">REASON / STRATEGY</th>' +
+                '<th style="padding: 8px 10px; text-align: left;">NOTES</th>' +
+                '<th style="padding: 8px 6px; text-align: center;"></th>' +
               '</tr>' +
             '</thead>' +
             '<tbody>' + tRows + '</tbody>' +
           '</table>' +
         '</div>';
+
+        listEl.querySelectorAll(".btn-ts-del-trade").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const delId = btn.dataset.delId;
+            deletePersonalJournalTrade(delId);
+            openDayJournalModal(targetDate, currentJournalDaysMap[targetDate]);
+          });
+        });
       }
+
+      document.getElementById("btn-ts-modal-add-trade")?.addEventListener("click", () => {
+        modal.style.display = "none";
+        openLogTradeModal(targetDate);
+      });
 
       modal.style.display = "flex";
     }
@@ -10389,28 +10405,67 @@ const htmlContent = `<!DOCTYPE html>
       }
     });
 
-    // Month mode switcher
-    document.getElementById("ts-month-mode")?.addEventListener("change", (e) => {
-      currentJournalMode = e.target.value;
+    // Log Trade Modal Events
+    document.getElementById("btn-ts-log-trade")?.addEventListener("click", () => openLogTradeModal(currentSelectedDate));
+    document.getElementById("btn-ts-log-close")?.addEventListener("click", () => {
+      document.getElementById("ts-log-modal-overlay").style.display = "none";
+    });
+    document.getElementById("btn-ts-log-cancel")?.addEventListener("click", () => {
+      document.getElementById("ts-log-modal-overlay").style.display = "none";
+    });
+    document.getElementById("ts-log-modal-overlay")?.addEventListener("click", (e) => {
+      if (e.target.id === "ts-log-modal-overlay") {
+        document.getElementById("ts-log-modal-overlay").style.display = "none";
+      }
+    });
+    document.getElementById("btn-ts-log-save")?.addEventListener("click", () => {
+      const dateVal = (document.getElementById("ts-log-date")?.value || getLocalTodayDateStr()).trim();
+      const symVal = (document.getElementById("ts-log-symbol")?.value || "").trim().toUpperCase();
+      const sideVal = (document.getElementById("ts-log-side")?.value || "LONG").toUpperCase();
+      const entryVal = parseFloat(document.getElementById("ts-log-entry")?.value || "0") || 0;
+      const exitVal = parseFloat(document.getElementById("ts-log-exit")?.value || "0") || 0;
+      const pnlRaw = document.getElementById("ts-log-pnl")?.value;
+      const pnlVal = parseFloat(pnlRaw);
+      const noteVal = (document.getElementById("ts-log-note")?.value || "").trim();
+
+      if (!symVal) { alert("Please enter a Symbol (e.g. BTCUSDT)."); return; }
+      if (!isFinite(pnlVal)) { alert("Please enter Net PnL in USD."); return; }
+
+      const now = new Date();
+      const timeStr = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      const trades = loadPersonalJournalTrades();
+      trades.push({
+        id: 'pt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        date: dateVal,
+        time: timeStr,
+        symbol: symVal,
+        side: sideVal === 'SHORT' ? 'SHORT' : 'LONG',
+        entryPrice: entryVal,
+        exitPrice: exitVal,
+        pnl: Math.round(pnlVal * 100) / 100,
+        reason: noteVal,
+      });
+      savePersonalJournalTrades(trades);
+      const parts = dateVal.split('-');
+      if (parts.length === 3) {
+        journalViewYear = Number(parts[0]) || journalViewYear;
+        journalViewMonth = Math.max(0, Math.min(11, (Number(parts[1]) || 1) - 1));
+      }
+      currentSelectedDate = dateVal;
+      document.getElementById("ts-log-modal-overlay").style.display = "none";
       renderJournalDashboard();
     });
 
     // Month Navigation
     document.getElementById("btn-ts-prev-month")?.addEventListener("click", () => {
-      if (currentJournalMode !== "sim6m") return;
-      if (simActiveMonthIndex > 0) {
-        simActiveMonthIndex--;
-        simUserNavigated = true;
-        renderJournalDashboard();
-      }
+      journalViewMonth--;
+      if (journalViewMonth < 0) { journalViewMonth = 11; journalViewYear--; }
+      renderJournalDashboard();
     });
     document.getElementById("btn-ts-next-month")?.addEventListener("click", () => {
-      if (currentJournalMode !== "sim6m") return;
-      if (simActiveMonthIndex < simMonthList.length - 1) {
-        simActiveMonthIndex++;
-        simUserNavigated = simActiveMonthIndex < simMonthList.length - 1;
-        renderJournalDashboard();
-      }
+      journalViewMonth++;
+      if (journalViewMonth > 11) { journalViewMonth = 0; journalViewYear++; }
+      renderJournalDashboard();
     });
 
     // Journal Card quick button
@@ -10418,43 +10473,28 @@ const htmlContent = `<!DOCTYPE html>
       openDayJournalModal(currentSelectedDate, currentJournalDaysMap[currentSelectedDate]);
     });
 
-    // Export Full Comprehensive Journal Excel (.xlsx) & CSV & Telegram Dispatch
-    document.getElementById("btn-ts-export-excel")?.addEventListener("click", () => {
-      window.location.href = '/api/paper/export-journal-excel';
-    });
-    document.getElementById("btn-ts-send-tele")?.addEventListener("click", async () => {
-      const btn = document.getElementById("btn-ts-send-tele");
-      const originalHtml = btn.innerHTML;
-      btn.innerHTML = '⏳ Đang gửi Tele...';
-      btn.style.pointerEvents = 'none';
-      try {
-        const res = await fetch('/api/report/dispatch-monthly-telegram', { method: 'POST' });
-        const data = await res.json();
-        if (data.success) {
-          btn.innerHTML = '✅ Đã gửi Tele!';
-          setTimeout(() => {
-            btn.innerHTML = originalHtml;
-            btn.style.pointerEvents = 'auto';
-          }, 3500);
-        } else {
-          alert('Lỗi gửi Telegram: ' + (data.error || 'Unknown'));
-          btn.innerHTML = originalHtml;
-          btn.style.pointerEvents = 'auto';
-        }
-      } catch (e) {
-        alert('Lỗi kết nối server: ' + e.message);
-        btn.innerHTML = originalHtml;
-        btn.style.pointerEvents = 'auto';
-      }
-    });
-    document.getElementById("btn-ts-export")?.addEventListener("click", () => {
-      window.location.href = '/api/paper/export-journal-csv';
+    // Export personal journal CSV in-browser
+    document.getElementById("btn-ts-export-csv")?.addEventListener("click", () => {
+      const trades = loadPersonalJournalTrades();
+      const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const rows = [['Date', 'Time', 'Symbol', 'Side', 'Entry', 'Exit', 'NetPnL_USD', 'Notes'].join(',')];
+      trades.forEach(t => {
+        rows.push([t.date, t.time, t.symbol, t.side, t.entryPrice || '', t.exitPrice || '', t.pnl, t.reason || ''].map(esc).join(','));
+      });
+      const blob = new Blob(['\\uFEFF' + rows.join('\\n')], { type: 'text/csv;charset=utf-8;' });
+      const urlObj = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const ym = journalViewYear + '-' + String(journalViewMonth + 1).padStart(2, '0');
+      a.href = urlObj;
+      a.download = 'Hyperview_Personal_Journal_' + ym + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(urlObj);
     });
 
     // Sync button
     document.getElementById("btn-ts-sync")?.addEventListener("click", async () => {
-      cachedSim6mData = null;
-      if (typeof refreshPaperStatus === 'function') await refreshPaperStatus();
       await renderJournalDashboard();
     });
 
@@ -11006,8 +11046,11 @@ const htmlContent = `<!DOCTYPE html>
     let cachedVarioPositionsMeta = { connected: false, environment: 'testnet', autoMirrorEnabled: false, mirrorNotionalUsd: 100, positions: [], error: null };
 
     async function refreshPaperStatus(forceVario = false) {
+      const pv = document.getElementById('view-paper');
+      if (!document.getElementById('paper-equity') || !pv || getComputedStyle(pv).display === 'none') {
+        return;
+      }
       try {
-        const pv = document.getElementById('view-paper');
         const showVario = Boolean(forceVario) || (pv && getComputedStyle(pv).display !== 'none');
         const statusUrl = '/api/paper/status' + (showVario ? '?includeVario=1' + (forceVario ? '&forceVario=1' : '') : '');
         const res = await fetch(statusUrl);
@@ -11357,9 +11400,7 @@ const htmlContent = `<!DOCTYPE html>
       }
     });
 
-    // Auto-poll paper trader status every 1.5 seconds (in addition to real-time WebSocket ticks)
-    setInterval(() => refreshPaperStatus(false), 1500);
-    refreshPaperStatus(true);
+    // Paper auto-poll disabled in public Cloud Run build to keep requests minimal
 
     // ========================================================
     // QUANT STRATEGY STUDIO & CUSTOM CODE CLIENT CONTROLLER
@@ -12643,6 +12684,9 @@ const htmlContent = `<!DOCTYPE html>
           currentAuthUser = null;
           renderHeaderGuest();
         }
+        if (typeof renderJournalDashboard === 'function') {
+          renderJournalDashboard();
+        }
       } catch (e) {
         console.warn('Auth check error:', e);
       }
@@ -12965,6 +13009,17 @@ const server = http.createServer(async (req, res) => {
   const parsedUrl = url.parse(req.url, true);
   const pathname = parsedUrl.pathname;
 
+  // 0. Health check endpoint for Cloud Run & external keep-alive pings
+  if (pathname === '/healthz') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify({
+      ok: true,
+      status: 'alive',
+      uptimeSec: Math.round(process.uptime()),
+      timestamp: new Date().toISOString(),
+    }));
+  }
+
   // 1. Enforce HTTP Security Headers & Controlled CORS
   authSecurityInstance.applySecurityHeaders(res, req.headers.origin);
 
@@ -13060,7 +13115,7 @@ const server = http.createServer(async (req, res) => {
       return res.end(JSON.stringify({ success: false, error: 'Vui lòng cung cấp Email hoặc Địa chỉ ví' }));
     }
     const clientCtx = authSecurityInstance.extractClientContext(req);
-    const result = authSecurityInstance.directLogin(id, body.role || 'USER', clientCtx);
+    const result = authSecurityInstance.directLogin(id, 'USER', clientCtx);
     res.writeHead(200, {
       'Content-Type': 'application/json',
       'Set-Cookie': authSecurityInstance.buildAuthCookies(result.token, result.deviceId, getReqIsHttps()),
@@ -13070,9 +13125,16 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === '/api/auth/claim-admin') {
     const body = await parseBody(req);
-    const key = (body.masterKey || '').trim();
-    const configuredKey = authSecurityInstance.config.adminKey || '0711';
-    const valid = key === configuredKey || key === '0711';
+    const key = String(body.masterKey || '').trim();
+    const configuredKey = String(process.env.ADMIN_MASTER_KEY || '').trim();
+    if (!configuredKey) {
+      res.writeHead(403, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ success: false, error: 'Admin Master Key login is disabled.' }));
+    }
+    const cryptoMod = require('crypto');
+    const a = Buffer.from(key, 'utf8');
+    const b = Buffer.from(configuredKey, 'utf8');
+    const valid = a.length === b.length && cryptoMod.timingSafeEqual(a, b);
     if (!valid) {
       res.writeHead(401, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ success: false, error: 'Master Key không chính xác' }));
@@ -13975,13 +14037,9 @@ const server = http.createServer(async (req, res) => {
   // --- Paper Trader Endpoints (RBAC Isolated) ---
   if (pathname === '/api/paper/simulated-6m') {
     const session = authSecurityInstance.authenticateRequest(req);
-    if (!session || session.role !== 'ADMIN') {
-      res.writeHead(403, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({
-        success: false,
-        error: 'Quyền truy cập bị từ chối: Bản Journal mô phỏng chiến lược độc quyền chỉ dành riêng cho Admin.',
-        code: 'ADMIN_SIMULATION_RESTRICTED'
-      }));
+    if (process.env.ENABLE_LOCAL_PAPER_BOT !== '1' || !session || session.role !== 'ADMIN') {
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ success: false, error: 'Not available in public mode.' }));
     }
     const simPath = path.join(__dirname, 'data/simulated_6month_pnl.json');
     if (fs.existsSync(simPath)) {
@@ -14482,14 +14540,21 @@ const server = http.createServer(async (req, res) => {
     const includeVario = parsedUrl.query.includeVario === '1';
     const forceVario = parsedUrl.query.forceVario === '1';
     let payload;
-    if (session && session.role === 'ADMIN') {
+    if (process.env.ENABLE_LOCAL_PAPER_BOT === '1' && session && session.role === 'ADMIN') {
       payload = paperTraderInstance.getStatus();
     } else if (session) {
       payload = userProfileManager.getUserPaperStatus(session.userId, paperTraderInstance.latestPrices);
-      payload.botOpenPositions = paperTraderInstance.getStatus().openPositions || [];
     } else {
       payload = {
-        ...paperTraderInstance.getStatus(),
+        balance: 10000,
+        equity: 10000,
+        initialBalance: 10000,
+        dailyPnl: 0,
+        openPositions: [],
+        recentTrades: [],
+        allTrades: [],
+        winRate: 0,
+        totalTrades: 0,
         guest: true,
       };
     }
@@ -14497,13 +14562,12 @@ const server = http.createServer(async (req, res) => {
     if (includeVario) {
       try {
         const rawVarioId = session ? session.userId : (parsedUrl.query.userId || 'guest');
-        const allowFallback = !session || session.role === 'ADMIN';
         payload = {
           ...payload,
           vario: await variationalConnector.getLivePositionsSnapshot(rawVarioId, {
             forceRefresh: forceVario,
             ttlMs: 10000,
-            allowGuestFallback: allowFallback,
+            allowGuestFallback: false,
           }),
         };
       } catch (e) {
@@ -14797,14 +14861,18 @@ const server = http.createServer(async (req, res) => {
   res.end('Not found');
 });
 
-server.listen(PORT, () => {
-  console.log('TradingView Pro Suite server listening on http://localhost:' + PORT);
-  // Auto-start paper trading engine
-  paperTraderInstance.start();
-  // Auto-start daily simulation catch-up scheduler
-  startDailyScheduler();
-  // Auto-start monthly report Telegram scheduler (Month-end midnight trigger)
-  startMonthlyReportScheduler();
+server.listen(PORT, '0.0.0.0', () => {
+  console.log('Hyperview Terminal server listening on http://0.0.0.0:' + PORT);
+  if (process.env.ENABLE_LOCAL_PAPER_BOT === '1') {
+    // Auto-start paper trading engine (local/private mode only)
+    paperTraderInstance.start();
+    // Auto-start daily simulation catch-up scheduler
+    startDailyScheduler();
+    // Auto-start monthly report Telegram scheduler (Month-end midnight trigger)
+    startMonthlyReportScheduler();
+  } else {
+    console.log('[Startup] Public Cloud Run mode: background paper bots & schedulers disabled.');
+  }
   // Non-blocking initial macro calendar feed sync on startup
   macroCalendarInstance.syncEvents(false).catch(() => {});
 });

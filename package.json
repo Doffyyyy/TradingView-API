@@ -5,6 +5,7 @@
   "main": "main.js",
   "scripts": {
     "start": "node server.js",
+    "keep-alive": "node scripts/keepAlive.js",
     "tunnel": "./cloudflared.exe tunnel --url http://localhost:8095",
     "test": "vitest",
     "example": "node --env-file=.env",

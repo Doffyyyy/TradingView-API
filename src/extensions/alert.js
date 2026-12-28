@@ -1,26 +1,14 @@
 const fs = require('fs');
 const path = require('path');
+const axios = require('axios');
 const { execSync } = require('child_process');
 const { fetchCandles } = require('./indicators');
 
 function getTelegramConfig() {
-  let token = process.env.TELEGRAM_BOT_TOKEN;
-  let chatId = process.env.TELEGRAM_CHAT_ID || '1561044995';
-
-  if (!token) {
-    try {
-      const envPath = 'C:/Users/ADMIN/AppData/Local/hermes/.env';
-      if (fs.existsSync(envPath)) {
-        const content = fs.readFileSync(envPath, 'utf8');
-        const mToken = content.match(/TELEGRAM_BOT_TOKEN=([^\r\n]+)/);
-        if (mToken) token = mToken[1].trim();
-        const mChat = content.match(/TELEGRAM_HOME_CHANNEL=([^\r\n]+)/);
-        if (mChat) chatId = mChat[1].trim();
-      }
-    } catch (e) {}
-  }
-
-  return { token, chatId };
+  return {
+    token: process.env.TELEGRAM_BOT_TOKEN || '',
+    chatId: process.env.TELEGRAM_CHAT_ID || '',
+  };
 }
 
 /**
@@ -83,22 +71,33 @@ async function sendTelegramAlert(alertData) {
   // 1. Fetch candles
   const candles = await fetchCandles(instrument, timeframe, 50);
 
-  // 2. Generate snapshot PNG
+  // 2. Generate snapshot PNG (best-effort; gracefully falls back to text-only on Linux/Cloud Run without Python)
+  let snapshotReady = false;
+  let snapshotPath = null;
   const tempJsonPath = path.join(__dirname, '../../public/temp_alert.json');
   const outPngPath = path.join(__dirname, '../../public/latest_alert_chart.png');
-
-  const meta = {
-    symbol: instrument,
-    strategy,
-    sharpe: String(sharpe),
-    drawdown: String(drawdown),
-    kelly: `${kelly.kellyPercent}% ($${kelly.positionDollar})`,
-  };
-
-  fs.writeFileSync(tempJsonPath, JSON.stringify({ candles, meta }));
-
   const scriptPath = path.join(__dirname, 'chart_renderer.py');
-  execSync(`python "${scriptPath}" "${tempJsonPath}" "${outPngPath}"`);
+
+  try {
+    if (fs.existsSync(scriptPath)) {
+      const meta = {
+        symbol: instrument,
+        strategy,
+        sharpe: String(sharpe),
+        drawdown: String(drawdown),
+        kelly: `${kelly.kellyPercent}% ($${kelly.positionDollar})`,
+      };
+      fs.writeFileSync(tempJsonPath, JSON.stringify({ candles, meta }));
+      const pyBin = process.platform === 'win32' ? 'python' : 'python3';
+      execSync(`${pyBin} "${scriptPath}" "${tempJsonPath}" "${outPngPath}"`, { timeout: 15000, stdio: 'pipe' });
+      if (fs.existsSync(outPngPath)) {
+        snapshotReady = true;
+        snapshotPath = outPngPath;
+      }
+    }
+  } catch (pyErr) {
+    snapshotReady = false;
+  }
 
   // 3. Format Telegram message caption
   // If customMessage (log format) is provided, use it directly as requested by user
@@ -115,21 +114,37 @@ async function sendTelegramAlert(alertData) {
       `💰 *Kelly Position Size:* *${kelly.kellyPercent}%* (\`$${kelly.positionDollar}\` of \`$${accountEquity}\`)\n` +
       `🛡️ *Validation Layer:* 26-Indicator Consensus PASSED\n` +
       `📝 *Notes:* ${notes}\n\n` +
-      `_Powered by TradingView API & Hermes Agent Engine_`;
+      `_Powered by Hyperview Trading Terminal_`;
   }
 
-  // 4. Send via curl to avoid multipart issues on Windows
-  const curlCmd = `curl.exe -s -X POST "https://api.telegram.org/bot${token}/sendPhoto" ` +
-    `-F chat_id="${chatId}" ` +
-    `-F photo="@${outPngPath.replace(/\\/g, '/')}" ` +
-    `-F caption="${caption.replace(/"/g, '\\"')}" ` +
-    `-F parse_mode="Markdown"`;
+  // 4. Send photo if snapshot succeeded; otherwise send formatted text via axios (cross-platform)
+  let resp = null;
+  if (snapshotReady && snapshotPath) {
+    try {
+      const curlBin = process.platform === 'win32' ? 'curl.exe' : 'curl';
+      const curlCmd = `${curlBin} -s -X POST "https://api.telegram.org/bot${token}/sendPhoto" ` +
+        `-F chat_id="${chatId}" ` +
+        `-F photo="@${snapshotPath.replace(/\\/g, '/')}" ` +
+        `-F caption="${caption.replace(/"/g, '\\"')}" ` +
+        `-F parse_mode="Markdown"`;
+      const output = execSync(curlCmd, { encoding: 'utf8', timeout: 15000 });
+      resp = JSON.parse(output);
+    } catch (_) {
+      resp = null;
+    }
+  }
 
-  const output = execSync(curlCmd, { encoding: 'utf8' });
-  const resp = JSON.parse(output);
+  if (!resp || !resp.ok) {
+    const apiRes = await axios.post(`https://api.telegram.org/bot${token}/sendMessage`, {
+      chat_id: chatId,
+      text: caption,
+      parse_mode: 'Markdown',
+    }, { timeout: 10000 });
+    resp = apiRes.data;
+  }
 
-  if (!resp.ok) {
-    throw new Error(`Telegram sendPhoto failed: ${resp.description}`);
+  if (!resp || !resp.ok) {
+    throw new Error(`Telegram send failed: ${resp && resp.description ? resp.description : 'Unknown error'}`);
   }
 
   return {
@@ -138,7 +153,7 @@ async function sendTelegramAlert(alertData) {
     instrument,
     strategy,
     kelly,
-    snapshotPath: outPngPath,
+    snapshotPath,
   };
 }
 

@@ -96,12 +96,12 @@
         this.chart.timeScale().subscribeVisibleLogicalRangeChange(this._boundRangeChange);
       } catch (e) {}
 
-      // Fetch active paper, bot & Variational positions immediately and keep synced
+      // Fetch active positions immediately and keep synced (lightweight interval for Cloud Run)
       this.fetchPositions();
       if (this.pollTimer !== null) clearInterval(this.pollTimer);
       this.pollTimer = setInterval(() => {
         if (!document.hidden) this.fetchPositions();
-      }, 5000);
+      }, 15000);
 
       this.startLoop();
     }

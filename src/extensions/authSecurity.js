@@ -87,21 +87,32 @@ function ensureDeviceId(clientContext) {
   return crypto.randomBytes(24).toString('hex');
 }
 
+const IS_CLOUD_RUN = Boolean(process.env.K_SERVICE || process.env.DISABLE_IP_MACHINE_BIND === '1');
+const ENV_ADMIN_EMAILS = String(process.env.ADMIN_EMAILS || '')
+  .split(',')
+  .map(s => s.trim().toLowerCase())
+  .filter(Boolean);
+const ENV_ADMIN_WALLETS = String(process.env.ADMIN_WALLETS || '')
+  .split(',')
+  .map(s => s.trim().toLowerCase())
+  .filter(Boolean);
+
+function getSigningSecret() {
+  return process.env.COOKIE_SECRET || crypto
+    .createHash('sha256')
+    .update(process.env.VARIO_KEY_SECRET || (MACHINE_HOST + ':' + __dirname + ':hv_session_v1'))
+    .digest('hex');
+}
+
 // Default initial security configuration
 const DEFAULT_CONFIG = {
-  domain: 'hyperview.ai.id',
+  domain: process.env.APP_DOMAIN || 'hyperview.ai.id',
   sessionTtlHours: 24,
   persistentSessionDays: 30,
-  bindSessionToIpAndMachine: true,
-  adminEmails: [
-    'admin@hyperview.ai.id',
-    'hi.imduy@gmail.com',
-  ],
-  adminWallets: [
-    // Add authorized admin EVM wallets here (lowercase)
-  ],
+  bindSessionToIpAndMachine: !IS_CLOUD_RUN,
+  adminEmails: ENV_ADMIN_EMAILS,
+  adminWallets: ENV_ADMIN_WALLETS,
   // Pre-hashed default emergency admin key (hashed with scrypt)
-  // If not set, anyone with the initial master key can set it up on first login
   adminKeyHash: '',
   adminKeySalt: '',
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',
@@ -111,13 +122,14 @@ const DEFAULT_CONFIG = {
     apiMaxRequests: 120,
     apiWindowMs: 60 * 1000,      // 1 minute
   },
-  autoBackupEnabled: true,
+  autoBackupEnabled: !IS_CLOUD_RUN,
 };
 
 class AuthSecurityManager {
   constructor() {
     this.config = this.loadConfig();
     this.sessions = new Map(); // tokenHash -> sessionData
+    this.revokedTokenHashes = new Set(); // revoked stateless token hashes
     this.walletNonces = new Map(); // address.toLowerCase() -> { nonce, expiresAt, used, domain }
     this.ipRateLimits = new Map(); // key -> { count, resetTime }
 
@@ -127,16 +139,38 @@ class AuthSecurityManager {
   }
 
   loadConfig() {
+    let loaded = null;
     try {
       if (fs.existsSync(CONFIG_FILE)) {
         const raw = fs.readFileSync(CONFIG_FILE, 'utf8');
-        return Object.assign({}, DEFAULT_CONFIG, JSON.parse(raw));
+        loaded = JSON.parse(raw);
       }
     } catch (e) {
       console.warn('[AuthSecurity] Failed to load auth_config.json, using defaults:', e.message);
     }
-    this.saveConfig(DEFAULT_CONFIG);
-    return DEFAULT_CONFIG;
+
+    const merged = Object.assign({}, DEFAULT_CONFIG, loaded || {});
+    if (process.env.APP_DOMAIN) merged.domain = process.env.APP_DOMAIN;
+    if (process.env.GOOGLE_CLIENT_ID) merged.googleClientId = process.env.GOOGLE_CLIENT_ID;
+    if (ENV_ADMIN_EMAILS.length > 0) {
+      merged.adminEmails = Array.from(new Set([...(merged.adminEmails || []).map(e => String(e).toLowerCase()), ...ENV_ADMIN_EMAILS]));
+    } else if (!loaded) {
+      merged.adminEmails = [];
+    }
+    if (ENV_ADMIN_WALLETS.length > 0) {
+      merged.adminWallets = Array.from(new Set([...(merged.adminWallets || []).map(w => String(w).toLowerCase()), ...ENV_ADMIN_WALLETS]));
+    } else if (!loaded) {
+      merged.adminWallets = [];
+    }
+    if (IS_CLOUD_RUN) {
+      merged.bindSessionToIpAndMachine = false;
+      merged.autoBackupEnabled = false;
+    }
+
+    if (!loaded && !IS_CLOUD_RUN) {
+      this.saveConfig(merged);
+    }
+    return merged;
   }
 
   saveConfig(cfg) {
@@ -467,15 +501,58 @@ class AuthSecurityManager {
     }
   }
 
+  signSessionToken(sessionObj) {
+    const payload = {
+      v: 1,
+      userId: sessionObj.userId,
+      displayId: sessionObj.displayId,
+      fullId: sessionObj.fullId,
+      name: sessionObj.name || 'User',
+      picture: sessionObj.picture || '',
+      type: sessionObj.type || 'wallet',
+      role: sessionObj.role || 'USER',
+      deviceId: sessionObj.deviceId || null,
+      ip: sessionObj.ip || '127.0.0.1',
+      platform: sessionObj.platform || 'other',
+      exp: sessionObj.expiresAt,
+    };
+    const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+    const sigB64 = crypto
+      .createHmac('sha256', getSigningSecret())
+      .update(payloadB64)
+      .digest('base64url');
+    return `hv1.${payloadB64}.${sigB64}`;
+  }
+
+  verifySignedSessionToken(token) {
+    if (!token || typeof token !== 'string' || !token.startsWith('hv1.')) return null;
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const [, payloadB64, sigB64] = parts;
+    if (!payloadB64 || !sigB64) return null;
+    const expectedSig = crypto
+      .createHmac('sha256', getSigningSecret())
+      .update(payloadB64)
+      .digest('base64url');
+    const a = Buffer.from(sigB64, 'utf8');
+    const b = Buffer.from(expectedSig, 'utf8');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+    try {
+      const payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+      if (!payload || !payload.userId || !payload.exp || Date.now() > payload.exp) return null;
+      return payload;
+    } catch (_) {
+      return null;
+    }
+  }
+
   createSession(userData, clientContext = null) {
-    const token = crypto.randomBytes(32).toString('hex');
-    const tokenHash = hashToken(token);
     const now = Date.now();
     const ttlMs = this.getPersistentTtlMs();
     const deviceId = ensureDeviceId(clientContext);
 
     const sessionObj = {
-      tokenHash,
+      tokenHash: '',
       userId: userData.userId,
       displayId: userData.displayId,
       fullId: userData.fullId,
@@ -493,15 +570,45 @@ class AuthSecurityManager {
       expiresAt: now + ttlMs,
     };
 
-    this.sessions.set(tokenHash, sessionObj);
-    this.savePersistedSessions();
+    const token = this.signSessionToken(sessionObj);
+    sessionObj.tokenHash = hashToken(token);
+
+    this.sessions.set(sessionObj.tokenHash, sessionObj);
+    if (!IS_CLOUD_RUN) this.savePersistedSessions();
     return { token, deviceId, session: sessionObj };
   }
 
   getSession(token, clientContext = null, source = 'cookie') {
     if (!token) return null;
     const tokenHash = hashToken(token);
-    const s = this.sessions.get(tokenHash);
+    if (this.revokedTokenHashes.has(tokenHash)) return null;
+
+    let s = this.sessions.get(tokenHash);
+    if (!s && String(token).startsWith('hv1.')) {
+      const payload = this.verifySignedSessionToken(token);
+      if (payload) {
+        const now = Date.now();
+        s = {
+          tokenHash,
+          userId: payload.userId,
+          displayId: payload.displayId,
+          fullId: payload.fullId,
+          name: payload.name || 'User',
+          picture: payload.picture || '',
+          type: payload.type || 'wallet',
+          role: payload.role || 'USER',
+          ip: payload.ip || '127.0.0.1',
+          deviceId: payload.deviceId || null,
+          platform: payload.platform || 'other',
+          machineHost: MACHINE_HOST,
+          createdAt: now,
+          lastSeenAt: now,
+          lastPersistedAt: now,
+          expiresAt: payload.exp,
+        };
+        this.sessions.set(tokenHash, s);
+      }
+    }
     if (!s) return null;
 
     const now = Date.now();
@@ -557,8 +664,10 @@ class AuthSecurityManager {
 
   destroySession(token) {
     if (!token) return;
-    const deleted = this.sessions.delete(hashToken(token));
-    if (deleted) {
+    const th = hashToken(token);
+    this.revokedTokenHashes.add(th);
+    const deleted = this.sessions.delete(th);
+    if (deleted && !IS_CLOUD_RUN) {
       this.savePersistedSessions();
     }
   }
@@ -571,7 +680,7 @@ class AuthSecurityManager {
     }
 
     const cookieToken = extractCookieValue(req, 'hv_session');
-    if (cookieToken && /^[a-zA-Z0-9]+$/.test(cookieToken)) {
+    if (cookieToken && /^[a-zA-Z0-9._-]+$/.test(cookieToken)) {
       return { token: cookieToken, source: 'cookie' };
     }
 
@@ -638,9 +747,15 @@ class AuthSecurityManager {
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
 
-    // CORS policy: Allow origin if matching domain or localhost, otherwise restrict
+    // CORS policy: Allow origin if matching domain, Cloud Run host, or localhost
     if (origin) {
-      if (origin.includes('hyperview.ai.id') || origin.includes('localhost') || origin.includes('127.0.0.1')) {
+      if (
+        origin.includes('hyperview.ai.id') ||
+        origin.includes('localhost') ||
+        origin.includes('127.0.0.1') ||
+        origin.includes('.run.app') ||
+        origin.includes('.cloud.run')
+      ) {
         res.setHeader('Access-Control-Allow-Origin', origin);
         res.setHeader('Access-Control-Allow-Credentials', 'true');
         res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');

@@ -18,23 +18,10 @@ const HISTORY_PATH = path.join(__dirname, '..', '..', 'data', 'monthly_report_hi
 const PUBLIC_XLSX_PATH = path.join(__dirname, '..', '..', 'public', 'Hyperview_Full_Trading_Journal_2026.xlsx');
 
 function getTelegramConfig() {
-  let token = process.env.TELEGRAM_BOT_TOKEN;
-  let chatId = process.env.TELEGRAM_CHAT_ID || '1561044995';
-
-  if (!token) {
-    try {
-      const envPath = 'C:/Users/ADMIN/AppData/Local/hermes/.env';
-      if (fs.existsSync(envPath)) {
-        const content = fs.readFileSync(envPath, 'utf8');
-        const mToken = content.match(/TELEGRAM_BOT_TOKEN=([^\r\n]+)/);
-        if (mToken) token = mToken[1].trim();
-        const mChat = content.match(/TELEGRAM_HOME_CHANNEL=([^\r\n]+)/);
-        if (mChat) chatId = mChat[1].trim();
-      }
-    } catch (e) {}
-  }
-
-  return { token, chatId };
+  return {
+    token: process.env.TELEGRAM_BOT_TOKEN || '',
+    chatId: process.env.TELEGRAM_CHAT_ID || '',
+  };
 }
 
 function getVietnamDate(d = new Date()) {
