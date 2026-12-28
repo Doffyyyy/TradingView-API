@@ -380,7 +380,7 @@ const htmlContent = `<!DOCTYPE html>
   <script src="/public/drawingTools.js"></script>
   <script src="/public/replayStudio.js"></script>
   <script src="/public/multiChart.js"></script>
-  <script src="/public/chartScannerOverlay.js?v=4"></script>
+  <script src="/public/chartScannerOverlay.js?v=5"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
@@ -1951,6 +1951,10 @@ const htmlContent = `<!DOCTYPE html>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
         <span>Live Chart</span>
       </button>
+      <button class="tab-btn" data-target="view-dex">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+        <span>DEX &amp; Positions</span>
+      </button>
       <button class="tab-btn" data-target="view-journal">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
         <span>Daily PnL Journal</span>
@@ -2906,171 +2910,190 @@ const htmlContent = `<!DOCTYPE html>
     </div>
 
     <!-- VIEW PAPER TRADE ($10K) -->
-    <!-- VIEW: PAPER TRADE (Hidden for Public Cloud Run Deployment) -->
-    <div class="view-panel sh-view" id="view-paper" style="display: none !important;">
+    <!-- VIEW: DEX SETTINGS & LIVE POSITIONS HUB -->
+    <div class="view-panel sh-view" id="view-dex">
       <div class="sh-scroll">
         <div class="sh-container">
 
           <!-- Header -->
           <div class="sh-header">
             <div>
-              <h1 class="sh-title">Paper Trade</h1>
-              <p class="sh-subtitle">Tài khoản mô phỏng $10,000 · Oliver Kell Enhanced R:R V2.1 · Tối đa 3x đòn bẩy</p>
+              <h1 class="sh-title">DEX &amp; Positions</h1>
+              <p class="sh-subtitle">Kết nối sàn DEX (Hyperliquid · Variational Omni) &amp; theo dõi vị thế, lệnh mở trực tiếp theo tài khoản</p>
             </div>
             <div class="sh-header-actions">
-              <span class="sh-badge sh-badge-outline">Target: $100 – $300 / day</span>
-              <span class="sh-badge sh-badge-emerald" id="paper-engine-status">● Auto-Engine Running</span>
-            </div>
-          </div>
-
-          <!-- Action Toolbar -->
-          <div class="sh-toolbar-row">
-            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-              <button class="sh-btn-outline" id="btn-toggle-auto-trade" type="button">● Auto-Trade: Active</button>
-              <button class="sh-btn-outline" id="btn-open-strategy-studio" type="button" title="Quản lý chiến lược có sẵn &amp; Tự viết code chiến lược mới">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="M12 18v4"/><path d="m4.93 4.93 2.83 2.83"/><path d="m16.24 16.24 2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/><path d="m4.93 19.07 2.83-2.83"/><path d="m16.24 7.76 2.83-2.83"/></svg>
-                <span>Strategy: <strong id="paper-active-strat-lbl" style="font-weight: 600;">Oliver Kell Cycle</strong></span>
-              </button>
-              <button class="sh-btn-outline" id="btn-open-hl-agent-modal" type="button" title="Cấu hình Hyperliquid Agent Wallet để Bot tự động ký lệnh">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
-                <span>Hyperliquid API</span>
-                <span class="sh-badge sh-badge-destructive" id="hl-agent-status-badge" style="height: 18px; font-size: 10px;">Chưa cài</span>
-              </button>
-              <button class="sh-btn-outline" id="btn-open-vario-modal" type="button" title="Cấu hình &amp; Đặt lệnh Variational Omni (Testnet API v1)">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
-                <span>Variational Omni (Testnet)</span>
-                <span class="sh-badge sh-badge-destructive" id="vario-agent-status-badge" style="height: 18px; font-size: 10px;">Chưa cài</span>
-              </button>
-            </div>
-
-            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-              <button class="sh-btn-outline" id="btn-paper-refresh" type="button">
+              <span class="sh-badge sh-badge-outline" id="dex-sync-status">○ Ready</span>
+              <button class="sh-btn-outline" id="btn-dex-refresh" type="button">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-                <span>Refresh</span>
+                <span>Refresh DEX</span>
               </button>
-              <button class="sh-btn-destructive" id="btn-paper-close-all" type="button">Close All</button>
-              <button class="sh-btn-outline" id="btn-paper-reset" type="button">Reset $10k</button>
             </div>
           </div>
 
-          <!-- 4 KPI Cards -->
+          <!-- 2 DEX Connector Cards -->
+          <div class="sh-grid-2" style="align-items: stretch;">
+            <div class="sh-card" style="display: flex; flex-direction: column; gap: 12px;">
+              <div class="sh-card-top">
+                <span class="sh-card-label" style="color: var(--sh-fg); font-size: 14px; font-weight: 600;">Hyperliquid L1 DEX</span>
+                <span class="sh-badge sh-badge-destructive" id="hl-agent-status-badge" style="height: 20px; font-size: 10.5px;">Chưa cài</span>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; background: #09090b; border: 1px solid #27272a; border-radius: 8px; padding: 10px 12px; font-size: 11.5px;">
+                <div>
+                  <div style="color: var(--sh-subtle-fg); font-size: 10.5px;">Wallet</div>
+                  <div id="dex-hl-wallet-summary" style="color: #fafafa; font-weight: 600; margin-top: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;">Chưa kết nối</div>
+                </div>
+                <div>
+                  <div style="color: var(--sh-subtle-fg); font-size: 10.5px;">Equity</div>
+                  <div id="dex-hl-equity" style="color: #34d399; font-weight: 600; margin-top: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;">$0.00</div>
+                </div>
+                <div>
+                  <div style="color: var(--sh-subtle-fg); font-size: 10.5px;">Positions</div>
+                  <div id="dex-hl-pos-count" style="color: #fafafa; font-weight: 600; margin-top: 2px;">0</div>
+                </div>
+              </div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto;">
+                <button class="sh-btn-primary" id="btn-open-hl-agent-modal" type="button">Cài đặt Hyperliquid API</button>
+                <button class="sh-btn-outline" id="btn-dex-connect-wallet" type="button">Kết nối ví Web3</button>
+              </div>
+            </div>
+
+            <div class="sh-card" style="display: flex; flex-direction: column; gap: 12px;">
+              <div class="sh-card-top">
+                <span class="sh-card-label" style="color: var(--sh-fg); font-size: 14px; font-weight: 600;">Variational Omni DEX</span>
+                <span class="sh-badge sh-badge-destructive" id="vario-agent-status-badge" style="height: 20px; font-size: 10.5px;">Chưa cài</span>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; background: #09090b; border: 1px solid #27272a; border-radius: 8px; padding: 10px 12px; font-size: 11.5px;">
+                <div>
+                  <div style="color: var(--sh-subtle-fg); font-size: 10.5px;">Environment</div>
+                  <div id="dex-vario-env" style="color: #fafafa; font-weight: 600; margin-top: 2px;">Testnet / Prod</div>
+                </div>
+                <div>
+                  <div style="color: var(--sh-subtle-fg); font-size: 10.5px;">Equity</div>
+                  <div id="dex-vario-equity" style="color: #34d399; font-weight: 600; margin-top: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;">$0.00</div>
+                </div>
+                <div>
+                  <div style="color: var(--sh-subtle-fg); font-size: 10.5px;">Positions</div>
+                  <div id="dex-vario-pos-count" style="color: #fafafa; font-weight: 600; margin-top: 2px;">0</div>
+                </div>
+              </div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto;">
+                <button class="sh-btn-primary" id="btn-open-vario-modal" type="button">Cài đặt &amp; Đặt lệnh Variational</button>
+                <button class="sh-btn-outline" id="btn-open-strategy-studio" type="button">Strategy Studio</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Summary KPI Cards -->
           <div class="sh-kpi-4">
             <div class="sh-card">
               <div class="sh-card-top">
-                <span class="sh-card-label">Total Equity</span>
+                <span class="sh-card-label">Total DEX Equity</span>
                 <span class="sh-badge sh-badge-outline">USD</span>
               </div>
-              <div class="sh-card-value" id="paper-equity" style="font-size: 20px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;">$10,000.00</div>
-              <div class="sh-card-meta">Tổng tài sản ước tính (Cash + uPnL)</div>
+              <div class="sh-card-value" id="dex-total-equity" style="font-size: 20px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;">$0.00</div>
+              <div class="sh-card-meta">Tổng vốn trên các DEX đã kết nối</div>
             </div>
-
             <div class="sh-card">
               <div class="sh-card-top">
-                <span class="sh-card-label">Available Cash</span>
+                <span class="sh-card-label">Unrealized PnL</span>
               </div>
-              <div class="sh-card-value" id="paper-cash" style="font-size: 20px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;">$10,000.00</div>
-              <div class="sh-card-meta">Ký quỹ khả dụng cho lệnh mới</div>
+              <div class="sh-card-value" id="dex-total-upnl" style="font-size: 20px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;">$0.00</div>
+              <div class="sh-card-meta">Tổng lãi/lỗ tạm tính các vị thế mở</div>
             </div>
-
             <div class="sh-card">
               <div class="sh-card-top">
-                <span class="sh-card-label">Today Realized PnL</span>
+                <span class="sh-card-label">Active Positions</span>
               </div>
-              <div class="sh-card-value" id="paper-daily-pnl" style="font-size: 20px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;">$0.00</div>
-              <div class="sh-card-meta">Lãi/lỗ đã chốt trong phiên hôm nay</div>
+              <div class="sh-card-value" id="dex-active-count" style="font-size: 20px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;">0</div>
+              <div class="sh-card-meta">Số vị thế đang mở trực tiếp</div>
             </div>
-
             <div class="sh-card">
               <div class="sh-card-top">
-                <span class="sh-card-label">Win Rate / Trades</span>
+                <span class="sh-card-label">Open Orders</span>
               </div>
-              <div class="sh-card-value" id="paper-winrate" style="font-size: 20px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;">0% (0)</div>
-              <div class="sh-card-meta">Tỷ lệ thắng trên tổng số lệnh đã đóng</div>
+              <div class="sh-card-value" id="dex-open-orders-count" style="font-size: 20px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;">0</div>
+              <div class="sh-card-meta">Lệnh chờ khớp trên DEX</div>
             </div>
           </div>
 
-          <!-- Daily Target & Stop Loss Guard Card -->
-          <div class="sh-card">
-            <div class="sh-card-top" style="margin-bottom: 8px;">
-              <span class="sh-card-label" style="color: var(--sh-fg); font-size: 13px;">Daily Profit Target (1% – 3% | $100 – $300) &amp; Stop Loss Guard (-$180)</span>
-              <span id="target-progress-text" style="font-size: 12.5px; font-weight: 600; color: #fbbf24; font-variant-numeric: tabular-nums;">0%</span>
-            </div>
-            <div class="sh-progress-track">
-              <div id="target-progress-bar" style="height: 100%; width: 0%; background: #10b981; transition: width 0.3s;"></div>
-            </div>
-            <div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; color: var(--sh-subtle-fg); font-variant-numeric: tabular-nums; flex-wrap: wrap; gap: 6px;">
-              <span style="color: #f87171;">-$180.00 Stop Loss (-1.8%)</span>
-              <span>$0.00</span>
-              <span style="color: #38bdf8;">$100.00 Min Target (1%)</span>
-              <span style="color: #34d399;">$300.00 Max Lock (3%)</span>
-            </div>
-          </div>
-
-          <!-- Active Positions Table (Paper + Live Variational Testnet) -->
+          <!-- Unified Live Positions Table -->
           <div class="sh-table-card">
             <div class="sh-table-card-head" style="gap: 8px; flex-wrap: wrap;">
-              <span class="sh-table-card-title">Active Positions</span>
-              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                <span class="sh-badge sh-badge-outline" id="active-pos-summary-badge">Paper: 0 · Vario: 0</span>
-                <span class="sh-badge sh-badge-outline" id="vario-mirror-status-badge" style="cursor: pointer;" title="Bấm để cấu hình Auto-Mirror tín hiệu chiến lược lên Variational Testnet">○ Mirror Vario: OFF</span>
-                <span class="sh-badge sh-badge-outline">Max 2 Concurrent · Up to 3x Leverage</span>
+              <span class="sh-table-card-title">Live DEX Positions</span>
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;" id="dex-pos-filters">
+                <button class="sh-filter-chip active" type="button" data-dex-filter="ALL">All</button>
+                <button class="sh-filter-chip" type="button" data-dex-filter="HYPERLIQUID">Hyperliquid</button>
+                <button class="sh-filter-chip" type="button" data-dex-filter="VARIATIONAL">Variational</button>
               </div>
             </div>
             <div class="sh-table-scroll">
-              <table class="sh-table" id="table-paper-positions">
+              <table class="sh-table" id="table-dex-positions">
                 <thead>
                   <tr>
-                    <th class="pos-col-symbol">Symbol</th>
-                    <th class="pos-col-side">Side</th>
-                    <th class="pos-col-lev">Lev</th>
-                    <th class="pos-col-entry">Entry</th>
-                    <th class="pos-col-mark">Mark Price</th>
-                    <th class="pos-col-tp">TP</th>
-                    <th class="pos-col-sl">SL</th>
-                    <th class="pos-col-margin">Margin</th>
-                    <th class="pos-col-notional">Notional</th>
-                    <th class="pos-col-pnl">Unrealized PnL</th>
-                    <th class="pos-col-action">Action</th>
+                    <th>DEX</th>
+                    <th>Symbol</th>
+                    <th style="text-align: center;">Side</th>
+                    <th style="text-align: center;">Lev</th>
+                    <th>Size</th>
+                    <th>Entry</th>
+                    <th>Mark</th>
+                    <th>uPnL</th>
+                    <th style="text-align: center;">Action</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr><td colspan="11" style="text-align: center; color: var(--sh-subtle-fg); padding: 20px;">Scanning for high-confluence entry setups...</td></tr>
+                  <tr><td colspan="9" style="text-align: center; color: var(--sh-subtle-fg); padding: 20px;">Chưa có vị thế DEX nào đang mở. Kết nối ví hoặc API ở trên để theo dõi trực tiếp.</td></tr>
                 </tbody>
               </table>
             </div>
           </div>
 
-          <!-- Completed Trades & Strategy Execution Log -->
+          <!-- Open Orders & Recent Fills -->
           <div class="sh-grid-2" style="align-items: stretch;">
             <div class="sh-table-card" style="display: flex; flex-direction: column;">
               <div class="sh-table-card-head">
-                <span class="sh-table-card-title">Completed Trades History</span>
+                <span class="sh-table-card-title">Open Orders</span>
               </div>
-              <div class="sh-table-scroll" style="flex: 1; min-height: 300px; max-height: max(380px, calc(100vh - 520px));">
-                <table class="sh-table" id="table-paper-trades">
+              <div class="sh-table-scroll" style="flex: 1; min-height: 240px; max-height: 360px;">
+                <table class="sh-table" id="table-dex-orders">
                   <thead>
                     <tr>
+                      <th>DEX</th>
                       <th>Symbol</th>
                       <th>Side</th>
-                      <th>Exit Price</th>
-                      <th>Net PnL</th>
-                      <th>Reason</th>
+                      <th>Type</th>
+                      <th>Price</th>
+                      <th>Size</th>
+                      <th style="text-align: center;">Action</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr><td colspan="5" style="text-align: center; color: var(--sh-subtle-fg); padding: 20px;">No completed trades yet today.</td></tr>
+                    <tr><td colspan="7" style="text-align: center; color: var(--sh-subtle-fg); padding: 20px;">Không có lệnh chờ.</td></tr>
                   </tbody>
                 </table>
               </div>
             </div>
 
-            <div class="sh-card" style="display: flex; flex-direction: column;">
-              <div class="sh-card-top">
-                <span class="sh-card-label" style="color: var(--sh-fg); font-size: 13.5px; font-weight: 600;">Strategy Execution Log</span>
-                <span class="sh-badge sh-badge-sky" id="paper-logs-status">● Live Event Stream</span>
+            <div class="sh-table-card" style="display: flex; flex-direction: column;">
+              <div class="sh-table-card-head">
+                <span class="sh-table-card-title">Recent Fills</span>
               </div>
-              <div id="paper-logs-container" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; color: #a1a1aa; line-height: 1.6; flex: 1; min-height: 300px; max-height: max(380px, calc(100vh - 520px)); overflow-y: auto; background: #09090b; border: 1px solid #27272a; border-radius: 8px; padding: 10px 12px; scrollbar-width: thin;">
-                <div>[PaperTrader] Engine initialized with $10,000.00 fund.</div>
+              <div class="sh-table-scroll" style="flex: 1; min-height: 240px; max-height: 360px;">
+                <table class="sh-table" id="table-dex-fills">
+                  <thead>
+                    <tr>
+                      <th>Time</th>
+                      <th>Symbol</th>
+                      <th>Side</th>
+                      <th>Price</th>
+                      <th>Size</th>
+                      <th>Fee</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td colspan="6" style="text-align: center; color: var(--sh-subtle-fg); padding: 20px;">Chưa có lịch sử khớp lệnh.</td></tr>
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>
@@ -4652,6 +4675,9 @@ const htmlContent = `<!DOCTYPE html>
         const target = document.getElementById(btn.dataset.target);
         if (target) target.classList.add('active');
         if (typeof triggerAutoSave === 'function') triggerAutoSave();
+        if (btn.dataset.target === 'view-dex' && typeof refreshDexHub === 'function') {
+          refreshDexHub();
+        }
         if (btn.dataset.target === 'view-journal' && typeof renderJournalDashboard === 'function') {
           renderJournalDashboard();
         }
@@ -11324,7 +11350,7 @@ const htmlContent = `<!DOCTYPE html>
       refreshPaperStatus();
     };
 
-    document.getElementById('btn-toggle-auto-trade').addEventListener('click', async () => {
+    document.getElementById('btn-toggle-auto-trade')?.addEventListener('click', async () => {
       if (!currentAuthUser) {
         alert('🔒 Vui lòng kết nối ví hoặc đăng nhập để bật/tắt Bot Auto-Trade.');
         openAuthModal('tab-wallet');
@@ -11374,9 +11400,9 @@ const htmlContent = `<!DOCTYPE html>
       if (typeof openStrategyModal === 'function') openStrategyModal('vario');
     });
 
-    document.getElementById('btn-paper-refresh').addEventListener('click', () => refreshPaperStatus(true));
+    document.getElementById('btn-paper-refresh')?.addEventListener('click', () => refreshPaperStatus(true));
 
-    document.getElementById('btn-paper-close-all').addEventListener('click', async () => {
+    document.getElementById('btn-paper-close-all')?.addEventListener('click', async () => {
       if (!currentAuthUser) {
         alert('🔒 Vui lòng kết nối ví hoặc đăng nhập để thao tác.');
         openAuthModal('tab-wallet');
@@ -11388,7 +11414,7 @@ const htmlContent = `<!DOCTYPE html>
       }
     });
 
-    document.getElementById('btn-paper-reset').addEventListener('click', async () => {
+    document.getElementById('btn-paper-reset')?.addEventListener('click', async () => {
       if (!currentAuthUser) {
         alert('🔒 Vui lòng kết nối ví hoặc đăng nhập để reset tài khoản.');
         openAuthModal('tab-wallet');
@@ -11400,7 +11426,313 @@ const htmlContent = `<!DOCTYPE html>
       }
     });
 
-    // Paper auto-poll disabled in public Cloud Run build to keep requests minimal
+    // ========================================================
+    // DEX SETTINGS & UNIFIED LIVE POSITIONS HUB CONTROLLER
+    // ========================================================
+    let currentDexFilter = 'ALL';
+    let cachedDexPositions = [];
+    let cachedDexOrders = [];
+    let cachedDexFills = [];
+
+    function dexEsc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function dexFmtPx(v) {
+      const n = Number(v);
+      if (!isFinite(n) || n <= 0) return '--';
+      if (n >= 1000) return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (n >= 1) return '$' + n.toFixed(n < 10 ? 3 : 2);
+      if (n >= 0.01) return '$' + n.toFixed(4);
+      return '$' + n.toFixed(6);
+    }
+
+    function dexFmtUsd(v) {
+      const n = Number(v || 0);
+      if (!isFinite(n)) return '$0.00';
+      return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function renderDexTables() {
+      const posBody = document.querySelector('#table-dex-positions tbody');
+      if (posBody) {
+        const filtered = currentDexFilter === 'ALL'
+          ? cachedDexPositions
+          : cachedDexPositions.filter(p => p.dex === currentDexFilter);
+        if (filtered.length === 0) {
+          posBody.innerHTML = '<tr><td colspan="9" style="text-align: center; color: var(--sh-subtle-fg); padding: 20px;">Chưa có vị thế DEX nào đang mở. Kết nối ví hoặc API ở trên để theo dõi trực tiếp.</td></tr>';
+        } else {
+          posBody.innerHTML = filtered.map(p => {
+            const isLong = p.side === 'LONG';
+            const upnl = Number(p.unrealizedPnl || 0);
+            const pnlCls = upnl >= 0 ? 'val-green' : 'val-red';
+            const dexColor = p.dex === 'HYPERLIQUID' ? '#38bdf8' : '#34d399';
+            const closeBtn = p.dex === 'VARIATIONAL'
+              ? '<button type="button" class="btn" data-dex-close-vario="' + dexEsc(p.rawSymbol) + '" style="padding:2px 8px;font-size:11px;background:rgba(239,83,80,0.2);color:#ef5350;margin-left:4px;">Close</button>'
+              : '';
+            return '<tr>' +
+              '<td><span class="action-badge" style="background:rgba(255,255,255,0.06);color:' + dexColor + ';font-weight:700;">' + (p.dex === 'HYPERLIQUID' ? 'HL' : 'VARIO') + '</span></td>' +
+              '<td><strong>' + dexEsc(p.displaySymbol) + '</strong></td>' +
+              '<td style="text-align:center;"><span class="action-badge ' + (isLong ? 'action-buy' : 'action-sell') + '">' + p.side + '</span></td>' +
+              '<td style="text-align:center;">' + dexEsc(p.leverage || 1) + 'x</td>' +
+              '<td>' + dexEsc(p.sizeText) + '</td>' +
+              '<td>' + dexFmtPx(p.entryPrice) + '</td>' +
+              '<td>' + dexFmtPx(p.markPrice) + '</td>' +
+              '<td class="' + pnlCls + '" style="font-weight:700;">' + (upnl >= 0 ? '+' : '') + dexFmtUsd(upnl) + '</td>' +
+              '<td style="text-align:center;white-space:nowrap;">' +
+                '<button type="button" class="btn" data-dex-chart-sym="' + dexEsc(p.chartSymbol) + '" style="padding:2px 8px;font-size:11px;">Chart</button>' +
+                closeBtn +
+              '</td>' +
+            '</tr>';
+          }).join('');
+        }
+      }
+
+      const ordBody = document.querySelector('#table-dex-orders tbody');
+      if (ordBody) {
+        if (cachedDexOrders.length === 0) {
+          ordBody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--sh-subtle-fg); padding: 20px;">Không có lệnh chờ.</td></tr>';
+        } else {
+          ordBody.innerHTML = cachedDexOrders.map(o => {
+            const side = String(o.side || '').toUpperCase();
+            const isBuy = side === 'BUY' || side === 'LONG';
+            const oid = String(o.id || o.order_id || o.client_order_id || '');
+            return '<tr>' +
+              '<td><span class="action-badge" style="background:rgba(52,211,153,0.12);color:#34d399;font-weight:700;">VARIO</span></td>' +
+              '<td><strong>' + dexEsc(o.symbol || '--') + '</strong></td>' +
+              '<td><span class="action-badge ' + (isBuy ? 'action-buy' : 'action-sell') + '">' + dexEsc(side || '--') + '</span></td>' +
+              '<td>' + dexEsc(o.order_type || o.type || 'LIMIT') + '</td>' +
+              '<td>' + dexFmtPx(o.price || o.limit_price) + '</td>' +
+              '<td>' + dexEsc(o.size || o.qty || '--') + '</td>' +
+              '<td style="text-align:center;"><button type="button" class="btn" data-dex-cancel-vario="' + dexEsc(oid) + '" style="padding:2px 8px;font-size:11px;background:rgba(239,83,80,0.2);color:#ef5350;">Cancel</button></td>' +
+            '</tr>';
+          }).join('');
+        }
+      }
+
+      const fillBody = document.querySelector('#table-dex-fills tbody');
+      if (fillBody) {
+        if (cachedDexFills.length === 0) {
+          fillBody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--sh-subtle-fg); padding: 20px;">Chưa có lịch sử khớp lệnh.</td></tr>';
+        } else {
+          fillBody.innerHTML = cachedDexFills.slice(0, 30).map(f => {
+            const side = String(f.side || '').toUpperCase();
+            const isBuy = side === 'BUY' || side === 'LONG';
+            const ts = f.created_at || f.timestamp || f.time || '';
+            const tsShort = ts ? String(ts).replace('T', ' ').slice(5, 19) : '--';
+            return '<tr>' +
+              '<td style="color:#a1a1aa;">' + dexEsc(tsShort) + '</td>' +
+              '<td><strong>' + dexEsc(f.symbol || '--') + '</strong></td>' +
+              '<td><span class="action-badge ' + (isBuy ? 'action-buy' : 'action-sell') + '">' + dexEsc(side || '--') + '</span></td>' +
+              '<td>' + dexFmtPx(f.price || f.fill_price) + '</td>' +
+              '<td>' + dexEsc(f.size || f.qty || '--') + '</td>' +
+              '<td style="color:#a1a1aa;">' + dexEsc(f.fee ? ('$' + Number(f.fee).toFixed(4)) : '--') + '</td>' +
+            '</tr>';
+          }).join('');
+        }
+      }
+    }
+
+    async function refreshDexHub() {
+      const syncEl = document.getElementById('dex-sync-status');
+      if (syncEl) syncEl.textContent = '● Syncing...';
+
+      let hlEquity = 0;
+      let hlPosRaw = [];
+      let varioEquity = 0;
+      let varioPosRaw = [];
+      let varioOrdersRaw = [];
+      let varioFillsRaw = [];
+
+      const tasks = [];
+
+      // 1. Hyperliquid Account (if wallet connected)
+      if (typeof connectedWalletAddress === 'string' && connectedWalletAddress.length > 5) {
+        const wEl = document.getElementById('dex-hl-wallet-summary');
+        if (wEl) wEl.textContent = connectedWalletAddress.slice(0, 6) + '...' + connectedWalletAddress.slice(-4);
+        tasks.push(
+          fetch('/api/hyperliquid/account?address=' + encodeURIComponent(connectedWalletAddress))
+            .then(r => (r.ok ? r.json() : null))
+            .then(d => {
+              if (d) {
+                hlEquity = Number(d.equity || d.available || 0);
+                hlPosRaw = Array.isArray(d.positions) ? d.positions : [];
+              }
+            })
+            .catch(() => {})
+        );
+      } else {
+        const wEl = document.getElementById('dex-hl-wallet-summary');
+        if (wEl) wEl.textContent = 'Chưa kết nối';
+      }
+
+      // 2. Variational Omni Dashboard (gracefully skips if unconfigured)
+      tasks.push(
+        fetch('/api/vario/dashboard')
+          .then(r => (r.ok ? r.json() : null))
+          .then(d => {
+            if (d && d.account) {
+              varioEquity = Number(d.account.equity || 0);
+              const envEl = document.getElementById('dex-vario-env');
+              if (envEl && d.environment) envEl.textContent = d.environment === 'prod' ? 'Production' : 'Testnet';
+            }
+            if (d) {
+              varioPosRaw = Array.isArray(d.positions) ? d.positions : [];
+              varioOrdersRaw = Array.isArray(d.orders) ? d.orders : [];
+              varioFillsRaw = Array.isArray(d.fills) ? d.fills : [];
+            }
+          })
+          .catch(() => {})
+      );
+
+      await Promise.all(tasks);
+
+      // Normalize positions
+      const unified = [];
+      let totalUpnl = 0;
+
+      hlPosRaw.forEach(p => {
+        const rawCoin = String(p.coin || p.symbol || '').replace(/USDT|USDC|USD|\.P/gi, '').toUpperCase();
+        const sz = Number(p.szi ?? p.size ?? 0);
+        if (!rawCoin || sz === 0) return;
+        const side = p.side ? String(p.side).toUpperCase() : (sz >= 0 ? 'LONG' : 'SHORT');
+        const upnl = Number(p.unrealizedPnl || 0);
+        totalUpnl += upnl;
+        unified.push({
+          dex: 'HYPERLIQUID',
+          rawSymbol: rawCoin,
+          displaySymbol: rawCoin + '-PERP',
+          chartSymbol: 'BINANCE:' + rawCoin + 'USDT',
+          side,
+          leverage: p.leverage || 1,
+          sizeText: Math.abs(sz).toFixed(Math.abs(sz) >= 1 ? 3 : 4),
+          entryPrice: Number(p.entryPrice || p.entryPx || 0),
+          markPrice: Number(p.markPrice || p.currentPrice || p.entryPrice || 0),
+          unrealizedPnl: upnl,
+        });
+      });
+
+      varioPosRaw.forEach(p => {
+        const rawSym = String(p.symbol || '').toUpperCase();
+        const base = rawSym.replace(/[-_]?(USDC|USDT|USD|PERP)$/i, '');
+        const sz = Number(p.size ?? 0);
+        if (!rawSym || sz === 0) return;
+        const side = sz >= 0 ? 'LONG' : 'SHORT';
+        const upnl = Number(p.unrealized_pnl ?? p.unrealizedPnl ?? 0);
+        totalUpnl += upnl;
+        unified.push({
+          dex: 'VARIATIONAL',
+          rawSymbol: rawSym,
+          displaySymbol: rawSym,
+          chartSymbol: 'BINANCE:' + base + 'USDT',
+          side,
+          leverage: p.leverage || 1,
+          sizeText: Math.abs(sz).toString(),
+          entryPrice: Number(p.entry_price ?? p.entryPrice ?? 0),
+          markPrice: Number(p.mark_price ?? p.currentPrice ?? p.entry_price ?? 0),
+          unrealizedPnl: upnl,
+        });
+      });
+
+      cachedDexPositions = unified;
+      cachedDexOrders = varioOrdersRaw;
+      cachedDexFills = varioFillsRaw;
+
+      // Sync to chart scanner overlay buckets
+      if (window.chartScannerOverlay) {
+        window.chartScannerOverlay.setPositions(hlPosRaw, currentSymbol, 'live');
+        window.chartScannerOverlay.setPositions(varioPosRaw, currentSymbol, 'vario');
+      }
+
+      // Update KPI cards
+      const elHlEq = document.getElementById('dex-hl-equity');
+      const elHlCnt = document.getElementById('dex-hl-pos-count');
+      if (elHlEq) elHlEq.textContent = dexFmtUsd(hlEquity);
+      if (elHlCnt) elHlCnt.textContent = String(unified.filter(x => x.dex === 'HYPERLIQUID').length);
+
+      const elVarioEq = document.getElementById('dex-vario-equity');
+      const elVarioCnt = document.getElementById('dex-vario-pos-count');
+      if (elVarioEq) elVarioEq.textContent = dexFmtUsd(varioEquity);
+      if (elVarioCnt) elVarioCnt.textContent = String(unified.filter(x => x.dex === 'VARIATIONAL').length);
+
+      const elTotalEq = document.getElementById('dex-total-equity');
+      const elTotalUpnl = document.getElementById('dex-total-upnl');
+      const elActiveCnt = document.getElementById('dex-active-count');
+      const elOrdersCnt = document.getElementById('dex-open-orders-count');
+      if (elTotalEq) elTotalEq.textContent = dexFmtUsd(hlEquity + varioEquity);
+      if (elTotalUpnl) {
+        elTotalUpnl.textContent = (totalUpnl >= 0 ? '+' : '') + dexFmtUsd(totalUpnl);
+        elTotalUpnl.style.color = totalUpnl >= 0 ? '#34d399' : '#f87171';
+      }
+      if (elActiveCnt) elActiveCnt.textContent = String(unified.length);
+      if (elOrdersCnt) elOrdersCnt.textContent = String(varioOrdersRaw.length);
+
+      if (syncEl) {
+        syncEl.textContent = '● Synced ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        syncEl.className = 'sh-badge sh-badge-emerald';
+      }
+
+      renderDexTables();
+    }
+
+    document.getElementById('btn-dex-refresh')?.addEventListener('click', refreshDexHub);
+    document.getElementById('btn-dex-connect-wallet')?.addEventListener('click', () => {
+      const m = document.getElementById('web3-wallet-modal');
+      if (m) m.style.display = 'flex';
+    });
+    document.querySelectorAll('#dex-pos-filters [data-dex-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#dex-pos-filters [data-dex-filter]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentDexFilter = btn.dataset.dexFilter || 'ALL';
+        renderDexTables();
+      });
+    });
+    document.getElementById('table-dex-positions')?.addEventListener('click', async (e) => {
+      const chartBtn = e.target.closest('button[data-dex-chart-sym]');
+      if (chartBtn) {
+        const sym = chartBtn.getAttribute('data-dex-chart-sym');
+        if (sym) {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+          const cTab = document.querySelector('.tab-btn[data-target="view-chart"]');
+          const cView = document.getElementById('view-chart');
+          if (cTab) cTab.classList.add('active');
+          if (cView) cView.classList.add('active');
+          currentSymbol = sym;
+          if (typeof loadChart === 'function') loadChart(currentSymbol, currentTimeframe);
+          setTimeout(() => { if (typeof resizeChart === 'function') resizeChart(); }, 60);
+        }
+        return;
+      }
+      const closeBtn = e.target.closest('button[data-dex-close-vario]');
+      if (closeBtn) {
+        const sym = closeBtn.getAttribute('data-dex-close-vario');
+        if (!sym || !confirm('Đóng vị thế Variational ' + sym + ' theo giá Market?')) return;
+        const r = await fetch('/api/vario/positions/close', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ symbol: sym }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.success) alert('❌ Không thể đóng vị thế: ' + (d.error || 'Error'));
+        refreshDexHub();
+      }
+    });
+    document.getElementById('table-dex-orders')?.addEventListener('click', async (e) => {
+      const cancelBtn = e.target.closest('button[data-dex-cancel-vario]');
+      if (!cancelBtn) return;
+      const oid = cancelBtn.getAttribute('data-dex-cancel-vario');
+      if (!oid) return;
+      const r = await fetch('/api/vario/orders/cancel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order_id: oid }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.success) alert('❌ Không thể hủy lệnh: ' + (d.error || 'Error'));
+      refreshDexHub();
+    });
 
     // ========================================================
     // QUANT STRATEGY STUDIO & CUSTOM CODE CLIENT CONTROLLER
@@ -12686,6 +13018,9 @@ const htmlContent = `<!DOCTYPE html>
         }
         if (typeof renderJournalDashboard === 'function') {
           renderJournalDashboard();
+        }
+        if (typeof refreshDexHub === 'function') {
+          refreshDexHub();
         }
       } catch (e) {
         console.warn('Auth check error:', e);

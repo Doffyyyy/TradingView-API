@@ -44,6 +44,108 @@
     return isNaN(parsed) ? 0 : Math.floor(parsed / 1000);
   }
 
+  function injectScannerStyles() {
+    if (typeof document === 'undefined' || !document.head) return;
+    if (document.getElementById('hv-scanner-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'hv-scanner-styles';
+    style.textContent = `
+      @keyframes hvRadarSweep {
+        0% {
+          transform: translate3d(-110px, 0, 0);
+          opacity: 0;
+        }
+        7% {
+          opacity: 1;
+        }
+        84% {
+          opacity: 1;
+        }
+        94% {
+          transform: translate3d(var(--hv-sweep-end, 900px), 0, 0);
+          opacity: 0;
+        }
+        100% {
+          transform: translate3d(var(--hv-sweep-end, 900px), 0, 0);
+          opacity: 0;
+        }
+      }
+      @keyframes hvBeaconPulse {
+        0% {
+          transform: translate3d(var(--hv-bx, 0px), var(--hv-by, 0px), 0) scale(1);
+          opacity: 0.65;
+        }
+        100% {
+          transform: translate3d(var(--hv-bx, 0px), var(--hv-by, 0px), 0) scale(2.35);
+          opacity: 0;
+        }
+      }
+      .hv-scanner-beam-clip {
+        position: absolute;
+        top: 6px;
+        bottom: 28px;
+        left: 0;
+        right: 74px;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 4;
+        contain: layout style paint;
+      }
+      .hv-scanner-beam {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 96px;
+        background: linear-gradient(90deg, rgba(56,189,248,0) 0%, rgba(34,211,238,0.065) 58%, rgba(56,189,248,0.19) 100%);
+        border-right: 1px solid rgba(103,232,249,0.72);
+        will-change: transform, opacity;
+        transform: translate3d(-110px, 0, 0);
+        animation: hvRadarSweep 5.4s cubic-bezier(0.22, 0.08, 0.25, 1) infinite;
+      }
+      .hv-scanner-beam::before,
+      .hv-scanner-beam::after {
+        content: '';
+        position: absolute;
+        right: -1px;
+        width: 9px;
+        height: 9px;
+        border-right: 1.5px solid rgba(125,211,252,0.88);
+      }
+      .hv-scanner-beam::before {
+        top: 2px;
+        border-top: 1.5px solid rgba(125,211,252,0.88);
+      }
+      .hv-scanner-beam::after {
+        bottom: 2px;
+        border-bottom: 1.5px solid rgba(125,211,252,0.88);
+      }
+      .hv-beacon-pulse {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 12px;
+        height: 12px;
+        margin: -6px 0 0 -6px;
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 5;
+        will-change: transform, opacity;
+        border: 1.5px solid rgba(16,185,129,0.85);
+        background: rgba(16,185,129,0.22);
+        animation: hvBeaconPulse 2.2s ease-out infinite;
+        display: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .hv-scanner-beam-clip,
+        .hv-beacon-pulse {
+          display: none !important;
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
   class ChartScannerOverlay {
     constructor() {
       this.chart = null;
@@ -51,17 +153,23 @@
       this.container = null;
       this.canvas = null;
       this.ctx = null;
+      this.beamClip = null;
+      this.beamEl = null;
+      this.pulseEl = null;
+      this.hudObserver = null;
+      this.cachedWidth = 0;
+      this.cachedHeight = 0;
+      this.cachedHudRect = null;
       this.currentSymbol = '';
       this.candles = [];
       this.positions = [];
       this.positionBuckets = { paper: [], live: [], vario: [] };
       this.pollTimer = null;
       this.scannerEnabled = true;
-      this.rafId = null;
-      this.startTime = performance.now();
+      this._drawPending = false;
       this.dpr = window.devicePixelRatio || 1;
       this.reducedMotion = false;
-      this._boundRangeChange = () => this.drawNow();
+      this._boundRangeChange = () => this.scheduleDraw();
     }
 
     init(chartInstance, seriesInstance, containerEl, initialSymbol = 'BINANCE:BTCUSDT') {
@@ -73,6 +181,33 @@
       this.reducedMotion = Boolean(
         window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
       );
+
+      injectScannerStyles();
+
+      // GPU-composited Radar Beam layer
+      let beamClip = document.getElementById('hv-scanner-beam-clip');
+      if (!beamClip) {
+        beamClip = document.createElement('div');
+        beamClip.id = 'hv-scanner-beam-clip';
+        beamClip.className = 'hv-scanner-beam-clip';
+        const beam = document.createElement('div');
+        beam.className = 'hv-scanner-beam';
+        beamClip.appendChild(beam);
+        this.container.appendChild(beamClip);
+      }
+      this.beamClip = beamClip;
+      this.beamEl = beamClip.querySelector ? beamClip.querySelector('.hv-scanner-beam') : null;
+      this.updateBeamVisibility();
+
+      // GPU-composited Live Candle Pulse ring
+      let pulseEl = document.getElementById('hv-beacon-pulse');
+      if (!pulseEl) {
+        pulseEl = document.createElement('div');
+        pulseEl.id = 'hv-beacon-pulse';
+        pulseEl.className = 'hv-beacon-pulse';
+        this.container.appendChild(pulseEl);
+      }
+      this.pulseEl = pulseEl;
 
       let c = document.getElementById('chart-scanner-canvas');
       if (!c) {
@@ -90,6 +225,7 @@
       this.canvas = c;
       this.ctx = c.getContext('2d');
 
+      this.observeHudStack();
       this.resizeCanvas();
 
       try {
@@ -102,8 +238,48 @@
       this.pollTimer = setInterval(() => {
         if (!document.hidden) this.fetchPositions();
       }, 15000);
+    }
 
-      this.startLoop();
+    observeHudStack() {
+      try {
+        if (typeof ResizeObserver === 'undefined') return;
+        const hudEl = document.getElementById('indicators-hud-stack');
+        if (!hudEl) return;
+        if (this.hudObserver) this.hudObserver.disconnect();
+        this.hudObserver = new ResizeObserver(() => {
+          this.refreshHudRect();
+          this.scheduleDraw();
+        });
+        this.hudObserver.observe(hudEl);
+      } catch (e) {}
+    }
+
+    refreshHudRect() {
+      try {
+        const hudEl = document.getElementById('indicators-hud-stack');
+        if (!hudEl || !this.container || !hudEl.getBoundingClientRect || !this.container.getBoundingClientRect) {
+          this.cachedHudRect = null;
+          return;
+        }
+        const hudRect = hudEl.getBoundingClientRect();
+        if (hudRect.width > 0 && hudRect.height > 0) {
+          const contRect = this.container.getBoundingClientRect();
+          this.cachedHudRect = {
+            left: hudRect.left - contRect.left,
+            right: hudRect.right - contRect.left,
+            bottom: hudRect.bottom - contRect.top,
+          };
+        } else {
+          this.cachedHudRect = null;
+        }
+      } catch (e) {
+        this.cachedHudRect = null;
+      }
+    }
+
+    updateBeamVisibility() {
+      if (!this.beamClip) return;
+      this.beamClip.style.display = (this.scannerEnabled && !this.reducedMotion) ? 'block' : 'none';
     }
 
     rebuildPositions() {
@@ -175,6 +351,8 @@
       const w = this.container.clientWidth;
       const h = this.container.clientHeight;
       if (w <= 0 || h <= 0) return;
+      this.cachedWidth = w;
+      this.cachedHeight = h;
       this.dpr = window.devicePixelRatio || 1;
       this.canvas.width = Math.floor(w * this.dpr);
       this.canvas.height = Math.floor(h * this.dpr);
@@ -184,19 +362,24 @@
         this.ctx.setTransform(1, 0, 0, 1, 0, 0);
         this.ctx.scale(this.dpr, this.dpr);
       }
-      this.drawNow();
+      const plotRight = Math.max(80, w - 74);
+      if (this.beamEl && this.beamEl.style && this.beamEl.style.setProperty) {
+        this.beamEl.style.setProperty('--hv-sweep-end', `${plotRight + 24}px`);
+      }
+      this.refreshHudRect();
+      this.scheduleDraw();
     }
 
     setSymbol(sym) {
       if (!sym) return;
       this.currentSymbol = sym;
-      this.drawNow();
+      this.scheduleDraw();
     }
 
     setCandles(candles) {
       if (Array.isArray(candles)) {
         this.candles = candles;
-        this.drawNow();
+        this.scheduleDraw();
       }
     }
 
@@ -209,35 +392,33 @@
       if (sym) {
         this.currentSymbol = sym;
       }
-      this.drawNow();
+      this.scheduleDraw();
     }
 
     toggleScanner() {
       this.scannerEnabled = !this.scannerEnabled;
-      this.drawNow();
+      this.updateBeamVisibility();
+      this.scheduleDraw();
       return this.scannerEnabled;
     }
 
-    startLoop() {
-      if (this.rafId !== null) cancelAnimationFrame(this.rafId);
-      const step = (now) => {
-        if (!document.hidden && this.scannerEnabled && !this.reducedMotion) {
-          this.draw(now);
-        }
-        this.rafId = requestAnimationFrame(step);
-      };
-      this.rafId = requestAnimationFrame(step);
-      this.drawNow();
+    scheduleDraw() {
+      if (this._drawPending) return;
+      this._drawPending = true;
+      requestAnimationFrame(() => {
+        this._drawPending = false;
+        this.draw();
+      });
     }
 
     drawNow() {
-      this.draw(performance.now());
+      this.draw();
     }
 
-    draw(now) {
-      if (!this.ctx || !this.canvas || !this.container || !this.chart || !this.candleSeries) return;
-      const width = this.container.clientWidth;
-      const height = this.container.clientHeight;
+    draw() {
+      if (!this.ctx || !this.canvas || !this.chart || !this.candleSeries) return;
+      const width = this.cachedWidth || (this.container ? this.container.clientWidth : 0);
+      const height = this.cachedHeight || (this.container ? this.container.clientHeight : 0);
       if (width <= 80 || height <= 60) return;
 
       const ctx = this.ctx;
@@ -252,13 +433,10 @@
       ctx.rect(0, plotTop, plotRight, plotBottom - plotTop);
       ctx.clip();
 
-      // Layer A: Radar Scanner Sweep Beam
-      if (this.scannerEnabled && !this.reducedMotion) {
-        this.drawScannerSweep(ctx, plotTop, plotBottom, plotRight, now);
-      }
+      // Layer A: Radar Scanner Sweep Beam is rendered on the GPU compositor thread (.hv-scanner-beam)
 
-      // Layer B: Live Candle Vertical Beacon
-      this.drawLiveCandleBeacon(ctx, plotTop, plotBottom, plotRight, now);
+      // Layer B: Live Candle Vertical Beacon (static canvas glow + GPU-composited pulse ring)
+      this.drawLiveCandleBeacon(ctx, plotTop, plotBottom, plotRight);
 
       // Layer C: Active Position R:R Zones, Entry Anchor & Stacked Callout Cards
       this.drawActivePositionMarkers(ctx, plotTop, plotBottom, plotRight);
@@ -266,53 +444,16 @@
       ctx.restore();
     }
 
-    drawScannerSweep(ctx, plotTop, plotBottom, plotRight, now) {
-      const cycleMs = 5500;
-      const sweepMs = 4700;
-      const elapsed = (now - this.startTime) % cycleMs;
-      const progress = Math.min(1, elapsed / sweepMs);
-      const alphaScale = elapsed > sweepMs
-        ? Math.max(0, 1 - (elapsed - sweepMs) / (cycleMs - sweepMs))
-        : 1;
-
-      const beamWidth = 76;
-      const headX = progress * (plotRight - 10);
-      const tailX = headX - beamWidth;
-
-      const grad = ctx.createLinearGradient(tailX, 0, headX, 0);
-      grad.addColorStop(0, 'rgba(56, 189, 248, 0)');
-      grad.addColorStop(0.55, `rgba(34, 211, 238, ${(0.07 * alphaScale).toFixed(3)})`);
-      grad.addColorStop(1, `rgba(56, 189, 248, ${(0.20 * alphaScale).toFixed(3)})`);
-
-      ctx.fillStyle = grad;
-      ctx.fillRect(Math.max(0, tailX), plotTop, Math.min(beamWidth, headX), plotBottom - plotTop);
-
-      // Crisp 1px leading edge hairline
-      ctx.strokeStyle = `rgba(103, 232, 249, ${(0.68 * alphaScale).toFixed(3)})`;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(headX, plotTop + 2);
-      ctx.lineTo(headX, plotBottom - 2);
-      ctx.stroke();
-
-      // Precision top & bottom corner brackets
-      const arm = 8;
-      ctx.strokeStyle = `rgba(125, 211, 252, ${(0.85 * alphaScale).toFixed(3)})`;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(headX - arm, plotTop + 2);
-      ctx.lineTo(headX, plotTop + 2);
-      ctx.lineTo(headX, plotTop + 2 + arm);
-      ctx.moveTo(headX - arm, plotBottom - 2);
-      ctx.lineTo(headX, plotBottom - 2);
-      ctx.lineTo(headX, plotBottom - 2 - arm);
-      ctx.stroke();
-    }
-
-    drawLiveCandleBeacon(ctx, plotTop, plotBottom, plotRight, now) {
-      if (!this.candles || this.candles.length === 0) return;
+    drawLiveCandleBeacon(ctx, plotTop, plotBottom, plotRight) {
+      if (!this.candles || this.candles.length === 0) {
+        if (this.pulseEl) this.pulseEl.style.display = 'none';
+        return;
+      }
       const last = this.candles[this.candles.length - 1];
-      if (!last || !last.time || !isFinite(last.close)) return;
+      if (!last || !last.time || !isFinite(last.close)) {
+        if (this.pulseEl) this.pulseEl.style.display = 'none';
+        return;
+      }
 
       let x = null;
       let y = null;
@@ -320,20 +461,22 @@
         x = this.chart.timeScale().timeToCoordinate(last.time);
         y = this.candleSeries.priceToCoordinate(last.close);
       } catch (e) {
+        if (this.pulseEl) this.pulseEl.style.display = 'none';
         return;
       }
-      if (x === null || y === null || !isFinite(x) || !isFinite(y)) return;
-      if (x < 0 || x > plotRight) return;
+      if (x === null || y === null || !isFinite(x) || !isFinite(y) || x < 0 || x > plotRight) {
+        if (this.pulseEl) this.pulseEl.style.display = 'none';
+        return;
+      }
 
       const isBull = Number(last.close) >= Number(last.open);
       const rgb = isBull ? '16, 185, 129' : '239, 68, 68';
-      const pulse = this.reducedMotion ? 0.5 : (0.5 + 0.5 * Math.sin(now * 0.0045));
 
       // Vertical soft glow column
       const glowW = 16;
       const hGrad = ctx.createLinearGradient(x - glowW, 0, x + glowW, 0);
       hGrad.addColorStop(0, `rgba(${rgb}, 0)`);
-      hGrad.addColorStop(0.5, `rgba(${rgb}, 0.18)`);
+      hGrad.addColorStop(0.5, `rgba(${rgb}, 0.16)`);
       hGrad.addColorStop(1, `rgba(${rgb}, 0)`);
       ctx.fillStyle = hGrad;
       ctx.fillRect(x - glowW, plotTop, glowW * 2, plotBottom - plotTop);
@@ -365,26 +508,29 @@
       ctx.closePath();
       ctx.fill();
 
-      // Breathing pulse halo & crisp white-core dot
+      // Crisp static core dot + GPU-composited pulse ring
       if (y >= plotTop && y <= plotBottom) {
-        const haloR = 7 + pulse * 6;
-        const rad = ctx.createRadialGradient(x, y, 1, x, y, haloR);
-        rad.addColorStop(0, `rgba(${rgb}, 0.55)`);
-        rad.addColorStop(1, `rgba(${rgb}, 0)`);
-        ctx.fillStyle = rad;
-        ctx.beginPath();
-        ctx.arc(x, y, haloR, 0, Math.PI * 2);
-        ctx.fill();
-
         ctx.fillStyle = `rgba(${rgb}, 0.95)`;
         ctx.beginPath();
-        ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+        ctx.arc(x, y, 4.2, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(x, y, 2.2, 0, Math.PI * 2);
+        ctx.arc(x, y, 2.0, 0, Math.PI * 2);
         ctx.fill();
+
+        if (this.pulseEl && !this.reducedMotion) {
+          this.pulseEl.style.display = 'block';
+          this.pulseEl.style.borderColor = `rgba(${rgb}, 0.85)`;
+          this.pulseEl.style.background = `rgba(${rgb}, 0.22)`;
+          if (this.pulseEl.style.setProperty) {
+            this.pulseEl.style.setProperty('--hv-bx', `${x.toFixed(1)}px`);
+            this.pulseEl.style.setProperty('--hv-by', `${y.toFixed(1)}px`);
+          }
+        }
+      } else if (this.pulseEl) {
+        this.pulseEl.style.display = 'none';
       }
     }
 
@@ -550,21 +696,12 @@
       let minY = plotTop + 4;
       const maxBottomY = plotBottom - 4;
       const totalCardsHeight = rawCards.length * cardH + Math.max(0, rawCards.length - 1) * cardGap;
-      try {
-        const hudEl = document.getElementById('indicators-hud-stack');
-        if (hudEl && this.container) {
-          const hudRect = hudEl.getBoundingClientRect();
-          if (hudRect.width > 0 && hudRect.height > 0) {
-            const contRect = this.container.getBoundingClientRect();
-            const hudLeft = hudRect.left - contRect.left;
-            const hudRight = hudRect.right - contRect.left;
-            const hudBottom = hudRect.bottom - contRect.top;
-            if (hudLeft < cardLeft + cardW && hudRight > cardLeft && (hudBottom + 10 + totalCardsHeight <= maxBottomY)) {
-              minY = Math.max(minY, hudBottom + 10);
-            }
-          }
+      if (this.cachedHudRect) {
+        const { left: hudLeft, right: hudRight, bottom: hudBottom } = this.cachedHudRect;
+        if (hudLeft < cardLeft + cardW && hudRight > cardLeft && (hudBottom + 10 + totalCardsHeight <= maxBottomY)) {
+          minY = Math.max(minY, hudBottom + 10);
         }
-      } catch (e) {}
+      }
       rawCards.forEach(card => {
         card.top = card.priceY - cardH / 2;
       });
