@@ -21,6 +21,7 @@ const { startMonthlyReportScheduler, dispatchMonthlyReport } = require('./src/ex
 const { authSecurityInstance } = require('./src/extensions/authSecurity');
 const { userProfileManager } = require('./src/extensions/userProfileManager');
 const { variationalConnector } = require('./src/extensions/variational');
+const { dexAutoTrader } = require('./src/extensions/dexAutoTrader');
 const { getLoginPageHtml } = require('./src/views/loginPage');
 const { stockProvider, isStockSymbol, isYahooMarketSymbol } = require('./src/extensions/stockProvider');
 
@@ -468,6 +469,26 @@ const htmlContent = `<!DOCTYPE html>
     .btn:hover { color: var(--text-primary); background: #222226; border-color: #3f3f46; }
     .btn.active {
       background: #fafafa !important; color: #09090b !important; border-color: #fafafa !important; font-weight: 600;
+    }
+
+    /* Clean toggle switch for DEX Auto Trade */
+    .hv-switch {
+      position: relative; display: inline-flex; align-items: center; width: 42px; height: 22px; flex-shrink: 0; cursor: pointer;
+    }
+    .hv-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .hv-switch-slider {
+      position: absolute; inset: 0; background: #27272a; border: 1px solid #3f3f46; border-radius: 999px;
+      transition: background-color 180ms ease, border-color 180ms ease;
+    }
+    .hv-switch-slider::before {
+      content: ''; position: absolute; width: 16px; height: 16px; left: 2px; top: 2px; border-radius: 50%;
+      background: #a1a1aa; transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
+    }
+    .hv-switch input:checked + .hv-switch-slider {
+      background: rgba(16, 185, 129, 0.25); border-color: #10b981;
+    }
+    .hv-switch input:checked + .hv-switch-slider::before {
+      transform: translateX(20px); background: #34d399;
     }
 
     .search-input {
@@ -2979,6 +3000,96 @@ const htmlContent = `<!DOCTYPE html>
               <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto;">
                 <button class="sh-btn-primary" id="btn-open-vario-modal" type="button">Cài đặt &amp; Đặt lệnh Variational</button>
                 <button class="sh-btn-outline" id="btn-open-strategy-studio" type="button">Strategy Studio</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Auto Trade Bot Toggle & Collapsible Strategy Panel -->
+          <div class="sh-card" id="dex-autotrade-card" style="display: flex; flex-direction: column; gap: 12px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+              <div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span style="font-size: 14px; font-weight: 600; color: var(--sh-fg);">Auto Trade Bot</span>
+                  <span class="sh-badge sh-badge-outline" id="dex-at-status-badge">○ Manual Mode</span>
+                </div>
+                <div class="sh-card-meta" style="margin-top: 3px;">Tắt để tự giao dịch thủ công · Bật để chọn Strategy &amp; cho bot tự động chạy trên DEX</div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 12.5px; font-weight: 600; color: #e4e4e7;">Auto Trade</span>
+                <label class="hv-switch" title="Bật/tắt chế độ Auto Trade theo Strategy">
+                  <input type="checkbox" id="toggle-dex-autotrade">
+                  <span class="hv-switch-slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <div id="dex-autotrade-panel" style="display: none; border-top: 1px solid #27272a; padding-top: 14px;">
+              <!-- Config & Action Row -->
+              <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
+                <div style="display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap;">
+                  <label style="display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #a1a1aa;">
+                    <span>Order Size (USD)</span>
+                    <input id="dex-at-notional" type="number" min="10" max="50000" step="10" value="100" style="width: 110px; background: #09090b; border: 1px solid #27272a; border-radius: 6px; padding: 6px 9px; color: #fafafa; font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;">
+                  </label>
+                  <label style="display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #a1a1aa;">
+                    <span>Max Positions</span>
+                    <select id="dex-at-max-pos" style="background: #09090b; border: 1px solid #27272a; border-radius: 6px; padding: 6px 9px; color: #fafafa; font-size: 12px;">
+                      <option value="1">1</option>
+                      <option value="2" selected>2</option>
+                      <option value="3">3</option>
+                      <option value="5">5</option>
+                    </select>
+                  </label>
+                  <label style="display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #a1a1aa;">
+                    <span>Execution DEX</span>
+                    <select id="dex-at-target" style="background: #09090b; border: 1px solid #27272a; border-radius: 6px; padding: 6px 9px; color: #fafafa; font-size: 12px;">
+                      <option value="variational">Variational Omni</option>
+                      <option value="hyperliquid">Hyperliquid (Signal Only)</option>
+                    </select>
+                  </label>
+                  <button class="sh-btn-outline" id="btn-dex-at-save" type="button" style="height: 32px;">Save Config</button>
+                </div>
+
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <button class="sh-btn-primary" id="btn-dex-add-strategy" type="button" style="height: 32px;">+ Add Strategy</button>
+                  <button class="sh-btn-outline" id="btn-dex-open-studio" type="button" style="height: 32px;">Strategy Studio</button>
+                </div>
+              </div>
+
+              <!-- Strategies Table -->
+              <div class="sh-table-card" style="margin-bottom: 12px;">
+                <div class="sh-table-card-head">
+                  <span class="sh-table-card-title">Strategies</span>
+                  <span class="sh-badge sh-badge-outline" id="dex-at-active-strat-badge">Oliver Kell</span>
+                </div>
+                <div class="sh-table-scroll">
+                  <table class="sh-table" id="table-dex-strategies">
+                    <thead>
+                      <tr>
+                        <th>Strategy</th>
+                        <th>Timeframe</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th style="text-align: center;">Status</th>
+                        <th style="text-align: center;">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr><td colspan="6" style="text-align: center; color: var(--sh-subtle-fg); padding: 16px;">Đang tải danh sách chiến lược...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Compact Auto Trade Log -->
+              <div id="dex-at-logs" style="background: #09090b; border: 1px solid #27272a; border-radius: 8px; padding: 8px 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                  <span style="font-size: 11px; font-weight: 600; color: #a1a1aa; text-transform: uppercase; letter-spacing: 0.04em;">Auto Trade Activity Log</span>
+                  <span id="dex-at-dex-warn" style="font-size: 11px; color: #fbbf24; display: none;">⚠ Chưa cài API Key sàn thực thi</span>
+                </div>
+                <div id="dex-at-logs-body" style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; color: #a1a1aa; line-height: 1.55; max-height: 130px; overflow-y: auto;">
+                  <div>[AutoTrade] Sẵn sàng. Gạt bật để bắt đầu quét chiến lược.</div>
+                </div>
               </div>
             </div>
           </div>
@@ -11673,7 +11784,189 @@ const htmlContent = `<!DOCTYPE html>
       }
 
       renderDexTables();
+      if (typeof loadDexAutoTradeConfig === 'function') {
+        loadDexAutoTradeConfig();
+      }
     }
+
+    function applyDexAutoTradeUI(cfg) {
+      const toggle = document.getElementById('toggle-dex-autotrade');
+      const panel = document.getElementById('dex-autotrade-panel');
+      const badge = document.getElementById('dex-at-status-badge');
+      const notionalEl = document.getElementById('dex-at-notional');
+      const maxPosEl = document.getElementById('dex-at-max-pos');
+      const targetEl = document.getElementById('dex-at-target');
+      const logsBody = document.getElementById('dex-at-logs-body');
+      const warnEl = document.getElementById('dex-at-dex-warn');
+      const activeBadge = document.getElementById('dex-at-active-strat-badge');
+
+      const enabled = Boolean(cfg && cfg.enabled);
+      if (toggle) toggle.checked = enabled;
+      if (panel) panel.style.display = enabled ? 'block' : 'none';
+      if (badge) {
+        badge.textContent = enabled ? '● Auto Trade ON' : '○ Manual Mode';
+        badge.className = enabled ? 'sh-badge sh-badge-emerald' : 'sh-badge sh-badge-outline';
+      }
+      if (notionalEl && cfg && cfg.notionalUsd) notionalEl.value = String(cfg.notionalUsd);
+      if (maxPosEl && cfg && cfg.maxPositions) maxPosEl.value = String(cfg.maxPositions);
+      if (targetEl && cfg && cfg.dexTarget) targetEl.value = cfg.dexTarget;
+      if (activeBadge && cfg && cfg.activeStrategy) activeBadge.textContent = cfg.activeStrategy.name;
+      if (warnEl && cfg) {
+        const isVario = cfg.dexTarget !== 'hyperliquid';
+        const ready = isVario ? Boolean(cfg.dexReady && cfg.dexReady.variational) : Boolean(cfg.dexReady && cfg.dexReady.hyperliquid);
+        warnEl.style.display = (!ready && enabled) ? 'inline' : 'none';
+      }
+      if (logsBody && cfg && Array.isArray(cfg.logs) && cfg.logs.length > 0) {
+        logsBody.innerHTML = cfg.logs.map(line => '<div>' + dexEsc(line) + '</div>').join('');
+      }
+    }
+
+    function renderDexStrategiesTable(data) {
+      const tbody = document.querySelector('#table-dex-strategies tbody');
+      if (!tbody || !data) return;
+      const builtin = Array.isArray(data.builtin) ? data.builtin : [];
+      const custom = Array.isArray(data.custom) ? data.custom : [];
+      const activeId = data.activeStrategyId || 'builtin_oliver_kell';
+      const all = [...builtin, ...custom];
+      const activeBadge = document.getElementById('dex-at-active-strat-badge');
+      const actObj = all.find(s => s.id === activeId);
+      if (activeBadge && actObj) activeBadge.textContent = actObj.name;
+
+      if (all.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--sh-subtle-fg);padding:16px;">Chưa có chiến lược nào.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = all.map(s => {
+        const isAct = s.id === activeId;
+        const isCustom = s.type === 'custom';
+        const statusHtml = isAct
+          ? '<span class="sh-badge sh-badge-emerald">● Active</span>'
+          : '<span class="sh-badge sh-badge-outline">Idle</span>';
+        const useBtn = isAct
+          ? ''
+          : '<button type="button" class="btn" data-dex-use-strat="' + dexEsc(s.id) + '" style="padding:2px 8px;font-size:11px;background:rgba(16,185,129,0.16);color:#34d399;border:1px solid rgba(16,185,129,0.35);">Use Strategy</button>';
+        const editBtn = isCustom
+          ? '<button type="button" class="btn" data-dex-edit-strat="' + dexEsc(s.id) + '" style="padding:2px 7px;font-size:11px;margin-left:4px;">Edit</button>'
+          : '';
+        const delBtn = isCustom
+          ? '<button type="button" class="btn" data-dex-del-strat="' + dexEsc(s.id) + '" style="padding:2px 7px;font-size:11px;background:rgba(239,83,80,0.18);color:#f87171;margin-left:4px;">Delete</button>'
+          : '';
+        return '<tr>' +
+          '<td><strong>' + dexEsc(s.name) + '</strong></td>' +
+          '<td style="color:#a1a1aa;white-space:nowrap;">' + dexEsc(s.timeframe || '15m') + '</td>' +
+          '<td><span class="action-badge" style="background:' + (isCustom ? 'rgba(168,85,247,0.14);color:#c084fc;' : 'rgba(56,189,248,0.14);color:#38bdf8;') + '">' + (isCustom ? 'Custom' : 'Built-in') + '</span></td>' +
+          '<td style="color:#a1a1aa;font-size:11.5px;max-width:300px;">' + dexEsc(s.description || '') + '</td>' +
+          '<td style="text-align:center;">' + statusHtml + '</td>' +
+          '<td style="text-align:center;white-space:nowrap;">' + useBtn + editBtn + delBtn + '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    async function loadDexAutoTradeConfig() {
+      try {
+        const [cfgRes, stratRes] = await Promise.all([
+          fetch('/api/dex/autotrade'),
+          fetch('/api/user/strategies'),
+        ]);
+        if (cfgRes.ok) {
+          const cfgData = await cfgRes.json();
+          if (cfgData && cfgData.config) applyDexAutoTradeUI(cfgData.config);
+        }
+        if (stratRes.ok) {
+          const stratData = await stratRes.json();
+          cachedStrategiesData = stratData;
+          renderDexStrategiesTable(stratData);
+        }
+      } catch (e) {}
+    }
+
+    document.getElementById('toggle-dex-autotrade')?.addEventListener('change', async (e) => {
+      const enabled = Boolean(e.target.checked);
+      const panel = document.getElementById('dex-autotrade-panel');
+      const badge = document.getElementById('dex-at-status-badge');
+      if (panel) panel.style.display = enabled ? 'block' : 'none';
+      if (badge) {
+        badge.textContent = enabled ? '● Auto Trade ON' : '○ Manual Mode';
+        badge.className = enabled ? 'sh-badge sh-badge-emerald' : 'sh-badge sh-badge-outline';
+      }
+      try {
+        const res = await fetch('/api/dex/autotrade', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ enabled }),
+        });
+        const data = await res.json();
+        if (data && data.config) applyDexAutoTradeUI(data.config);
+        if (enabled) await loadDexAutoTradeConfig();
+      } catch (_) {}
+    });
+
+    document.getElementById('btn-dex-at-save')?.addEventListener('click', async () => {
+      const notionalUsd = parseFloat(document.getElementById('dex-at-notional')?.value || '100') || 100;
+      const maxPositions = parseInt(document.getElementById('dex-at-max-pos')?.value || '2', 10) || 2;
+      const dexTarget = document.getElementById('dex-at-target')?.value || 'variational';
+      try {
+        const res = await fetch('/api/dex/autotrade', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ notionalUsd, maxPositions, dexTarget }),
+        });
+        const data = await res.json();
+        if (data && data.config) {
+          applyDexAutoTradeUI(data.config);
+          alert('✅ Đã lưu cấu hình Auto Trade!');
+        }
+      } catch (err) {
+        alert('Lỗi lưu cấu hình: ' + err.message);
+      }
+    });
+
+    document.getElementById('btn-dex-add-strategy')?.addEventListener('click', () => {
+      if (typeof openStrategyEditor === 'function') openStrategyEditor(null);
+      if (typeof openStrategyModal === 'function') openStrategyModal('editor');
+    });
+    document.getElementById('btn-dex-open-studio')?.addEventListener('click', () => {
+      if (typeof openStrategyModal === 'function') openStrategyModal('list');
+    });
+
+    document.getElementById('table-dex-strategies')?.addEventListener('click', async (e) => {
+      const useBtn = e.target.closest('button[data-dex-use-strat]');
+      if (useBtn) {
+        const sid = useBtn.getAttribute('data-dex-use-strat');
+        if (sid) {
+          await fetch('/api/user/strategies/set-active', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: sid }),
+          });
+          await loadDexAutoTradeConfig();
+        }
+        return;
+      }
+      const editBtn = e.target.closest('button[data-dex-edit-strat]');
+      if (editBtn) {
+        const sid = editBtn.getAttribute('data-dex-edit-strat');
+        const custom = (cachedStrategiesData && Array.isArray(cachedStrategiesData.custom)) ? cachedStrategiesData.custom : [];
+        const target = custom.find(c => c.id === sid);
+        if (target && typeof openStrategyModal === 'function') {
+          openStrategyModal('editor');
+          if (typeof openStrategyEditor === 'function') openStrategyEditor(target);
+        }
+        return;
+      }
+      const delBtn = e.target.closest('button[data-dex-del-strat]');
+      if (delBtn) {
+        const sid = delBtn.getAttribute('data-dex-del-strat');
+        if (!sid || !confirm('Bạn có chắc muốn xóa chiến lược này?')) return;
+        await fetch('/api/user/strategies', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: sid }),
+        });
+        await loadDexAutoTradeConfig();
+      }
+    });
 
     document.getElementById('btn-dex-refresh')?.addEventListener('click', refreshDexHub);
     document.getElementById('btn-dex-connect-wallet')?.addEventListener('click', () => {
@@ -11745,6 +12038,7 @@ const htmlContent = `<!DOCTYPE html>
         if (res.ok) {
           cachedStrategiesData = await res.json();
           renderStrategyUI(cachedStrategiesData);
+          if (typeof renderDexStrategiesTable === 'function') renderDexStrategiesTable(cachedStrategiesData);
         }
       } catch (e) {
         console.warn('Error loading strategies:', e);
@@ -14560,12 +14854,34 @@ const server = http.createServer(async (req, res) => {
     return res.end(JSON.stringify(result));
   }
 
+  if (pathname === '/api/dex/autotrade') {
+    const session = authSecurityInstance.authenticateRequest(req);
+    const userId = session ? session.userId : (parsedUrl.query.userId || 'guest');
+    if (req.method === 'GET') {
+      const cfg = dexAutoTrader.getUserConfig(userId);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ success: true, config: cfg }));
+    }
+    if (req.method === 'POST') {
+      const body = await parseBody(req);
+      try {
+        const cfg = dexAutoTrader.updateUserConfig(userId, body);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ success: true, config: cfg }));
+      } catch (err) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ success: false, error: err.message }));
+      }
+    }
+  }
+
   if (pathname === '/api/user/strategies/set-active') {
     const session = authSecurityInstance.authenticateRequest(req);
     const userId = session ? session.userId : (parsedUrl.query.userId || 'guest');
     const body = await parseBody(req);
     try {
       const act = userProfileManager.setActiveStrategy(userId, body.id);
+      dexAutoTrader.updateUserConfig(userId, { activeStrategyId: act.id });
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ success: true, activeStrategy: act, message: `Đã kích hoạt: ${act.name}` }));
     } catch (err) {
@@ -15208,6 +15524,8 @@ server.listen(PORT, '0.0.0.0', () => {
   } else {
     console.log('[Startup] Public Cloud Run mode: background paper bots & schedulers disabled.');
   }
+  // Standalone multi-user DEX Auto-Trade scheduler (0 requests until a user enables Auto Trade)
+  dexAutoTrader.start();
   // Non-blocking initial macro calendar feed sync on startup
   macroCalendarInstance.syncEvents(false).catch(() => {});
 });
