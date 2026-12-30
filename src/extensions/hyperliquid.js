@@ -59,10 +59,52 @@ const HL_BASE_FROM_ALIAS = {
 };
 
 const PROVIDER_CACHE_TTL_MS = 10 * 60 * 1000;
+const BOOK_FRESH_TTL_MS = 1500;
+const SCREENER_FRESH_TTL_MS = 4000;
+const HIP3_UNIVERSE_TTL_MS = 15 * 60 * 1000;
+
+const STOCK_OR_BENCHMARK_EXCHANGES = new Set([
+  'NASDAQ', 'NYSE', 'AMEX', 'ARCA', 'BATS', 'CBOE',
+  'INDEX', 'TVC', 'SP', 'OANDA', 'FOREXCOM', 'COMEX',
+  'HIP3XYZ', 'BTSE',
+]);
+
+const HIP3_ALIAS_MAP = {
+  SPX: 'xyz:SP500',
+  SP500: 'xyz:SP500',
+  'S&P500': 'xyz:SP500',
+  XAU: 'xyz:GOLD',
+  XAUUSD: 'xyz:GOLD',
+  GOLD: 'xyz:GOLD',
+  'GC1!': 'xyz:GOLD',
+  SPACEX: 'xyz:SPCX',
+  SPCX: 'xyz:SPCX',
+  ANTHROPIC: 'xyz:ANT',
+  ANT: 'xyz:ANT',
+  GOOG: 'xyz:GOOGL',
+  BRENT: 'xyz:BRENTOIL',
+  BRENTOIL: 'xyz:BRENTOIL',
+  USOIL: 'xyz:CL',
+  OIL: 'xyz:CL',
+  WTI: 'xyz:CL',
+};
+
+const HIP3_VNTL_BACKUP = {
+  SPCX: 'vntl:SPACEX',
+  SPACEX: 'vntl:SPACEX',
+  ANT: 'vntl:ANTHROPIC',
+  ANTHROPIC: 'vntl:ANTHROPIC',
+};
+
+const CEX_COMMODITY_ALIAS = {
+  GOLD: 'XAU',
+  XAUUSD: 'XAU',
+  'GC1!': 'XAU',
+};
 
 /**
  * Parses exchange, clean base coin, quote currency, and Hyperliquid perp alias
- * from coin and/or full TradingView-style symbol (e.g. BYBIT:PIUSDT, OKX:OKBUSDT).
+ * from coin and/or full TradingView-style symbol (e.g. BYBIT:PIUSDT, OKX:OKBUSDT, NASDAQ:SPCX).
  */
 function parseSymbolMeta(coinOrSymbol, fullSymbol = '') {
   const sourceRef = String(fullSymbol || coinOrSymbol || 'BTC').trim().toUpperCase();
@@ -116,19 +158,30 @@ function parseSymbolMeta(coinOrSymbol, fullSymbol = '') {
     : base === 'XTVCSOL' ? 'SOL'
     : base);
 
+  const isStockOrBenchmark = STOCK_OR_BENCHMARK_EXCHANGES.has(exchange) || Boolean(HIP3_ALIAS_MAP[base]) || Boolean(HIP3_ALIAS_MAP[cexBase]);
+  const hip3Coin = HIP3_ALIAS_MAP[base] || HIP3_ALIAS_MAP[cexBase] || `xyz:${cexBase}`;
+  const cexFallbackBase = CEX_COMMODITY_ALIAS[cexBase] || CEX_COMMODITY_ALIAS[base] || cexBase;
+
   return {
     exchange,
     base: cexBase,
     rawBase: base,
+    cexBase: cexFallbackBase,
     hlCoin,
+    hip3Coin,
+    isStockOrBenchmark,
     quote: quote === 'USD' ? 'USDT' : quote,
     isPerp,
   };
 }
 
-function getProviderOrder(exchange, cachedWinner) {
+function getProviderOrder(meta, cachedWinner) {
+  const exchange = typeof meta === 'string' ? meta : (meta?.exchange || '');
+  const isStockOrBenchmark = typeof meta === 'object' && Boolean(meta?.isStockOrBenchmark);
   let order;
-  if (exchange === 'BYBIT') {
+  if (isStockOrBenchmark) {
+    order = ['hip3', 'binance', 'bybit', 'okx'];
+  } else if (exchange === 'BYBIT') {
     order = ['bybit', 'okx', 'mexc', 'gate', 'hyperliquid', 'binance'];
   } else if (exchange === 'OKX') {
     order = ['okx', 'bybit', 'mexc', 'gate', 'hyperliquid', 'binance'];
@@ -294,8 +347,79 @@ class HyperliquidConnector {
     this.screenerCache = {};
     this.bookProviderCache = new Map();
     this.screenerProviderCache = new Map();
+    this.hip3Universe = null;
+    this.hip3UniverseTs = 0;
     this.metaCtxCache = null;
     this.metaCtxCacheTs = 0;
+  }
+
+  async ensureHip3Universe() {
+    if (this.hip3Universe && (Date.now() - this.hip3UniverseTs < HIP3_UNIVERSE_TTL_MS)) {
+      return this.hip3Universe;
+    }
+    try {
+      const res = await axios.post(HL_INFO_URL, { type: 'meta', dex: 'xyz' }, { timeout: 4500 });
+      const list = Array.isArray(res.data?.universe) ? res.data.universe : [];
+      if (list.length > 0) {
+        this.hip3Universe = new Set(list.map(u => String(u.name || '').toUpperCase()).filter(Boolean));
+        this.hip3UniverseTs = Date.now();
+      }
+    } catch (_) {}
+    return this.hip3Universe;
+  }
+
+  getHip3Candidates(meta, universe) {
+    const out = [];
+    const primary = meta.hip3Coin;
+    if (primary && (!universe || universe.has(primary.toUpperCase()))) {
+      out.push({ coin: primary, source: 'HL-XYZ' });
+    }
+    const vntl = HIP3_VNTL_BACKUP[meta.base] || HIP3_VNTL_BACKUP[meta.rawBase];
+    if (vntl && !out.some(c => c.coin === vntl)) {
+      out.push({ coin: vntl, source: 'HL-VNTL' });
+    }
+    return out;
+  }
+
+  async fetchHip3Book(meta) {
+    const universe = await this.ensureHip3Universe();
+    const candidates = this.getHip3Candidates(meta, universe);
+    for (const cand of candidates) {
+      try {
+        const res = await axios.post(
+          HL_INFO_URL,
+          { type: 'l2Book', coin: cand.coin },
+          { headers: { 'Content-Type': 'application/json' }, timeout: 4000 }
+        );
+        const data = res.data;
+        if (data && Array.isArray(data.levels) && data.levels.length >= 2) {
+          const bids = (data.levels[0] || []).map(b => ({ price: b.px, size: b.sz, orders: b.n || 1 }));
+          const asks = (data.levels[1] || []).map(a => ({ price: a.px, size: a.sz, orders: a.n || 1 }));
+          const formatted = formatOrderbookLevels(meta.base, bids, asks, cand.source);
+          if (formatted) return formatted;
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  async fetchHip3Screener(meta) {
+    const universe = await this.ensureHip3Universe();
+    const candidates = this.getHip3Candidates(meta, universe);
+    const nowMs = Date.now();
+    for (const cand of candidates) {
+      try {
+        const [res5m, res15m] = await Promise.all([
+          axios.post(HL_INFO_URL, { type: 'candleSnapshot', req: { coin: cand.coin, interval: '5m', startTime: nowMs - 4 * 3600 * 1000 } }, { timeout: 4000 }),
+          axios.post(HL_INFO_URL, { type: 'candleSnapshot', req: { coin: cand.coin, interval: '15m', startTime: nowMs - 12 * 3600 * 1000 } }, { timeout: 4000 }),
+        ]);
+        const c5 = (Array.isArray(res5m.data) ? res5m.data : []).map(k => ({ open: k.o, close: k.c, volume: k.v, trades: parseInt(k.n, 10) || 0 }));
+        const c15 = (Array.isArray(res15m.data) ? res15m.data : []).map(k => ({ open: k.o, close: k.c, volume: k.v, trades: parseInt(k.n, 10) || 0 }));
+        const formatted = formatScreenerStats(meta.base, c5, c15, cand.source);
+        if (formatted) return formatted;
+      } catch (_) {}
+    }
+    return null;
   }
 
   formatScreenerStats(coinLabel, candles5m, candles15m, sourceName = 'YAHOO') {
@@ -417,8 +541,8 @@ class HyperliquidConnector {
   }
 
   async fetchBinanceBook(meta) {
-    const symbol = `${meta.base}${meta.quote}`;
-    const urls = meta.isPerp
+    const symbol = `${meta.cexBase || meta.base}${meta.quote}`;
+    const urls = (meta.isPerp || meta.isStockOrBenchmark)
       ? ['https://fapi.binance.com/fapi/v1/depth', 'https://api.binance.com/api/v3/depth']
       : ['https://api.binance.com/api/v3/depth', 'https://fapi.binance.com/fapi/v1/depth'];
     for (const url of urls) {
@@ -544,8 +668,8 @@ class HyperliquidConnector {
   }
 
   async fetchBinanceScreener(meta) {
-    const symbol = `${meta.base}${meta.quote}`;
-    const urls = meta.isPerp
+    const symbol = `${meta.cexBase || meta.base}${meta.quote}`;
+    const urls = (meta.isPerp || meta.isStockOrBenchmark)
       ? ['https://fapi.binance.com/fapi/v1/klines', 'https://api.binance.com/api/v3/klines']
       : ['https://api.binance.com/api/v3/klines', 'https://fapi.binance.com/fapi/v1/klines'];
     for (const url of urls) {
@@ -570,15 +694,22 @@ class HyperliquidConnector {
   }
 
   /**
-   * Fetch L2 Orderbook from Hyperliquid with smart multi-exchange fallback
+   * Fetch L2 Orderbook from Hyperliquid (incl. HIP-3 xyz/vntl for US stocks/indices/commodities)
+   * with smart multi-exchange fallback and short-TTL rate-limit cache
    */
   async getL2Book(coin = 'BTC', fullSymbol = '') {
     const meta = parseSymbolMeta(coin, fullSymbol);
     const cacheKey = (fullSymbol || meta.base).toUpperCase();
+    const fresh = this.bookCache[cacheKey];
+    if (fresh && (Date.now() - fresh.timestamp < BOOK_FRESH_TTL_MS)) {
+      return fresh;
+    }
+
     const cachedWinner = this.getCachedWinner(this.bookProviderCache, cacheKey);
-    const providers = getProviderOrder(meta.exchange, cachedWinner);
+    const providers = getProviderOrder(meta, cachedWinner);
 
     const adapters = {
+      hip3: () => this.fetchHip3Book(meta),
       hyperliquid: () => this.fetchHyperliquidBook(meta),
       bybit: () => this.fetchBybitBook(meta),
       okx: () => this.fetchOkxBook(meta),
@@ -588,6 +719,7 @@ class HyperliquidConnector {
     };
 
     for (const name of providers) {
+      if (!adapters[name]) continue;
       const result = await adapters[name]();
       if (result && !result.empty) {
         this.setCachedWinner(this.bookProviderCache, cacheKey, name);
@@ -601,15 +733,21 @@ class HyperliquidConnector {
   }
 
   /**
-   * Fetch 5M & 15M Screener Statistics with smart multi-exchange fallback
+   * Fetch 5M & 15M Screener Statistics with smart multi-exchange + HIP-3 fallback
    */
   async getScreener(coin = 'BTC', fullSymbol = '') {
     const meta = parseSymbolMeta(coin, fullSymbol);
     const cacheKey = (fullSymbol || meta.base).toUpperCase();
+    const fresh = this.screenerCache[cacheKey];
+    if (fresh && (Date.now() - fresh.timestamp < SCREENER_FRESH_TTL_MS)) {
+      return fresh;
+    }
+
     const cachedWinner = this.getCachedWinner(this.screenerProviderCache, cacheKey);
-    const providers = getProviderOrder(meta.exchange, cachedWinner);
+    const providers = getProviderOrder(meta, cachedWinner);
 
     const adapters = {
+      hip3: () => this.fetchHip3Screener(meta),
       hyperliquid: () => this.fetchHyperliquidScreener(meta),
       bybit: () => this.fetchBybitScreener(meta),
       okx: () => this.fetchOkxScreener(meta),

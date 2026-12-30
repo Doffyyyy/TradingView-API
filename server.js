@@ -8671,46 +8671,35 @@ const htmlContent = `<!DOCTYPE html>
     async function updateDockData() {
       const c = currentDockCoin;
       const reqSymbol = currentSymbol || '';
-      const isNonCryptoMarket = isClientNonCryptoSymbol(reqSymbol);
 
-      if (!isNonCryptoMarket) {
-        // 1. Fetch Orderbook (Multi-exchange fallback: Hyperliquid / Bybit / OKX / MEXC / Gate / Binance)
-        try {
-          const res = await fetch('/api/hyperliquid/book?coin=' + encodeURIComponent(c) + '&symbol=' + encodeURIComponent(reqSymbol));
-          const b = await res.json();
-          if (reqSymbol !== (currentSymbol || '')) return;
-          if (b && !b.empty && Array.isArray(b.bids) && (b.bids.length > 0 || b.asks.length > 0)) {
-            activeDockBookSource = b.source || 'HYPERLIQUID';
-            const obBadge = document.getElementById('ob-coin-badge');
-            if (obBadge) {
-              obBadge.textContent = (activeDockBookSource && activeDockBookSource !== 'HYPERLIQUID') ? (c + ' · ' + activeDockBookSource) : c;
-            }
-            renderOrderbookData(b.bids, b.asks, b.bestAsk, b.bestBid);
-          } else {
-            activeDockBookSource = 'NONE';
-            const asksEl = document.getElementById('ob-asks-list');
-            if (asksEl) asksEl.innerHTML = '<div style="padding:10px;text-align:center;color:var(--text-secondary);font-size:11px;">No L2 liquidity found for ' + c + '</div>';
-            const bidsEl = document.getElementById('ob-bids-list');
-            if (bidsEl) bidsEl.innerHTML = '';
-            const spValEl = document.getElementById('ob-spread-val');
-            if (spValEl) spValEl.textContent = '--';
-            const spBpEl = document.getElementById('ob-spread-bp');
-            if (spBpEl) spBpEl.textContent = '';
+      // 1. Fetch Orderbook for ALL markets (Crypto CEX/HL AND US Stocks/Indices/Commodities via HIP-3 xyz)
+      try {
+        const res = await fetch('/api/hyperliquid/book?coin=' + encodeURIComponent(c) + '&symbol=' + encodeURIComponent(reqSymbol));
+        const b = await res.json();
+        if (reqSymbol !== (currentSymbol || '')) return;
+        if (b && !b.empty && Array.isArray(b.bids) && (b.bids.length > 0 || b.asks.length > 0)) {
+          activeDockBookSource = b.source || 'HYPERLIQUID';
+          const obBadge = document.getElementById('ob-coin-badge');
+          if (obBadge) {
+            obBadge.textContent = (activeDockBookSource && activeDockBookSource !== 'HYPERLIQUID') ? (c + ' · ' + activeDockBookSource) : c;
           }
-        } catch (e) {}
-      } else {
-        activeDockBookSource = 'YAHOO';
-        const asksEl = document.getElementById('ob-asks-list');
-        if (asksEl) asksEl.innerHTML = '<div style="padding:10px;text-align:center;color:var(--text-secondary);font-size:11px;">Stock / Index feed (No L2 orderbook)</div>';
-        const bidsEl = document.getElementById('ob-bids-list');
-        if (bidsEl) bidsEl.innerHTML = '';
-        const spValEl = document.getElementById('ob-spread-val');
-        if (spValEl) spValEl.textContent = '--';
-        const spBpEl = document.getElementById('ob-spread-bp');
-        if (spBpEl) spBpEl.textContent = '';
-        const maxD = document.getElementById('ob-max-depth');
-        if (maxD) maxD.textContent = '--';
-      }
+          renderOrderbookData(b.bids, b.asks, b.bestAsk, b.bestBid);
+        } else {
+          activeDockBookSource = 'NONE';
+          const obBadge = document.getElementById('ob-coin-badge');
+          if (obBadge) obBadge.textContent = c;
+          const asksEl = document.getElementById('ob-asks-list');
+          if (asksEl) asksEl.innerHTML = '<div style="padding:10px;text-align:center;color:var(--text-secondary);font-size:11px;">No L2 orderbook available for ' + c + '</div>';
+          const bidsEl = document.getElementById('ob-bids-list');
+          if (bidsEl) bidsEl.innerHTML = '';
+          const spValEl = document.getElementById('ob-spread-val');
+          if (spValEl) spValEl.textContent = '--';
+          const spBpEl = document.getElementById('ob-spread-bp');
+          if (spBpEl) spBpEl.textContent = '';
+          const maxD = document.getElementById('ob-max-depth');
+          if (maxD) maxD.textContent = '--';
+        }
+      } catch (e) {}
 
       // 2. Fetch Screener (for both Crypto multi-exchange AND Stock/Index via Yahoo)
       try {
@@ -15382,23 +15371,6 @@ const server = http.createServer(async (req, res) => {
     const coin = parsedUrl.query.coin || 'BTC';
     const symbol = parsedUrl.query.symbol || '';
     try {
-      if (symbol && isYahooMarketSymbol(symbol)) {
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        return res.end(JSON.stringify({
-          coin,
-          source: 'YAHOO',
-          bestBid: 0,
-          bestAsk: 0,
-          spread: '--',
-          spreadBP: '0',
-          imbalance: { bidPercent: 50, askPercent: 50 },
-          maxDepthTotal: 0,
-          bids: [],
-          asks: [],
-          empty: true,
-          timestamp: Date.now(),
-        }));
-      }
       const book = await hyperliquidInstance.getL2Book(coin, symbol);
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify(book));
@@ -15412,18 +15384,16 @@ const server = http.createServer(async (req, res) => {
     const coin = parsedUrl.query.coin || 'BTC';
     const symbol = parsedUrl.query.symbol || '';
     try {
-      if (symbol && isYahooMarketSymbol(symbol)) {
+      let screener = await hyperliquidInstance.getScreener(coin, symbol);
+      if ((!screener || screener.source === 'NONE') && symbol && isYahooMarketSymbol(symbol)) {
         const [b5, b15] = await Promise.all([
           stockProvider.getBars(symbol, '5', 10).catch(() => null),
           stockProvider.getBars(symbol, '15', 10).catch(() => null),
         ]);
         const c5 = (b5 && Array.isArray(b5.candles) ? b5.candles : []).slice(-5);
         const c15 = (b15 && Array.isArray(b15.candles) ? b15.candles : []).slice(-5);
-        const screener = hyperliquidInstance.formatScreenerStats(coin, c5, c15, 'YAHOO');
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        return res.end(JSON.stringify(screener));
+        screener = hyperliquidInstance.formatScreenerStats(coin, c5, c15, 'YAHOO');
       }
-      const screener = await hyperliquidInstance.getScreener(coin, symbol);
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify(screener));
     } catch (e) {
