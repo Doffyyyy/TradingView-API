@@ -382,7 +382,7 @@ const htmlContent = `<!DOCTYPE html>
   <script src="/public/replayStudio.js"></script>
   <script src="/public/multiChart.js"></script>
   <script src="/public/chartScannerOverlay.js?v=5"></script>
-  <script src="/public/orderbookCanvas.js?v=1"></script>
+  <script src="/public/orderbookCanvas.js?v=3"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
@@ -794,23 +794,23 @@ const htmlContent = `<!DOCTYPE html>
 
     /* Tier 2: Single-Line Chart Toolbar */
     .hl-chart-toolbar {
-      position: relative; z-index: 40;
+      position: relative; z-index: 20;
       display: flex; align-items: center; justify-content: space-between;
-      padding: 0 8px;
+      padding: 0 6px;
       background: var(--bg-secondary);
       border-bottom: 1px solid var(--border-color);
-      height: 38px; gap: 4px; font-size: 12px; user-select: none; flex-shrink: 0;
-      flex-wrap: nowrap; overflow: visible;
+      height: 38px; gap: 3px; font-size: 11.5px; user-select: none; flex-shrink: 0;
+      flex-wrap: nowrap; overflow: visible; min-width: 0;
     }
     .hl-tb-left {
-      display: flex; align-items: center; gap: 2px; flex-shrink: 0; white-space: nowrap;
+      display: flex; align-items: center; gap: 1px; flex-shrink: 1; min-width: 0; white-space: nowrap;
     }
     .hl-tb-right {
-      display: flex; align-items: center; gap: 4px; flex-shrink: 0; white-space: nowrap;
+      display: flex; align-items: center; gap: 3px; flex-shrink: 0; white-space: nowrap;
     }
     .hl-tf-btn {
-      background: transparent; border: 1px solid transparent; color: var(--text-secondary); font-size: 11.5px; font-weight: 500;
-      height: 26px; padding: 0 7px; border-radius: 6px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      background: transparent; border: 1px solid transparent; color: var(--text-secondary); font-size: 11px; font-weight: 500;
+      height: 26px; padding: 0 5px; border-radius: 6px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
       display: inline-flex; align-items: center; justify-content: center;
       transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -919,150 +919,153 @@ const htmlContent = `<!DOCTYPE html>
       width: 20px; height: 1px; background: var(--border-color); margin: 2px 0;
     }
 
-    /* Right Trading Dock (Obsidian Zinc Dark) */
+    /* Right Trading Dock (Frosted Obsidian Glass) */
     .dock-panel {
       width: 316px;
-      background: var(--bg-secondary);
-      border-left: 1px solid var(--border-color);
-      display: flex; flex-direction: column; height: 100%; z-index: 5; flex-shrink: 0;
-      overflow-y: auto; overflow-x: hidden; padding: 10px; gap: 10px;
+      background: linear-gradient(180deg, rgba(11, 14, 21, 0.96) 0%, rgba(9, 11, 16, 0.98) 100%);
+      border-left: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex; flex-direction: column; height: 100%; z-index: 50; position: relative; flex-shrink: 0;
+      overflow-y: auto; overflow-x: hidden; padding: 8px; gap: 8px;
     }
     .dock-panel::-webkit-scrollbar { width: 4px; }
-    .dock-panel::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
+    .dock-panel::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 2px; }
+    .dock-panel.ob-solo-mode { overflow-y: hidden; }
+    .dock-panel.ob-solo-mode #dock-block-orderbook { flex: 1; min-height: 0; }
+    .dock-panel.ob-solo-mode #ob-canvas-wrap { flex: 1; height: auto !important; min-height: 360px; }
 
     /* Top Dock Navigation Segment */
     .dock-segmented-bar {
       display: flex;
-      background: var(--bg-tertiary);
-      border: 1px solid var(--border-color);
-      border-radius: 8px;
-      padding: 3px; gap: 2px; flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 9px;
+      padding: 2.5px; gap: 2px; flex-shrink: 0;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
     .dock-seg-btn {
-      flex: 1; padding: 5px 4px; font-size: 11px; font-weight: 500; color: var(--text-secondary);
-      background: transparent; border: 1px solid transparent; border-radius: 6px; cursor: pointer;
+      flex: 1; padding: 5px 6px; font-size: 11px; font-weight: 500; color: var(--text-secondary);
+      background: transparent; border: 1px solid transparent; border-radius: 6.5px; cursor: pointer;
       transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
       text-align: center; white-space: nowrap;
     }
     .dock-seg-btn:hover { color: var(--text-primary); }
     .dock-seg-btn.active {
-      color: var(--text-primary) !important;
-      background: var(--bg-primary) !important;
-      border-color: var(--border-color) !important;
+      color: #fafafa !important;
+      background: rgba(255, 255, 255, 0.09) !important;
+      border-color: rgba(255, 255, 255, 0.14) !important;
       font-weight: 600;
     }
 
-    /* Modular Dock Cards / Blocks */
+    /* Modular Frosted-Glass Dock Cards */
     .dock-block {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-color);
-      border-radius: 10px;
-      padding: 11px 12px; display: flex; flex-direction: column; position: relative;
+      background: rgba(15, 19, 28, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 8px 24px rgba(0, 0, 0, 0.28);
+      padding: 10px 10px; display: flex; flex-direction: column; position: relative;
       transition: border-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .dock-block:hover {
-      border-color: #3f3f46;
-    }
+    .dock-block:hover { border-color: rgba(255, 255, 255, 0.15); }
     .dock-block-header {
       display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px;
-      padding-bottom: 6px; border-bottom: 1px solid var(--border-color);
+      padding-bottom: 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.07);
       font-size: 12px; font-weight: 600; color: var(--text-primary);
     }
 
-    /* Account & Web3 Connect */
-    .badge-paper {
-      font-size: 10px; padding: 2px 6px; border-radius: 999px;
-      background: rgba(16, 185, 129, 0.12); color: #34d399; font-weight: 600;
-      border: 1px solid rgba(16, 185, 129, 0.28);
-      white-space: nowrap; flex-shrink: 0;
-    }
-    .badge-hl-live {
-      font-size: 10px; padding: 2px 6px; border-radius: 999px;
-      background: rgba(56, 189, 248, 0.12); color: #38bdf8; font-weight: 600;
-      border: 1px solid rgba(56, 189, 248, 0.28);
-      white-space: nowrap; flex-shrink: 0;
-    }
+    /* Account & Inline Wallet Pill */
+    .badge-paper, .badge-hl-live { display: none; }
     .btn-wallet-connect {
-      display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; font-size: 11px; font-weight: 500;
-      background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);
-      border-radius: 6px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; font-size: 11px; font-weight: 500;
+      background: rgba(255, 255, 255, 0.06); color: #f4f4f5; border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
       transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .btn-wallet-connect:hover {
-      background: #222226; border-color: #3f3f46;
+    .btn-wallet-connect:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.24); }
+    .wallet-inline-pill {
+      display: none; align-items: center; gap: 5px;
+      padding: 2px 4px 2px 7px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.09); border: 1px solid rgba(56, 189, 248, 0.24);
+      font-size: 11px; white-space: nowrap; flex-shrink: 0;
     }
+    .wallet-inline-icon-btn {
+      width: 19px; height: 19px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border: none; background: transparent; color: #94a3b8; cursor: pointer; font-size: 10px;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+    .wallet-inline-icon-btn:hover { background: rgba(255, 255, 255, 0.12); color: #fafafa; }
+    .wallet-inline-icon-btn.danger:hover { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
     .account-details-grid {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px;
+      display: grid; grid-template-columns: 1fr 1fr;
+      background: rgba(5, 8, 14, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 9px; overflow: hidden;
     }
     .acc-stat-box {
-      background: var(--bg-primary);
-      border: 1px solid var(--border-color);
-      border-radius: 8px; padding: 7px 10px;
-      min-height: 48px; display: flex; flex-direction: column; justify-content: center;
+      padding: 7px 10px; display: flex; flex-direction: column; justify-content: center; min-width: 0;
     }
-    .acc-stat-lbl { font-size: 11px; color: var(--text-muted); font-weight: 500; margin-bottom: 2px; }
+    .acc-stat-box + .acc-stat-box { border-left: 1px solid rgba(255, 255, 255, 0.07); }
+    .acc-stat-lbl { font-size: 10.5px; color: var(--text-muted); font-weight: 500; margin-bottom: 2px; }
     .acc-stat-val {
-      font-size: 12.5px; font-weight: 600; color: var(--text-primary);
-      font-variant-numeric: tabular-nums; line-height: 1.25;
+      font-size: 12.5px; font-weight: 650; color: #fafafa;
+      font-variant-numeric: tabular-nums; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
 
-    /* Screener Table */
-    .scr-table { width: 100%; display: flex; flex-direction: column; }
-    .scr-header-row, .scr-row {
-      display: grid; grid-template-columns: 1.2fr 1fr 1fr; font-size: 11.5px; padding: 5px 0;
-      align-items: center;
+    /* Orderbook Micro-Toolbar */
+    .ob-toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      margin-bottom: 6px;
     }
-    .scr-row {
-      border-bottom: 1px solid rgba(39, 39, 42, 0.6);
+    .ob-mode-tabs {
+      display: inline-flex; padding: 2px; border-radius: 7px;
+      background: rgba(5, 8, 14, 0.55); border: 1px solid rgba(255, 255, 255, 0.07); gap: 2px;
     }
-    .scr-header-row {
-      margin-bottom: 2px; padding-bottom: 5px;
-      border-bottom: 1px solid var(--border-color);
+    .ob-mode-btn {
+      border: none; background: transparent; color: var(--text-muted);
+      font-family: inherit; font-size: 10.5px; font-weight: 500;
+      padding: 3px 8px; border-radius: 5px; cursor: pointer;
+      transition: background-color 140ms ease, color 140ms ease;
     }
-    .scr-col-th {
-      text-align: right; font-size: 11px; color: var(--text-muted); font-weight: 500;
+    .ob-mode-btn:hover { color: #e4e4e7; }
+    .ob-mode-btn.active { background: rgba(255, 255, 255, 0.12); color: #fafafa; font-weight: 600; }
+    .ob-ctrl-group { display: inline-flex; align-items: center; gap: 4px; }
+    .ob-mini-btn, .ob-mini-select {
+      height: 22px; padding: 0 6px; border-radius: 6px;
+      background: rgba(5, 8, 14, 0.55); border: 1px solid rgba(255, 255, 255, 0.09);
+      color: #cbd5e1; font-family: inherit; font-size: 10px; font-weight: 600;
+      cursor: pointer; outline: none;
+      transition: border-color 140ms ease, color 140ms ease;
     }
-    .scr-label { color: var(--text-secondary); font-size: 11px; font-weight: 500; }
-    .scr-val { text-align: right; font-weight: 600; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .ob-mini-btn:hover, .ob-mini-select:hover { border-color: rgba(255, 255, 255, 0.22); color: #fafafa; }
+    .ob-mini-select option { background: #0f131c; color: #fafafa; }
 
-    /* Orderbook L2 */
-    .ob-row {
-      position: relative; display: flex; justify-content: space-between; padding: 2.5px 6px; font-size: 11px; cursor: pointer;
-      transition: background-color 120ms cubic-bezier(0.22, 1, 0.36, 1); border-radius: 4px;
-      font-variant-numeric: tabular-nums;
+    /* Execution Panel (Compact Dual-Column) */
+    .exec-mode-seg {
+      display: inline-flex; padding: 2px; border-radius: 7px;
+      background: rgba(5, 8, 14, 0.55); border: 1px solid rgba(255, 255, 255, 0.07); gap: 2px;
     }
-    .ob-row:hover { background: rgba(255, 255, 255, 0.06); }
-    .ob-bg { position: absolute; top: 0; bottom: 0; right: 0; opacity: 0.18; pointer-events: none; z-index: 1; transition: width 150ms cubic-bezier(0.22, 1, 0.36, 1); border-radius: 3px; }
-    .ob-bg-ask { background: #ef4444; }
-    .ob-bg-bid { background: #10b981; }
-    .ob-cell { z-index: 2; text-align: right; font-variant-numeric: tabular-nums; }
-    .ob-cell-price { z-index: 2; text-align: left; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .ob-spread-bar {
-      padding: 5px 8px; margin: 5px 0;
-      background: var(--bg-primary);
-      border: 1px solid var(--border-color);
-      border-radius: 6px;
-      display: flex; justify-content: space-between; align-items: center; font-size: 11px;
-      font-variant-numeric: tabular-nums;
+    .exec-mode-seg .btn {
+      padding: 2.5px 9px; font-size: 10.5px; border: none; border-radius: 5px;
+      background: transparent; color: var(--text-muted); font-weight: 500;
     }
-    .ob-ratio-bar {
-      width: 100%; height: 4px; background: #ef4444; border-radius: 999px; overflow: hidden; margin-top: 2px;
-      display: flex;
+    .exec-mode-seg .btn.active {
+      background: rgba(255, 255, 255, 0.12); color: #fafafa; font-weight: 600;
     }
-    .ob-ratio-bid { background: #10b981; height: 100%; }
-
-    /* Execution Panel */
+    .exec-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
     .exec-input-group {
-      background: var(--bg-primary);
-      border: 1px solid var(--border-color);
-      border-radius: 6px;
-      padding: 6px 8px; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between;
+      background: rgba(5, 8, 14, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 7px;
+      padding: 5px 7px; margin-bottom: 5px; display: flex; align-items: center; justify-content: space-between;
       transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .exec-input-group:focus-within { border-color: #52525b; }
+    .exec-grid-2 .exec-input-group { margin-bottom: 0; }
+    .exec-input-group:focus-within { border-color: rgba(56, 189, 248, 0.45); }
     .exec-input {
-      background: transparent; border: none; color: var(--text-primary); font-size: 12.5px;
-      font-weight: 600; outline: none; width: 100%; font-variant-numeric: tabular-nums;
+      background: transparent; border: none; color: #fafafa; font-size: 12px;
+      font-weight: 600; outline: none; width: 100%; min-width: 0; font-variant-numeric: tabular-nums;
     }
     .exec-slider {
       width: 100%; -webkit-appearance: none; height: 4px; border-radius: 2px;
@@ -1072,39 +1075,39 @@ const htmlContent = `<!DOCTYPE html>
       -webkit-appearance: none; appearance: none; width: 13px; height: 13px; border-radius: 50%;
       background: #fafafa; cursor: pointer; border: 2px solid #09090b;
     }
-    .pct-chips { display: flex; gap: 4px; margin-bottom: 6px; }
-    .pct-chip {
-      flex: 1; background: var(--bg-primary);
-      border: 1px solid var(--border-color);
-      color: var(--text-secondary); border-radius: 6px;
-      font-size: 11px; font-weight: 500; padding: 3px 0; text-align: center; cursor: pointer;
-      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    .pct-chips {
+      display: grid; grid-template-columns: repeat(4, 1fr); margin-bottom: 6px;
+      border-radius: 7px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(5, 8, 14, 0.50);
     }
-    .pct-chip:hover, .pct-chip.active { background: var(--bg-tertiary); color: var(--text-primary); border-color: #3f3f46; }
+    .pct-chip {
+      background: transparent; border: none;
+      color: var(--text-secondary); font-size: 10.5px; font-weight: 500; padding: 4px 0; text-align: center; cursor: pointer;
+      transition: background-color 140ms cubic-bezier(0.22, 1, 0.36, 1), color 140ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .pct-chip + .pct-chip { border-left: 1px solid rgba(255, 255, 255, 0.06); }
+    .pct-chip:hover, .pct-chip.active { background: rgba(255, 255, 255, 0.11); color: #fafafa; font-weight: 600; }
+    .exec-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 2px; }
     .exec-btn {
-      width: 100%; padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      width: 100%; padding: 8px 6px; border-radius: 8px; font-size: 11.5px; font-weight: 650; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
       transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .exec-btn-buy {
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      color: #34d399;
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0.12) 100%);
+      border: 1px solid rgba(52, 211, 153, 0.38);
+      color: #6ee7b7;
     }
     .exec-btn-buy:hover {
-      background: #10b981;
-      color: #09090b;
-      border-color: #10b981;
+      background: #10b981; color: #04110b; border-color: #34d399;
     }
     .exec-btn-sell {
-      background: rgba(239, 68, 68, 0.14);
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      color: #f87171;
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.22) 0%, rgba(239, 68, 68, 0.12) 100%);
+      border: 1px solid rgba(248, 113, 113, 0.38);
+      color: #fca5a5;
     }
     .exec-btn-sell:hover {
-      background: #ef4444;
-      color: #fafafa;
-      border-color: #ef4444;
+      background: #ef4444; color: #ffffff; border-color: #f87171;
     }
 
     /* Web3 Wallet Modal */
@@ -2728,147 +2731,116 @@ const htmlContent = `<!DOCTYPE html>
         <div id="trading-dock" class="dock-panel">
           <!-- Dock Top View Filter Bar -->
           <div class="dock-segmented-bar">
-            <button class="dock-seg-btn active" data-dock-tab="all">All Blocks</button>
-            <button class="dock-seg-btn" data-dock-tab="screener">Screener</button>
+            <button class="dock-seg-btn active" data-dock-tab="all">All</button>
             <button class="dock-seg-btn" data-dock-tab="orderbook">Orderbook</button>
-            <button class="dock-seg-btn" data-dock-tab="exec">Execution</button>
+            <button class="dock-seg-btn" data-dock-tab="exec">Trade</button>
           </div>
 
-          <!-- Block 1: Account & Web3 Connect -->
-          <div class="dock-block" id="dock-block-account">
-            <div class="dock-block-header">
+          <!-- Block 1: Compact Account & Inline Wallet Control -->
+          <div class="dock-block" id="dock-block-account" style="padding: 9px 10px;">
+            <div class="dock-block-header" style="margin-bottom: 7px; padding-bottom: 5px;">
               <div style="display: flex; align-items: center; gap: 6px;">
+                <span style="width: 6px; height: 6px; border-radius: 50%; background: #34d399; box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);"></span>
                 <span>Account</span>
-                <span id="account-mode-badge" class="badge-paper">Paper $10K</span>
               </div>
               <button class="btn-wallet-connect" id="btn-dock-mode-toggle" title="Connect Web3 Wallet (MetaMask, Rabby, Phantom)">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
                 <span id="wallet-btn-label">Connect Wallet</span>
               </button>
+              <div id="wallet-connected-bar" class="wallet-inline-pill">
+                <span id="wallet-provider-icon" style="font-size: 11px;">🦊</span>
+                <span id="wallet-address-display" style="color: #7dd3fc; font-weight: 600; font-variant-numeric: tabular-nums;">0x...</span>
+                <button class="wallet-inline-icon-btn" id="btn-copy-wallet" title="Copy address">⧉</button>
+                <button class="wallet-inline-icon-btn danger" id="btn-disconnect-hl-wallet" title="Disconnect">✕</button>
+              </div>
             </div>
-            
+
             <div class="account-details-grid">
               <div class="acc-stat-box">
-                <div class="acc-stat-lbl">Available Capital</div>
-                <div class="acc-stat-val" id="dock-avail-bal">$10,214.44</div>
+                <div class="acc-stat-lbl">Available</div>
+                <div class="acc-stat-val" id="dock-avail-bal">$0.00</div>
               </div>
               <div class="acc-stat-box">
-                <div class="acc-stat-lbl">Active Position</div>
+                <div class="acc-stat-lbl">Position</div>
                 <div class="acc-stat-val" id="dock-active-pos">--</div>
               </div>
             </div>
-
-            <!-- Connected Wallet Ribbon -->
-            <div id="wallet-connected-bar" style="display: none; align-items: center; justify-content: space-between; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 6px; padding: 6px 8px; margin-top: 8px; font-size: 11.5px;">
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <span id="wallet-provider-icon" style="font-size: 13px;">🦊</span>
-                <span id="wallet-address-display" style="color: #38bdf8; font-weight: 600; font-variant-numeric: tabular-nums;">0x...</span>
-              </div>
-              <div style="display: flex; gap: 4px;">
-                <button class="btn" id="btn-copy-wallet" style="padding: 2px 7px; font-size: 11px;" title="Copy Address">Copy</button>
-                <button class="btn" id="btn-disconnect-hl-wallet" style="padding: 2px 7px; font-size: 11px; color: #f87171; background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.3);">Disconnect</button>
-              </div>
-            </div>
           </div>
 
-          <!-- Block 2: Market Screener -->
-          <div class="dock-block" id="dock-block-screener">
-            <div class="dock-block-header">
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <span>Screener</span>
-                <span id="scr-coin-badge" style="font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-secondary); font-weight: 600;">BTC</span>
-              </div>
-              <span style="font-size: 11px; color: var(--text-muted); font-weight: 500;">Market Velocity</span>
-            </div>
-            
-            <div class="scr-table">
-              <div class="scr-header-row">
-                <span class="scr-col-th" style="text-align: left;">Metric</span>
-                <span class="scr-col-th">5m</span>
-                <span class="scr-col-th">15m</span>
-              </div>
-              <div class="scr-row">
-                <span class="scr-label">Trades</span>
-                <span class="scr-val" id="scr-trades-5m">--</span>
-                <span class="scr-val" id="scr-trades-15m">--</span>
-              </div>
-              <div class="scr-row">
-                <span class="scr-label">Change %</span>
-                <span class="scr-val" id="scr-chg-5m">--</span>
-                <span class="scr-val" id="scr-chg-15m">--</span>
-              </div>
-              <div class="scr-row">
-                <span class="scr-label">Volume</span>
-                <span class="scr-val" id="scr-vol-5m">--</span>
-                <span class="scr-val" id="scr-vol-15m">--</span>
-              </div>
-              <div class="scr-row" style="border-bottom: none;">
-                <span class="scr-label">Volume Δ</span>
-                <span class="scr-val" id="scr-vdelta-5m">--</span>
-                <span class="scr-val" id="scr-vdelta-15m">--</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Block 3: L2 Orderbook (60fps High-DPI Canvas) -->
-          <div class="dock-block" id="dock-block-orderbook">
-            <div class="dock-block-header" style="gap: 4px; flex-wrap: nowrap;">
+          <!-- Block 2: Expanded OpenMarket-Style 60fps Canvas Orderbook -->
+          <div class="dock-block" id="dock-block-orderbook" style="padding: 9px 10px 8px;">
+            <div class="dock-block-header" style="gap: 4px; flex-wrap: nowrap; margin-bottom: 6px; padding-bottom: 5px;">
               <div style="display: flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap;">
                 <span>Orderbook</span>
-                <span id="ob-coin-badge" style="font-size: 10px; padding: 1px 5px; border-radius: 4px; background: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-secondary); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 96px;">BTC</span>
+                <span id="ob-coin-badge" style="font-size: 10px; padding: 1px 5px; border-radius: 4px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.10); color: #cbd5e1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 108px;">BTC</span>
               </div>
-              <span id="ob-live-rate" style="font-size: 9.5px; padding: 1px 5px; border-radius: 999px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(52, 211, 153, 0.30); color: #34d399; font-weight: 600; white-space: nowrap; flex-shrink: 0;">● LIVE</span>
+              <span id="ob-live-rate" style="font-size: 9.5px; padding: 1px 5px; border-radius: 999px; background: rgba(16, 185, 129, 0.11); border: 1px solid rgba(52, 211, 153, 0.28); color: #34d399; font-weight: 600; white-space: nowrap; flex-shrink: 0;">● LIVE</span>
             </div>
 
-            <!-- Fixed Table Header -->
-            <div style="display: grid; grid-template-columns: 1fr 0.72fr 0.72fr; padding: 4px 6px; font-size: 10.5px; color: var(--text-muted); border-bottom: 1px solid var(--border-color); font-weight: 600; letter-spacing: 0.02em;">
-              <span>PRICE</span>
-              <span style="text-align: right;">AMOUNT</span>
-              <span style="text-align: right;">TOTAL</span>
+            <!-- OpenMarket-Style Micro Toolbar -->
+            <div class="ob-toolbar">
+              <div class="ob-mode-tabs" role="tablist" aria-label="Orderbook view">
+                <button type="button" class="ob-mode-btn active" data-ob-mode="book">Book</button>
+                <button type="button" class="ob-mode-btn" data-ob-mode="delta">Delta</button>
+                <button type="button" class="ob-mode-btn" data-ob-mode="trades">Trades</button>
+              </div>
+              <div class="ob-ctrl-group">
+                <button type="button" class="ob-mini-btn" id="ob-unit-toggle" title="Toggle COIN / USD">COIN</button>
+                <select id="ob-group-select" class="ob-mini-select" title="Price grouping">
+                  <option value="0">Raw</option>
+                </select>
+              </div>
             </div>
 
-            <!-- High-DPI Single Canvas Orderbook -->
-            <div id="ob-canvas-wrap" style="position: relative; width: 100%; height: 316px; margin-top: 2px; border-radius: 6px; overflow: hidden; background: rgba(5, 7, 12, 0.32);">
+            <!-- Fixed Column Headers -->
+            <div style="display: grid; grid-template-columns: 1fr 0.72fr 0.72fr; padding: 3px 6px; font-size: 10.5px; color: var(--text-muted); border-bottom: 1px solid rgba(255, 255, 255, 0.07); font-weight: 500;">
+              <span id="ob-col-1">Price</span>
+              <span id="ob-col-2" style="text-align: right;">Amount</span>
+              <span id="ob-col-3" style="text-align: right;">Total</span>
+            </div>
+
+            <!-- High-DPI Single Canvas Orderbook (Expanded) -->
+            <div id="ob-canvas-wrap" style="position: relative; width: 100%; height: 348px; margin-top: 2px; border-radius: 7px; overflow: hidden; background: rgba(5, 8, 14, 0.40);">
               <canvas id="ob-live-canvas" style="display: block; width: 100%; height: 100%; cursor: pointer;"></canvas>
             </div>
             <span id="dock-market-price" style="display: none;">--</span>
           </div>
 
-          <!-- Block 4: Trade Execution Dock -->
-          <div class="dock-block" id="dock-block-exec">
-            <div class="dock-block-header">
-              <span>Order Execution</span>
-              <div style="display: flex; gap: 3px;">
-                <button class="btn active" id="btn-ord-market" style="padding: 2px 8px; font-size: 11px;">Market</button>
-                <button class="btn" id="btn-ord-limit" style="padding: 2px 8px; font-size: 11px;">Limit</button>
+          <!-- Block 3: Compact Trade Execution -->
+          <div class="dock-block" id="dock-block-exec" style="padding: 9px 10px;">
+            <div class="dock-block-header" style="margin-bottom: 7px; padding-bottom: 5px;">
+              <span>Trade</span>
+              <div class="exec-mode-seg">
+                <button class="btn active" id="btn-ord-market">Market</button>
+                <button class="btn" id="btn-ord-limit">Limit</button>
               </div>
             </div>
 
             <div>
               <div id="limit-price-group" style="display: none;" class="exec-input-group">
-                <span style="font-size: 11px; color: var(--text-muted); margin-right: 6px; white-space: nowrap;">Limit Price</span>
-                <input type="number" id="input-exec-price" class="exec-input" step="any" placeholder="Enter limit price">
-                <span style="font-size: 11px; color: var(--text-muted);">USDC</span>
+                <span style="font-size: 10.5px; color: var(--text-muted); margin-right: 6px; white-space: nowrap;">Price</span>
+                <input type="number" id="input-exec-price" class="exec-input" step="any" placeholder="Limit price">
+                <span style="font-size: 10px; color: var(--text-muted);">USDC</span>
               </div>
 
-              <div class="exec-input-group">
-                <span style="font-size: 11px; color: var(--text-muted); margin-right: 6px; white-space: nowrap;">Qty</span>
-                <input type="number" id="input-exec-qty" class="exec-input" step="any" placeholder="0">
-                <span id="exec-coin-denom" style="font-size: 11px; color: var(--text-muted);">BTC</span>
+              <div class="exec-grid-2">
+                <div class="exec-input-group">
+                  <span style="font-size: 10px; color: var(--text-muted); margin-right: 4px;">Qty</span>
+                  <input type="number" id="input-exec-qty" class="exec-input" step="any" placeholder="0">
+                  <span id="exec-coin-denom" style="font-size: 9.5px; color: var(--text-muted); margin-left: 3px;">BTC</span>
+                </div>
+                <div class="exec-input-group">
+                  <span style="font-size: 10px; color: var(--text-muted); margin-right: 4px;">USD</span>
+                  <input type="number" id="input-exec-notional" class="exec-input" step="any" placeholder="0">
+                </div>
               </div>
 
-              <div class="exec-input-group">
-                <span style="font-size: 11px; color: var(--text-muted); margin-right: 6px; white-space: nowrap;">Notional</span>
-                <input type="number" id="input-exec-notional" class="exec-input" step="any" placeholder="0">
-                <span style="font-size: 11px; color: var(--text-muted);">USDC</span>
+              <!-- Slider & Connected Chips -->
+              <div style="display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-muted); margin-top: 1px;">
+                <span>Size</span>
+                <span id="exec-pct-display" style="color: #fafafa; font-weight: 600; font-variant-numeric: tabular-nums;">0 %</span>
               </div>
-
-              <!-- Slider & Chips -->
-              <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-top: 2px;">
-                <span>Allocation</span>
-                <span id="exec-pct-display" style="color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums;">0 %</span>
-              </div>
-              <input type="range" id="exec-pct-slider" class="exec-slider" min="0" max="100" step="5" value="0">
+              <input type="range" id="exec-pct-slider" class="exec-slider" min="0" max="100" step="5" value="0" style="margin: 3px 0 5px;">
               <div class="pct-chips">
                 <div class="pct-chip" data-pct="25">25%</div>
                 <div class="pct-chip" data-pct="50">50%</div>
@@ -2877,32 +2849,34 @@ const htmlContent = `<!DOCTYPE html>
               </div>
 
               <!-- Options -->
-              <div style="display: flex; gap: 4px; margin-bottom: 6px;">
-                <button class="btn" id="btn-toggle-reduce" style="flex: 1; padding: 4px 0; font-size: 11px;">Reduce Only</button>
-                <button class="btn" id="btn-toggle-tpsl" style="flex: 1; padding: 4px 0; font-size: 11px;">TP / SL</button>
+              <div style="display: flex; gap: 5px; margin-bottom: 5px;">
+                <button class="btn" id="btn-toggle-reduce" style="flex: 1; padding: 3px 0; font-size: 10.5px; border-radius: 6px;">Reduce Only</button>
+                <button class="btn" id="btn-toggle-tpsl" style="flex: 1; padding: 3px 0; font-size: 10.5px; border-radius: 6px;">TP / SL</button>
               </div>
 
-              <div id="tpsl-inputs-container" style="display: none; margin-bottom: 6px;">
-                <div class="exec-input-group" style="margin-bottom: 4px; padding: 5px 8px;">
-                  <span style="font-size: 11px; color: #34d399; margin-right: 6px;">TP</span>
-                  <input type="number" id="input-exec-tp" class="exec-input" placeholder="Take Profit price">
-                </div>
-                <div class="exec-input-group" style="margin-bottom: 0; padding: 5px 8px;">
-                  <span style="font-size: 11px; color: #f87171; margin-right: 6px;">SL</span>
-                  <input type="number" id="input-exec-sl" class="exec-input" placeholder="Stop Loss price">
+              <div id="tpsl-inputs-container" style="display: none; margin-bottom: 5px;">
+                <div class="exec-grid-2">
+                  <div class="exec-input-group">
+                    <span style="font-size: 10px; color: #34d399; margin-right: 4px;">TP</span>
+                    <input type="number" id="input-exec-tp" class="exec-input" placeholder="Price">
+                  </div>
+                  <div class="exec-input-group">
+                    <span style="font-size: 10px; color: #f87171; margin-right: 4px;">SL</span>
+                    <input type="number" id="input-exec-sl" class="exec-input" placeholder="Price">
+                  </div>
                 </div>
               </div>
             </div>
 
-            <!-- Action buttons -->
-            <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 4px;">
+            <!-- Side-by-side Action Buttons -->
+            <div class="exec-btn-row">
               <button class="exec-btn exec-btn-buy" id="btn-exec-buy">
                 <span>Buy / Long</span>
-                <span id="exec-buy-sub" style="font-size: 11px; font-weight: 500; opacity: 0.85; font-variant-numeric: tabular-nums;">0 BTC @ $0</span>
+                <span id="exec-buy-sub" style="font-size: 9.5px; font-weight: 500; opacity: 0.85; font-variant-numeric: tabular-nums;">0 BTC</span>
               </button>
               <button class="exec-btn exec-btn-sell" id="btn-exec-sell">
                 <span>Sell / Short</span>
-                <span id="exec-sell-sub" style="font-size: 11px; font-weight: 500; opacity: 0.85; font-variant-numeric: tabular-nums;">0 BTC @ $0</span>
+                <span id="exec-sell-sub" style="font-size: 9.5px; font-weight: 500; opacity: 0.85; font-variant-numeric: tabular-nums;">0 BTC</span>
               </button>
             </div>
           </div>
@@ -7445,7 +7419,8 @@ const htmlContent = `<!DOCTYPE html>
             if (bDock) bDock.classList.remove('active');
           }
           if (s.layout.dockTab) {
-            const segBtn = document.querySelector('.dock-seg-btn[data-dock-tab="' + s.layout.dockTab + '"]');
+            const safeTab = s.layout.dockTab === 'screener' ? 'all' : s.layout.dockTab;
+            const segBtn = document.querySelector('.dock-seg-btn[data-dock-tab="' + safeTab + '"]');
             if (segBtn) segBtn.click();
           }
         }
@@ -8425,6 +8400,12 @@ const htmlContent = `<!DOCTYPE html>
             if (msg.channel === 'trades' && Array.isArray(msg.data)) {
               const trades = msg.data.filter(t => t.coin === activeHlTarget);
               if (trades.length > 0) {
+                if (window.hyperviewOrderbook && !window.hyperviewOrderbook.hasDirectCexStream() && typeof window.hyperviewOrderbook.ingestTrade === 'function') {
+                  for (let ti = 0; ti < trades.length; ti++) {
+                    const tr = trades[ti];
+                    window.hyperviewOrderbook.ingestTrade(parseFloat(tr.px), parseFloat(tr.sz) || 0, tr.side === 'A' ? 'sell' : 'buy', tr.time || Date.now());
+                  }
+                }
                 const latestTrade = trades[trades.length - 1];
                 if (latestTrade && latestTrade.px) {
                   currentDockPrice = parseFloat(latestTrade.px);
@@ -8710,41 +8691,7 @@ const htmlContent = `<!DOCTYPE html>
         } catch (e) {}
       }
 
-      // 2. Fetch Screener (for both Crypto multi-exchange AND Stock/Index via Yahoo)
-      try {
-        const res = await fetch('/api/hyperliquid/screener?coin=' + encodeURIComponent(c) + '&symbol=' + encodeURIComponent(reqSymbol));
-        const scr = await res.json();
-        if (reqSymbol !== (currentSymbol || '')) return;
-        if (scr && scr.m5 && scr.m15) {
-          const scrBadge = document.getElementById('scr-coin-badge');
-          if (scrBadge) {
-            scrBadge.textContent = (scr.source && scr.source !== 'HYPERLIQUID' && scr.source !== 'NONE') ? (c + ' · ' + scr.source) : c;
-          }
-          document.getElementById('scr-trades-5m').textContent = scr.m5.trades;
-          document.getElementById('scr-trades-15m').textContent = scr.m15.trades;
-
-          const chg5El = document.getElementById('scr-chg-5m');
-          chg5El.textContent = scr.m5.changePercent;
-          chg5El.className = 'scr-val ' + (scr.m5.rawChangePercent >= 0 ? 'val-green' : 'val-red');
-
-          const chg15El = document.getElementById('scr-chg-15m');
-          chg15El.textContent = scr.m15.changePercent;
-          chg15El.className = 'scr-val ' + (scr.m15.rawChangePercent >= 0 ? 'val-green' : 'val-red');
-
-          document.getElementById('scr-vol-5m').textContent = scr.m5.volume;
-          document.getElementById('scr-vol-15m').textContent = scr.m15.volume;
-
-          const vd5El = document.getElementById('scr-vdelta-5m');
-          vd5El.textContent = scr.m5.volumeDelta;
-          vd5El.className = 'scr-val ' + (scr.m5.rawVolumeDelta >= 0 ? 'val-green' : 'val-red');
-
-          const vd15El = document.getElementById('scr-vdelta-15m');
-          vd15El.textContent = scr.m15.volumeDelta;
-          vd15El.className = 'scr-val ' + (scr.m15.rawVolumeDelta >= 0 ? 'val-green' : 'val-red');
-        }
-      } catch (e) {}
-
-      // 3. Fetch Account (Live USDC Wallet or $10k Paper Portfolio)
+      // 2. Fetch Account (Live USDC Wallet or $10k Paper Portfolio)
       try {
         const isLive = currentDockMode === 'HYPERLIQUID_LIVE';
         const accountUrl = isLive
@@ -8920,35 +8867,50 @@ const htmlContent = `<!DOCTYPE html>
       }
     });
 
-    // --- Modular Dock Tabs Navigation (All, Screener, Orderbook, Execution) ---
+    // --- Orderbook Micro-Toolbar Controls (Book | Delta | Trades, COIN/USD, Grouping) ---
+    document.querySelectorAll('[data-ob-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-ob-mode]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (window.hyperviewOrderbook) window.hyperviewOrderbook.setMode(btn.dataset.obMode);
+      });
+    });
+    const obUnitBtn = document.getElementById('ob-unit-toggle');
+    if (obUnitBtn) {
+      obUnitBtn.addEventListener('click', () => {
+        if (!window.hyperviewOrderbook) return;
+        obUnitBtn.textContent = window.hyperviewOrderbook.toggleCurrencyMode();
+      });
+    }
+    const obGroupSel = document.getElementById('ob-group-select');
+    if (obGroupSel) {
+      obGroupSel.addEventListener('change', () => {
+        if (window.hyperviewOrderbook) window.hyperviewOrderbook.setGrouping(obGroupSel.value);
+      });
+    }
+
+    // --- Modular Dock Tabs Navigation (All, Orderbook, Trade) ---
     document.querySelectorAll('.dock-seg-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.dock-seg-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         const tab = btn.dataset.dockTab;
+        const dock = document.getElementById('trading-dock');
         const bAcc = document.getElementById('dock-block-account');
-        const bScr = document.getElementById('dock-block-screener');
         const bOb = document.getElementById('dock-block-orderbook');
         const bExec = document.getElementById('dock-block-exec');
+        if (dock) dock.classList.toggle('ob-solo-mode', tab === 'orderbook');
 
         if (tab === 'all') {
           if (bAcc) bAcc.style.display = 'flex';
-          if (bScr) bScr.style.display = 'flex';
           if (bOb) bOb.style.display = 'flex';
           if (bExec) bExec.style.display = 'flex';
-        } else if (tab === 'screener') {
-          if (bAcc) bAcc.style.display = 'flex';
-          if (bScr) bScr.style.display = 'flex';
-          if (bOb) bOb.style.display = 'none';
-          if (bExec) bExec.style.display = 'none';
         } else if (tab === 'orderbook') {
           if (bAcc) bAcc.style.display = 'none';
-          if (bScr) bScr.style.display = 'none';
           if (bOb) bOb.style.display = 'flex';
           if (bExec) bExec.style.display = 'none';
         } else if (tab === 'exec') {
           if (bAcc) bAcc.style.display = 'flex';
-          if (bScr) bScr.style.display = 'none';
           if (bOb) bOb.style.display = 'none';
           if (bExec) bExec.style.display = 'flex';
         }
@@ -8994,19 +8956,13 @@ const htmlContent = `<!DOCTYPE html>
 
       currentDockMode = 'HYPERLIQUID_LIVE';
 
-      const modeBadge = document.getElementById('account-mode-badge');
-      if (modeBadge) {
-        modeBadge.textContent = '● HL LIVE';
-        modeBadge.className = 'badge-hl-live';
-      }
-
-      const btnLabel = document.getElementById('wallet-btn-label');
-      if (btnLabel) btnLabel.textContent = address.slice(0, 6) + '...' + address.slice(-4);
+      const btnConnect = document.getElementById('btn-dock-mode-toggle');
+      if (btnConnect) btnConnect.style.display = 'none';
 
       const connBar = document.getElementById('wallet-connected-bar');
       const pIcon = document.getElementById('wallet-provider-icon');
       const pAddr = document.getElementById('wallet-address-display');
-      if (connBar) connBar.style.display = 'flex';
+      if (connBar) connBar.style.display = 'inline-flex';
       if (pIcon) pIcon.textContent = icon;
       if (pAddr) pAddr.textContent = address.slice(0, 6) + '...' + address.slice(-4);
 
@@ -9022,12 +8978,8 @@ const htmlContent = `<!DOCTYPE html>
 
       currentDockMode = 'PAPER';
 
-      const modeBadge = document.getElementById('account-mode-badge');
-      if (modeBadge) {
-        modeBadge.textContent = '● PAPER $10K';
-        modeBadge.className = 'badge-paper';
-      }
-
+      const btnConnect = document.getElementById('btn-dock-mode-toggle');
+      if (btnConnect) btnConnect.style.display = 'inline-flex';
       const btnLabel = document.getElementById('wallet-btn-label');
       if (btnLabel) btnLabel.textContent = 'Connect Wallet';
 
