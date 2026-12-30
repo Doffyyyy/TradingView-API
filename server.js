@@ -4969,6 +4969,27 @@ const htmlContent = `<!DOCTYPE html>
     let hlWsStallWatchdog = null;
     let binanceWs = null;
     let binanceWsActivePair = null;
+    let activeDockBookSource = 'HYPERLIQUID';
+
+    const CLIENT_HL_ALIAS_MAP = {
+      PEPE: 'kPEPE', '1000PEPE': 'kPEPE',
+      SHIB: 'kSHIB', '1000SHIB': 'kSHIB',
+      BONK: 'kBONK', '1000BONK': 'kBONK',
+      FLOKI: 'kFLOKI', '1000FLOKI': 'kFLOKI',
+      LUNC: 'kLUNC', '1000LUNC': 'kLUNC',
+      NEIRO: 'kNEIRO', '1000NEIRO': 'kNEIRO',
+      DOGS: 'kDOGS', XBT: 'BTC',
+    };
+    function resolveClientHlCoin(coin) {
+      const up = String(coin || '').toUpperCase();
+      return CLIENT_HL_ALIAS_MAP[up] || coin;
+    }
+    const CLIENT_NON_HL_CEX_PREFIXES = ['BYBIT:', 'OKX:', 'MEXC:', 'GATEIO:', 'GATE:', 'BITGET:', 'COINBASE:'];
+    function isClientNonHlCexSymbol(sym) {
+      if (!sym) return false;
+      const u = String(sym).toUpperCase();
+      return CLIENT_NON_HL_CEX_PREFIXES.some(p => u.startsWith(p));
+    }
 
     const CLIENT_STOCK_EXCHANGES = ['NASDAQ:', 'NYSE:', 'AMEX:', 'ARCA:', 'BATS:', 'CBOE:', 'TSX:', 'LSE:', 'HKEX:', 'TSE:', 'XETR:', 'ASX:'];
     function isClientStockSymbol(sym) {
@@ -4993,6 +5014,7 @@ const htmlContent = `<!DOCTYPE html>
       else if (c.endsWith('USD')) c = c.slice(0, -3);
       c = c.replace(/^_|_$/g, '').trim() || 'BTC';
       currentDockCoin = c;
+      activeDockBookSource = isClientNonHlCexSymbol(sym) ? 'CEX' : 'HYPERLIQUID';
 
       // Immediately reset currentDockPrice to the active token price (never leak previous token price)
       const activeClose = (typeof pricesCache !== 'undefined' && pricesCache[sym] && pricesCache[sym].close) || (lastLoadedCandle && lastLoadedCandle.close) || 0;
@@ -8371,7 +8393,7 @@ const htmlContent = `<!DOCTYPE html>
             if (!msg || !msg.channel) return;
 
             // 1. L2 Orderbook stream: channel 'l2Book'
-            if (msg.channel === 'l2Book' && msg.data && msg.data.coin === currentDockCoin && !isClientNonCryptoSymbol(currentSymbol)) {
+            if (msg.channel === 'l2Book' && msg.data && activeDockBookSource === 'HYPERLIQUID' && msg.data.coin === resolveClientHlCoin(currentDockCoin) && !isClientNonCryptoSymbol(currentSymbol)) {
               const data = msg.data;
               if (data.levels && Array.isArray(data.levels) && data.levels.length >= 2) {
                 const rawBids = data.levels[0] || [];
@@ -8508,8 +8530,8 @@ const htmlContent = `<!DOCTYPE html>
 
     function subscribeHlWebSocket(coin) {
       if (typeof WebSocket === 'undefined' || typeof hlWs === 'undefined' || !hlWs || hlWs.readyState !== WebSocket.OPEN) return;
-      // Do not subscribe non-crypto indices or stocks to Hyperliquid crypto orderbook
-      if (currentSymbol && isClientNonCryptoSymbol(currentSymbol)) {
+      // Do not subscribe non-crypto indices, stocks, or non-HL CEX pairs to Hyperliquid crypto orderbook
+      if (currentSymbol && (isClientNonCryptoSymbol(currentSymbol) || isClientNonHlCexSymbol(currentSymbol))) {
         if (hlWsActiveCoin) {
           try {
             hlWs.send(JSON.stringify({ method: 'unsubscribe', subscription: { type: 'l2Book', coin: hlWsActiveCoin } }));
@@ -8525,6 +8547,7 @@ const htmlContent = `<!DOCTYPE html>
         return;
       }
 
+      const hlCoin = resolveClientHlCoin(coin);
       const hlIntervalMap = {
         '1': '1m', '3': '3m', '5': '5m', '15': '15m', '30': '30m',
         '60': '1h', '120': '2h', '240': '4h', 'D': '1d', 'W': '1w', 'M': '1M'
@@ -8532,7 +8555,7 @@ const htmlContent = `<!DOCTYPE html>
       const curTf = (typeof currentTimeframe !== 'undefined') ? String(currentTimeframe) : '60';
       const hlInterval = hlIntervalMap[curTf] || '1h';
 
-      if (hlWsActiveCoin && (hlWsActiveCoin !== coin || hlWsActiveInterval !== hlInterval)) {
+      if (hlWsActiveCoin && (hlWsActiveCoin !== hlCoin || hlWsActiveInterval !== hlInterval)) {
         try {
           hlWs.send(JSON.stringify({
             method: 'unsubscribe',
@@ -8554,24 +8577,24 @@ const htmlContent = `<!DOCTYPE html>
           }
         } catch (e) {}
       }
-      hlWsActiveCoin = coin;
+      hlWsActiveCoin = hlCoin;
       hlWsActiveInterval = hlInterval;
       try {
         hlWs.send(JSON.stringify({
           method: 'subscribe',
-          subscription: { type: 'l2Book', coin }
+          subscription: { type: 'l2Book', coin: hlCoin }
         }));
         hlWs.send(JSON.stringify({
           method: 'subscribe',
-          subscription: { type: 'trades', coin }
+          subscription: { type: 'trades', coin: hlCoin }
         }));
         hlWs.send(JSON.stringify({
           method: 'subscribe',
-          subscription: { type: 'activeAssetCtx', coin }
+          subscription: { type: 'activeAssetCtx', coin: hlCoin }
         }));
         hlWs.send(JSON.stringify({
           method: 'subscribe',
-          subscription: { type: 'candle', coin, interval: hlInterval }
+          subscription: { type: 'candle', coin: hlCoin, interval: hlInterval }
         }));
       } catch (e) {}
     }
@@ -8647,18 +8670,26 @@ const htmlContent = `<!DOCTYPE html>
 
     async function updateDockData() {
       const c = currentDockCoin;
-      const isNonCryptoMarket = isClientNonCryptoSymbol(currentSymbol);
+      const reqSymbol = currentSymbol || '';
+      const isNonCryptoMarket = isClientNonCryptoSymbol(reqSymbol);
 
       if (!isNonCryptoMarket) {
-        // 1. Fetch Orderbook (HTTP Fallback if WS connecting)
+        // 1. Fetch Orderbook (Multi-exchange fallback: Hyperliquid / Bybit / OKX / MEXC / Gate / Binance)
         try {
-          const res = await fetch('/api/hyperliquid/book?coin=' + encodeURIComponent(c));
+          const res = await fetch('/api/hyperliquid/book?coin=' + encodeURIComponent(c) + '&symbol=' + encodeURIComponent(reqSymbol));
           const b = await res.json();
+          if (reqSymbol !== (currentSymbol || '')) return;
           if (b && !b.empty && Array.isArray(b.bids) && (b.bids.length > 0 || b.asks.length > 0)) {
+            activeDockBookSource = b.source || 'HYPERLIQUID';
+            const obBadge = document.getElementById('ob-coin-badge');
+            if (obBadge) {
+              obBadge.textContent = (activeDockBookSource && activeDockBookSource !== 'HYPERLIQUID') ? (c + ' · ' + activeDockBookSource) : c;
+            }
             renderOrderbookData(b.bids, b.asks, b.bestAsk, b.bestBid);
           } else {
+            activeDockBookSource = 'NONE';
             const asksEl = document.getElementById('ob-asks-list');
-            if (asksEl) asksEl.innerHTML = '<div style="padding:10px;text-align:center;color:var(--text-secondary);font-size:11px;">No Hyperliquid L2 liquidity for ' + c + '</div>';
+            if (asksEl) asksEl.innerHTML = '<div style="padding:10px;text-align:center;color:var(--text-secondary);font-size:11px;">No L2 liquidity found for ' + c + '</div>';
             const bidsEl = document.getElementById('ob-bids-list');
             if (bidsEl) bidsEl.innerHTML = '';
             const spValEl = document.getElementById('ob-spread-val');
@@ -8667,38 +8698,10 @@ const htmlContent = `<!DOCTYPE html>
             if (spBpEl) spBpEl.textContent = '';
           }
         } catch (e) {}
-
-        // 2. Fetch Screener
-        try {
-          const res = await fetch('/api/hyperliquid/screener?coin=' + encodeURIComponent(c));
-          const scr = await res.json();
-          if (scr && scr.m5 && scr.m15) {
-            document.getElementById('scr-trades-5m').textContent = scr.m5.trades;
-            document.getElementById('scr-trades-15m').textContent = scr.m15.trades;
-
-            const chg5El = document.getElementById('scr-chg-5m');
-            chg5El.textContent = scr.m5.changePercent;
-            chg5El.className = 'scr-val ' + (scr.m5.rawChangePercent >= 0 ? 'val-green' : 'val-red');
-
-            const chg15El = document.getElementById('scr-chg-15m');
-            chg15El.textContent = scr.m15.changePercent;
-            chg15El.className = 'scr-val ' + (scr.m15.rawChangePercent >= 0 ? 'val-green' : 'val-red');
-
-            document.getElementById('scr-vol-5m').textContent = scr.m5.volume;
-            document.getElementById('scr-vol-15m').textContent = scr.m15.volume;
-
-            const vd5El = document.getElementById('scr-vdelta-5m');
-            vd5El.textContent = scr.m5.volumeDelta;
-            vd5El.className = 'scr-val ' + (scr.m5.rawVolumeDelta >= 0 ? 'val-green' : 'val-red');
-
-            const vd15El = document.getElementById('scr-vdelta-15m');
-            vd15El.textContent = scr.m15.volumeDelta;
-            vd15El.className = 'scr-val ' + (scr.m15.rawVolumeDelta >= 0 ? 'val-green' : 'val-red');
-          }
-        } catch (e) {}
       } else {
+        activeDockBookSource = 'YAHOO';
         const asksEl = document.getElementById('ob-asks-list');
-        if (asksEl) asksEl.innerHTML = '<div style="padding:10px;text-align:center;color:var(--text-secondary);font-size:11px;">Stock / Index feed (No HL L2 book)</div>';
+        if (asksEl) asksEl.innerHTML = '<div style="padding:10px;text-align:center;color:var(--text-secondary);font-size:11px;">Stock / Index feed (No L2 orderbook)</div>';
         const bidsEl = document.getElementById('ob-bids-list');
         if (bidsEl) bidsEl.innerHTML = '';
         const spValEl = document.getElementById('ob-spread-val');
@@ -8707,14 +8710,41 @@ const htmlContent = `<!DOCTYPE html>
         if (spBpEl) spBpEl.textContent = '';
         const maxD = document.getElementById('ob-max-depth');
         if (maxD) maxD.textContent = '--';
-        ['scr-trades-5m', 'scr-trades-15m', 'scr-chg-5m', 'scr-chg-15m', 'scr-vol-5m', 'scr-vol-15m', 'scr-vdelta-5m', 'scr-vdelta-15m'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) {
-            el.textContent = '--';
-            el.className = 'scr-val';
-          }
-        });
       }
+
+      // 2. Fetch Screener (for both Crypto multi-exchange AND Stock/Index via Yahoo)
+      try {
+        const res = await fetch('/api/hyperliquid/screener?coin=' + encodeURIComponent(c) + '&symbol=' + encodeURIComponent(reqSymbol));
+        const scr = await res.json();
+        if (reqSymbol !== (currentSymbol || '')) return;
+        if (scr && scr.m5 && scr.m15) {
+          const scrBadge = document.getElementById('scr-coin-badge');
+          if (scrBadge) {
+            scrBadge.textContent = (scr.source && scr.source !== 'HYPERLIQUID' && scr.source !== 'NONE') ? (c + ' · ' + scr.source) : c;
+          }
+          document.getElementById('scr-trades-5m').textContent = scr.m5.trades;
+          document.getElementById('scr-trades-15m').textContent = scr.m15.trades;
+
+          const chg5El = document.getElementById('scr-chg-5m');
+          chg5El.textContent = scr.m5.changePercent;
+          chg5El.className = 'scr-val ' + (scr.m5.rawChangePercent >= 0 ? 'val-green' : 'val-red');
+
+          const chg15El = document.getElementById('scr-chg-15m');
+          chg15El.textContent = scr.m15.changePercent;
+          chg15El.className = 'scr-val ' + (scr.m15.rawChangePercent >= 0 ? 'val-green' : 'val-red');
+
+          document.getElementById('scr-vol-5m').textContent = scr.m5.volume;
+          document.getElementById('scr-vol-15m').textContent = scr.m15.volume;
+
+          const vd5El = document.getElementById('scr-vdelta-5m');
+          vd5El.textContent = scr.m5.volumeDelta;
+          vd5El.className = 'scr-val ' + (scr.m5.rawVolumeDelta >= 0 ? 'val-green' : 'val-red');
+
+          const vd15El = document.getElementById('scr-vdelta-15m');
+          vd15El.textContent = scr.m15.volumeDelta;
+          vd15El.className = 'scr-val ' + (scr.m15.rawVolumeDelta >= 0 ? 'val-green' : 'val-red');
+        }
+      } catch (e) {}
 
       // 3. Fetch Account (Live USDC Wallet or $10k Paper Portfolio)
       try {
@@ -15347,11 +15377,29 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  // --- Hyperliquid & Terminal Dock Endpoints ---
+  // --- Hyperliquid & Multi-Exchange Terminal Dock Endpoints ---
   if (pathname === '/api/hyperliquid/book') {
     const coin = parsedUrl.query.coin || 'BTC';
+    const symbol = parsedUrl.query.symbol || '';
     try {
-      const book = await hyperliquidInstance.getL2Book(coin);
+      if (symbol && isYahooMarketSymbol(symbol)) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({
+          coin,
+          source: 'YAHOO',
+          bestBid: 0,
+          bestAsk: 0,
+          spread: '--',
+          spreadBP: '0',
+          imbalance: { bidPercent: 50, askPercent: 50 },
+          maxDepthTotal: 0,
+          bids: [],
+          asks: [],
+          empty: true,
+          timestamp: Date.now(),
+        }));
+      }
+      const book = await hyperliquidInstance.getL2Book(coin, symbol);
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify(book));
     } catch (e) {
@@ -15362,8 +15410,20 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === '/api/hyperliquid/screener') {
     const coin = parsedUrl.query.coin || 'BTC';
+    const symbol = parsedUrl.query.symbol || '';
     try {
-      const screener = await hyperliquidInstance.getScreener(coin);
+      if (symbol && isYahooMarketSymbol(symbol)) {
+        const [b5, b15] = await Promise.all([
+          stockProvider.getBars(symbol, '5', 10).catch(() => null),
+          stockProvider.getBars(symbol, '15', 10).catch(() => null),
+        ]);
+        const c5 = (b5 && Array.isArray(b5.candles) ? b5.candles : []).slice(-5);
+        const c15 = (b15 && Array.isArray(b15.candles) ? b15.candles : []).slice(-5);
+        const screener = hyperliquidInstance.formatScreenerStats(coin, c5, c15, 'YAHOO');
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify(screener));
+      }
+      const screener = await hyperliquidInstance.getScreener(coin, symbol);
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify(screener));
     } catch (e) {

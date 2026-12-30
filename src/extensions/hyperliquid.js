@@ -31,211 +31,604 @@ function normalizeCoin(symbolOrCoin) {
   return s || 'BTC';
 }
 
+const HL_ALIAS_MAP = {
+  PEPE: 'kPEPE',
+  '1000PEPE': 'kPEPE',
+  SHIB: 'kSHIB',
+  '1000SHIB': 'kSHIB',
+  BONK: 'kBONK',
+  '1000BONK': 'kBONK',
+  FLOKI: 'kFLOKI',
+  '1000FLOKI': 'kFLOKI',
+  LUNC: 'kLUNC',
+  '1000LUNC': 'kLUNC',
+  NEIRO: 'kNEIRO',
+  '1000NEIRO': 'kNEIRO',
+  DOGS: 'kDOGS',
+  XBT: 'BTC',
+};
+
+const HL_BASE_FROM_ALIAS = {
+  KPEPE: 'PEPE',
+  KSHIB: 'SHIB',
+  KBONK: 'BONK',
+  KFLOKI: 'FLOKI',
+  KLUNC: 'LUNC',
+  KNEIRO: 'NEIRO',
+  KDOGS: 'DOGS',
+};
+
+const PROVIDER_CACHE_TTL_MS = 10 * 60 * 1000;
+
+/**
+ * Parses exchange, clean base coin, quote currency, and Hyperliquid perp alias
+ * from coin and/or full TradingView-style symbol (e.g. BYBIT:PIUSDT, OKX:OKBUSDT).
+ */
+function parseSymbolMeta(coinOrSymbol, fullSymbol = '') {
+  const sourceRef = String(fullSymbol || coinOrSymbol || 'BTC').trim().toUpperCase();
+  let exchange = '';
+  let pair = sourceRef;
+  if (pair.includes(':')) {
+    const parts = pair.split(':');
+    exchange = parts[0].trim();
+    pair = parts[1].trim();
+  }
+
+  let isPerp = false;
+  if (pair.endsWith('.P')) {
+    isPerp = true;
+    pair = pair.slice(0, -2);
+  }
+  if (pair.endsWith('-SWAP')) {
+    isPerp = true;
+    pair = pair.slice(0, -5);
+  } else if (pair.endsWith('-PERP') || pair.endsWith('_PERP')) {
+    isPerp = true;
+    pair = pair.slice(0, -5);
+  }
+
+  let quote = 'USDT';
+  let base = pair;
+  const quoteSuffixes = ['USDT', 'USDC', 'FDUSD', 'USD'];
+  for (const q of quoteSuffixes) {
+    if (base.endsWith('-' + q) || base.endsWith('_' + q) || base.endsWith('/' + q)) {
+      quote = q;
+      base = base.slice(0, -(q.length + 1));
+      break;
+    }
+    if (base.length > q.length && base.endsWith(q)) {
+      quote = q;
+      base = base.slice(0, -q.length);
+      break;
+    }
+  }
+
+  base = base.replace(/^_|_$/g, '').trim();
+  if (!base) base = normalizeCoin(coinOrSymbol || 'BTC');
+
+  // Strip leading 1000 multiplier for CEX spot/standard lookups
+  const cexBase = base.startsWith('1000') && base.length > 4
+    ? base.slice(4)
+    : (HL_BASE_FROM_ALIAS[base] || (base === 'XBT' ? 'BTC' : base));
+
+  const hlCoin = HL_ALIAS_MAP[base] || (base === 'XTVCBTC' || base === 'BITCOIN' ? 'BTC'
+    : base === 'XTVCETH' || base === 'ETHEREUM' ? 'ETH'
+    : base === 'XTVCSOL' ? 'SOL'
+    : base);
+
+  return {
+    exchange,
+    base: cexBase,
+    rawBase: base,
+    hlCoin,
+    quote: quote === 'USD' ? 'USDT' : quote,
+    isPerp,
+  };
+}
+
+function getProviderOrder(exchange, cachedWinner) {
+  let order;
+  if (exchange === 'BYBIT') {
+    order = ['bybit', 'okx', 'mexc', 'gate', 'hyperliquid', 'binance'];
+  } else if (exchange === 'OKX') {
+    order = ['okx', 'bybit', 'mexc', 'gate', 'hyperliquid', 'binance'];
+  } else if (exchange === 'MEXC') {
+    order = ['mexc', 'bybit', 'okx', 'gate', 'hyperliquid', 'binance'];
+  } else if (exchange === 'GATEIO' || exchange === 'GATE') {
+    order = ['gate', 'bybit', 'okx', 'mexc', 'hyperliquid', 'binance'];
+  } else if (exchange === 'BINANCE') {
+    order = ['hyperliquid', 'binance', 'bybit', 'okx', 'mexc', 'gate'];
+  } else {
+    order = ['hyperliquid', 'bybit', 'okx', 'binance', 'mexc', 'gate'];
+  }
+  if (cachedWinner && order.includes(cachedWinner)) {
+    return [cachedWinner, ...order.filter(p => p !== cachedWinner)];
+  }
+  return order;
+}
+
+function emptyOrderbook(coinLabel, sourceName = 'NONE') {
+  return {
+    coin: coinLabel,
+    source: sourceName,
+    bestBid: 0,
+    bestAsk: 0,
+    spread: '--',
+    spreadBP: '0',
+    imbalance: { bidPercent: 50, askPercent: 50 },
+    maxDepthTotal: 0,
+    bids: [],
+    asks: [],
+    empty: true,
+    timestamp: Date.now(),
+  };
+}
+
+function emptyScreener(coinLabel, sourceName = 'NONE') {
+  const blank = { trades: '--', changePercent: '0.00%', rawChangePercent: 0, volume: '--', rawVolume: 0, volumeDelta: '--', rawVolumeDelta: 0 };
+  return {
+    coin: coinLabel,
+    source: sourceName,
+    m5: { ...blank },
+    m15: { ...blank },
+    timestamp: Date.now(),
+  };
+}
+
+function fmtCompactUsd(n) {
+  if (!Number.isFinite(n)) return '--';
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + 'm';
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+  return n.toFixed(0);
+}
+
+function formatOrderbookLevels(coinLabel, rawBids, rawAsks, sourceName) {
+  const bids = (rawBids || [])
+    .map(b => ({ price: parseFloat(b.price), size: parseFloat(b.size), orders: b.orders || 1 }))
+    .filter(b => Number.isFinite(b.price) && b.price > 0 && Number.isFinite(b.size) && b.size > 0)
+    .sort((a, b) => b.price - a.price)
+    .slice(0, 10);
+
+  const asks = (rawAsks || [])
+    .map(a => ({ price: parseFloat(a.price), size: parseFloat(a.size), orders: a.orders || 1 }))
+    .filter(a => Number.isFinite(a.price) && a.price > 0 && Number.isFinite(a.size) && a.size > 0)
+    .sort((a, b) => a.price - b.price)
+    .slice(0, 10);
+
+  if (bids.length === 0 && asks.length === 0) return null;
+
+  let cumBid = 0;
+  bids.forEach(b => { cumBid += b.size; b.total = cumBid; });
+  let cumAsk = 0;
+  asks.forEach(a => { cumAsk += a.size; a.total = cumAsk; });
+
+  const maxTotal = Math.max(cumBid, cumAsk, 0.0001);
+  bids.forEach(b => { b.depthPercent = Math.min(100, (b.total / maxTotal) * 100); });
+  asks.forEach(a => { a.depthPercent = Math.min(100, (a.total / maxTotal) * 100); });
+
+  const bestBid = bids[0]?.price || 0;
+  const bestAsk = asks[0]?.price || 0;
+  const spread = bestAsk > bestBid && bestBid > 0 ? (bestAsk - bestBid) : 0;
+  const spreadBP = bestBid > 0 ? ((spread / bestBid) * 10000).toFixed(2) : '0.00';
+
+  const totalBidVol = bids.reduce((acc, b) => acc + b.size, 0);
+  const totalAskVol = asks.reduce((acc, a) => acc + a.size, 0);
+  const totalDepthVol = totalBidVol + totalAskVol || 1;
+  const bidRatio = Math.round((totalBidVol / totalDepthVol) * 100);
+
+  return {
+    coin: coinLabel,
+    source: sourceName,
+    bestBid,
+    bestAsk,
+    spread: spread > 0 ? (spread >= 1 ? spread.toFixed(2) : spread.toFixed(4)) : '0.00',
+    spreadBP,
+    imbalance: { bidPercent: bidRatio, askPercent: 100 - bidRatio },
+    maxDepthTotal: Math.max(cumBid, cumAsk).toFixed(5),
+    bids,
+    asks: asks.reverse(),
+    empty: false,
+    timestamp: Date.now(),
+  };
+}
+
+function parseScreenerCandleList(candles, skipTrailingZeroVol = false) {
+  if (!Array.isArray(candles) || candles.length === 0) {
+    return { trades: '--', changePercent: '0.00%', rawChangePercent: 0, volume: '--', rawVolume: 0, volumeDelta: '--', rawVolumeDelta: 0 };
+  }
+  let lastIdx = candles.length - 1;
+  if (skipTrailingZeroVol) {
+    while (lastIdx > 0 && !(parseFloat(candles[lastIdx].volume) > 0) && !(parseFloat(candles[lastIdx].quoteVolume) > 0)) {
+      lastIdx--;
+    }
+  }
+  const last = candles[lastIdx];
+  const prev = lastIdx > 0 ? candles[lastIdx - 1] : last;
+
+  const open = parseFloat(last.open);
+  const close = parseFloat(last.close);
+  const chgPct = open > 0 ? ((close - open) / open) * 100 : 0;
+
+  const hasTrades = last.trades !== null && last.trades !== undefined && Number.isFinite(Number(last.trades)) && Number(last.trades) >= 0;
+  const tradesVal = hasTrades ? Number(last.trades) : null;
+
+  const lastVolUsd = Number.isFinite(Number(last.quoteVolume)) && Number(last.quoteVolume) > 0
+    ? Number(last.quoteVolume)
+    : (parseFloat(last.volume) || 0) * (close || 0);
+  const prevVolUsd = Number.isFinite(Number(prev.quoteVolume)) && Number(prev.quoteVolume) > 0
+    ? Number(prev.quoteVolume)
+    : (parseFloat(prev.volume) || 0) * (parseFloat(prev.close) || 0);
+  const volDelta = lastVolUsd - prevVolUsd;
+
+  return {
+    trades: hasTrades ? fmtCompactUsd(tradesVal) : '--',
+    rawTrades: tradesVal,
+    changePercent: (chgPct >= 0 ? '+' : '') + chgPct.toFixed(2) + '%',
+    rawChangePercent: chgPct,
+    volume: '$' + fmtCompactUsd(lastVolUsd),
+    rawVolume: lastVolUsd,
+    volumeDelta: (volDelta >= 0 ? '+$' : '-$') + fmtCompactUsd(Math.abs(volDelta)),
+    rawVolumeDelta: volDelta,
+  };
+}
+
+function formatScreenerStats(coinLabel, candles5m, candles15m, sourceName) {
+  if ((!candles5m || candles5m.length === 0) && (!candles15m || candles15m.length === 0)) {
+    return null;
+  }
+  const skipZero = sourceName === 'YAHOO';
+  return {
+    coin: coinLabel,
+    source: sourceName,
+    m5: parseScreenerCandleList(candles5m, skipZero),
+    m15: parseScreenerCandleList(candles15m, skipZero),
+    timestamp: Date.now(),
+  };
+}
+
 class HyperliquidConnector {
   constructor() {
     this.activeWalletAddress = null;
     this.liveTradingEnabled = false;
     this.bookCache = {};
     this.screenerCache = {};
+    this.bookProviderCache = new Map();
+    this.screenerProviderCache = new Map();
     this.metaCtxCache = null;
     this.metaCtxCacheTs = 0;
   }
 
-  /**
-   * Fetch L2 Orderbook from Hyperliquid
-   */
-  async getL2Book(coin = 'BTC') {
-    const coinName = normalizeCoin(coin);
-    try {
-      const res = await axios.post(
-        HL_INFO_URL,
-        { type: 'l2Book', coin: coinName },
-        { headers: { 'Content-Type': 'application/json' }, timeout: 4000 }
-      );
+  formatScreenerStats(coinLabel, candles5m, candles15m, sourceName = 'YAHOO') {
+    return formatScreenerStats(coinLabel, candles5m, candles15m, sourceName) || emptyScreener(coinLabel, sourceName);
+  }
 
-      const data = res.data;
-      if (!data || !data.levels || !Array.isArray(data.levels) || data.levels.length < 2) {
-        return {
-          coin: coinName,
-          bestBid: 0,
-          bestAsk: 0,
-          spread: '--',
-          spreadBP: '0',
-          imbalance: { bidPercent: 50, askPercent: 50 },
-          maxDepthTotal: 0,
-          bids: [],
-          asks: [],
-          empty: true,
-          timestamp: Date.now(),
-        };
-      }
-
-      const rawBids = data.levels[0] || [];
-      const rawAsks = data.levels[1] || [];
-
-      // Sort bids desc, asks asc
-      const bids = rawBids.map(b => ({
-        price: parseFloat(b.px),
-        size: parseFloat(b.sz),
-        orders: b.n || 1,
-      })).sort((a, b) => b.price - a.price).slice(0, 10);
-
-      const asks = rawAsks.map(a => ({
-        price: parseFloat(a.px),
-        size: parseFloat(a.sz),
-        orders: a.n || 1,
-      })).sort((a, b) => a.price - b.price).slice(0, 10);
-
-      // Compute cumulative totals
-      let cumBid = 0;
-      bids.forEach(b => {
-        cumBid += b.size;
-        b.total = cumBid;
-      });
-
-      let cumAsk = 0;
-      asks.forEach(a => {
-        cumAsk += a.size;
-        a.total = cumAsk;
-      });
-
-      const maxTotal = Math.max(cumBid, cumAsk, 0.001);
-      bids.forEach(b => { b.depthPercent = Math.min(100, (b.total / maxTotal) * 100); });
-      asks.forEach(a => { a.depthPercent = Math.min(100, (a.total / maxTotal) * 100); });
-
-      const bestBid = bids[0]?.price || 0;
-      const bestAsk = asks[0]?.price || 0;
-      const spread = bestAsk > bestBid && bestBid > 0 ? (bestAsk - bestBid) : 0;
-      const spreadBP = bestBid > 0 ? ((spread / bestBid) * 10000).toFixed(2) : '0.00';
-
-      const totalBidVol = bids.reduce((acc, b) => acc + b.size, 0);
-      const totalAskVol = asks.reduce((acc, a) => acc + a.size, 0);
-      const totalDepthVol = totalBidVol + totalAskVol || 1;
-      const bidRatio = Math.round((totalBidVol / totalDepthVol) * 100);
-      const askRatio = 100 - bidRatio;
-
-      const formatted = {
-        coin: coinName,
-        bestBid,
-        bestAsk,
-        spread: spread > 0 ? (spread >= 1 ? spread.toFixed(1) : spread.toFixed(4)) : '0.00',
-        spreadBP,
-        imbalance: {
-          bidPercent: bidRatio,
-          askPercent: askRatio,
-        },
-        maxDepthTotal: Math.max(cumBid, cumAsk).toFixed(5),
-        bids,
-        asks: asks.reverse(), // reverse asks so highest price is at top in UI
-        timestamp: Date.now(),
-      };
-
-      this.bookCache[coinName] = formatted;
-      return formatted;
-    } catch (err) {
-      // Fallback cache if available
-      if (this.bookCache[coinName]) return this.bookCache[coinName];
-      if (err.response && err.response.status >= 400 && err.response.status <= 500) {
-        return {
-          coin: coinName,
-          bestBid: 0,
-          bestAsk: 0,
-          spread: '--',
-          spreadBP: '0',
-          imbalance: { bidPercent: 50, askPercent: 50 },
-          maxDepthTotal: 0,
-          bids: [],
-          asks: [],
-          empty: true,
-          timestamp: Date.now(),
-        };
-      }
-      throw err;
+  getCachedWinner(map, key) {
+    const entry = map.get(key);
+    if (!entry) return null;
+    if (Date.now() - entry.ts > PROVIDER_CACHE_TTL_MS) {
+      map.delete(key);
+      return null;
     }
+    return entry.provider;
+  }
+
+  setCachedWinner(map, key, provider) {
+    map.set(key, { provider, ts: Date.now() });
+  }
+
+  // --- Exchange Public REST Orderbook Adapters ---
+  async fetchHyperliquidBook(meta) {
+    const candidates = [meta.hlCoin];
+    if (meta.rawBase && meta.rawBase !== meta.hlCoin) candidates.push(meta.rawBase);
+    if (meta.base && !candidates.includes(meta.base)) candidates.push(meta.base);
+
+    for (const c of candidates) {
+      try {
+        const res = await axios.post(
+          HL_INFO_URL,
+          { type: 'l2Book', coin: c },
+          { headers: { 'Content-Type': 'application/json' }, timeout: 4000 }
+        );
+        const data = res.data;
+        if (data && Array.isArray(data.levels) && data.levels.length >= 2) {
+          const bids = (data.levels[0] || []).map(b => ({ price: b.px, size: b.sz, orders: b.n || 1 }));
+          const asks = (data.levels[1] || []).map(a => ({ price: a.px, size: a.sz, orders: a.n || 1 }));
+          const formatted = formatOrderbookLevels(meta.base, bids, asks, 'HYPERLIQUID');
+          if (formatted) return formatted;
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  async fetchBybitBook(meta) {
+    const symbol = `${meta.base}${meta.quote}`;
+    const cats = meta.isPerp ? ['linear', 'spot'] : ['linear', 'spot'];
+    for (const category of cats) {
+      try {
+        const res = await axios.get('https://api.bybit.com/v5/market/orderbook', {
+          params: { category, symbol, limit: 15 },
+          timeout: 4000,
+        });
+        const r = res.data && res.data.result;
+        if (r && (Array.isArray(r.b) || Array.isArray(r.a))) {
+          const bids = (r.b || []).map(([px, sz]) => ({ price: px, size: sz, orders: 1 }));
+          const asks = (r.a || []).map(([px, sz]) => ({ price: px, size: sz, orders: 1 }));
+          const formatted = formatOrderbookLevels(meta.base, bids, asks, 'BYBIT');
+          if (formatted) return formatted;
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  async fetchOkxBook(meta) {
+    const instIds = meta.isPerp
+      ? [`${meta.base}-${meta.quote}-SWAP`, `${meta.base}-${meta.quote}`]
+      : [`${meta.base}-${meta.quote}-SWAP`, `${meta.base}-${meta.quote}`];
+    for (const instId of instIds) {
+      try {
+        const res = await axios.get('https://www.okx.com/api/v5/market/books', {
+          params: { instId, sz: 15 },
+          timeout: 4000,
+        });
+        const row = res.data && Array.isArray(res.data.data) && res.data.data[0];
+        if (row && (Array.isArray(row.bids) || Array.isArray(row.asks))) {
+          const bids = (row.bids || []).map(b => ({ price: b[0], size: b[1], orders: parseInt(b[3], 10) || 1 }));
+          const asks = (row.asks || []).map(a => ({ price: a[0], size: a[1], orders: parseInt(a[3], 10) || 1 }));
+          const formatted = formatOrderbookLevels(meta.base, bids, asks, 'OKX');
+          if (formatted) return formatted;
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  async fetchMexcBook(meta) {
+    try {
+      const res = await axios.get('https://api.mexc.com/api/v3/depth', {
+        params: { symbol: `${meta.base}${meta.quote}`, limit: 15 },
+        timeout: 4000,
+      });
+      const d = res.data;
+      if (d && (Array.isArray(d.bids) || Array.isArray(d.asks))) {
+        const bids = (d.bids || []).map(([px, sz]) => ({ price: px, size: sz, orders: 1 }));
+        const asks = (d.asks || []).map(([px, sz]) => ({ price: px, size: sz, orders: 1 }));
+        return formatOrderbookLevels(meta.base, bids, asks, 'MEXC');
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  async fetchGateBook(meta) {
+    try {
+      const res = await axios.get('https://api.gateio.ws/api/v4/spot/order_book', {
+        params: { currency_pair: `${meta.base}_${meta.quote}`, limit: 15 },
+        timeout: 4000,
+      });
+      const d = res.data;
+      if (d && (Array.isArray(d.bids) || Array.isArray(d.asks))) {
+        const bids = (d.bids || []).map(([px, sz]) => ({ price: px, size: sz, orders: 1 }));
+        const asks = (d.asks || []).map(([px, sz]) => ({ price: px, size: sz, orders: 1 }));
+        return formatOrderbookLevels(meta.base, bids, asks, 'GATE');
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  async fetchBinanceBook(meta) {
+    const symbol = `${meta.base}${meta.quote}`;
+    const urls = meta.isPerp
+      ? ['https://fapi.binance.com/fapi/v1/depth', 'https://api.binance.com/api/v3/depth']
+      : ['https://api.binance.com/api/v3/depth', 'https://fapi.binance.com/fapi/v1/depth'];
+    for (const url of urls) {
+      try {
+        const res = await axios.get(url, { params: { symbol, limit: 15 }, timeout: 4000 });
+        const d = res.data;
+        if (d && (Array.isArray(d.bids) || Array.isArray(d.asks))) {
+          const bids = (d.bids || []).map(([px, sz]) => ({ price: px, size: sz, orders: 1 }));
+          const asks = (d.asks || []).map(([px, sz]) => ({ price: px, size: sz, orders: 1 }));
+          const formatted = formatOrderbookLevels(meta.base, bids, asks, 'BINANCE');
+          if (formatted) return formatted;
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  // --- Exchange Public REST Screener (5m & 15m) Adapters ---
+  async fetchHyperliquidScreener(meta) {
+    const candidates = [meta.hlCoin];
+    if (meta.rawBase && meta.rawBase !== meta.hlCoin) candidates.push(meta.rawBase);
+    if (meta.base && !candidates.includes(meta.base)) candidates.push(meta.base);
+    const nowMs = Date.now();
+
+    for (const c of candidates) {
+      try {
+        const [res5m, res15m] = await Promise.all([
+          axios.post(HL_INFO_URL, { type: 'candleSnapshot', req: { coin: c, interval: '5m', startTime: nowMs - 4 * 3600 * 1000 } }, { timeout: 4000 }),
+          axios.post(HL_INFO_URL, { type: 'candleSnapshot', req: { coin: c, interval: '15m', startTime: nowMs - 12 * 3600 * 1000 } }, { timeout: 4000 }),
+        ]);
+        const c5 = (Array.isArray(res5m.data) ? res5m.data : []).map(k => ({ open: k.o, close: k.c, volume: k.v, trades: parseInt(k.n, 10) || 0 }));
+        const c15 = (Array.isArray(res15m.data) ? res15m.data : []).map(k => ({ open: k.o, close: k.c, volume: k.v, trades: parseInt(k.n, 10) || 0 }));
+        const formatted = formatScreenerStats(meta.base, c5, c15, 'HYPERLIQUID');
+        if (formatted) return formatted;
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  async fetchBybitScreener(meta) {
+    const symbol = `${meta.base}${meta.quote}`;
+    for (const category of ['linear', 'spot']) {
+      try {
+        const [r5, r15] = await Promise.all([
+          axios.get('https://api.bybit.com/v5/market/kline', { params: { category, symbol, interval: '5', limit: 5 }, timeout: 4000 }),
+          axios.get('https://api.bybit.com/v5/market/kline', { params: { category, symbol, interval: '15', limit: 5 }, timeout: 4000 }),
+        ]);
+        // Bybit returns newest-first: [startTime, open, high, low, close, volume, turnover]
+        const mapBybit = list => (Array.isArray(list) ? list.slice().reverse() : []).map(k => ({
+          open: parseFloat(k[1]),
+          close: parseFloat(k[4]),
+          volume: parseFloat(k[5]),
+          quoteVolume: parseFloat(k[6]),
+          trades: null,
+        }));
+        const formatted = formatScreenerStats(meta.base, mapBybit(r5.data?.result?.list), mapBybit(r15.data?.result?.list), 'BYBIT');
+        if (formatted) return formatted;
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  async fetchOkxScreener(meta) {
+    for (const instId of [`${meta.base}-${meta.quote}-SWAP`, `${meta.base}-${meta.quote}`]) {
+      try {
+        const [r5, r15] = await Promise.all([
+          axios.get('https://www.okx.com/api/v5/market/candles', { params: { instId, bar: '5m', limit: 5 }, timeout: 4000 }),
+          axios.get('https://www.okx.com/api/v5/market/candles', { params: { instId, bar: '15m', limit: 5 }, timeout: 4000 }),
+        ]);
+        // OKX returns newest-first: [ts, o, h, l, c, vol, volCcy, volCcyQuote, confirm]
+        const mapOkx = list => (Array.isArray(list) ? list.slice().reverse() : []).map(k => ({
+          open: parseFloat(k[1]),
+          close: parseFloat(k[4]),
+          volume: parseFloat(k[5]),
+          quoteVolume: parseFloat(k[7]) || 0,
+          trades: null,
+        }));
+        const formatted = formatScreenerStats(meta.base, mapOkx(r5.data?.data), mapOkx(r15.data?.data), 'OKX');
+        if (formatted) return formatted;
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  async fetchMexcScreener(meta) {
+    try {
+      const symbol = `${meta.base}${meta.quote}`;
+      const [r5, r15] = await Promise.all([
+        axios.get('https://api.mexc.com/api/v3/klines', { params: { symbol, interval: '5m', limit: 5 }, timeout: 4000 }),
+        axios.get('https://api.mexc.com/api/v3/klines', { params: { symbol, interval: '15m', limit: 5 }, timeout: 4000 }),
+      ]);
+      // MEXC returns oldest-first: [openTime, o, h, l, c, vol, closeTime, quoteVol]
+      const mapMexc = list => (Array.isArray(list) ? list : []).map(k => ({
+        open: parseFloat(k[1]),
+        close: parseFloat(k[4]),
+        volume: parseFloat(k[5]),
+        quoteVolume: parseFloat(k[7]) || 0,
+        trades: null,
+      }));
+      return formatScreenerStats(meta.base, mapMexc(r5.data), mapMexc(r15.data), 'MEXC');
+    } catch (_) {}
+    return null;
+  }
+
+  async fetchGateScreener(meta) {
+    try {
+      const pair = `${meta.base}_${meta.quote}`;
+      const [r5, r15] = await Promise.all([
+        axios.get('https://api.gateio.ws/api/v4/spot/candlesticks', { params: { currency_pair: pair, interval: '5m', limit: 5 }, timeout: 4000 }),
+        axios.get('https://api.gateio.ws/api/v4/spot/candlesticks', { params: { currency_pair: pair, interval: '15m', limit: 5 }, timeout: 4000 }),
+      ]);
+      // Gate.io oldest-first: [ts, quoteVol, close, high, low, open, baseVol]
+      const mapGate = list => (Array.isArray(list) ? list : []).map(k => ({
+        open: parseFloat(k[5]),
+        close: parseFloat(k[2]),
+        volume: parseFloat(k[6]),
+        quoteVolume: parseFloat(k[1]) || 0,
+        trades: null,
+      }));
+      return formatScreenerStats(meta.base, mapGate(r5.data), mapGate(r15.data), 'GATE');
+    } catch (_) {}
+    return null;
+  }
+
+  async fetchBinanceScreener(meta) {
+    const symbol = `${meta.base}${meta.quote}`;
+    const urls = meta.isPerp
+      ? ['https://fapi.binance.com/fapi/v1/klines', 'https://api.binance.com/api/v3/klines']
+      : ['https://api.binance.com/api/v3/klines', 'https://fapi.binance.com/fapi/v1/klines'];
+    for (const url of urls) {
+      try {
+        const [r5, r15] = await Promise.all([
+          axios.get(url, { params: { symbol, interval: '5m', limit: 5 }, timeout: 4000 }),
+          axios.get(url, { params: { symbol, interval: '15m', limit: 5 }, timeout: 4000 }),
+        ]);
+        // Binance oldest-first: [openTime, o, h, l, c, vol, closeTime, quoteVol, numTrades]
+        const mapBn = list => (Array.isArray(list) ? list : []).map(k => ({
+          open: parseFloat(k[1]),
+          close: parseFloat(k[4]),
+          volume: parseFloat(k[5]),
+          quoteVolume: parseFloat(k[7]) || 0,
+          trades: parseInt(k[8], 10) || 0,
+        }));
+        const formatted = formatScreenerStats(meta.base, mapBn(r5.data), mapBn(r15.data), 'BINANCE');
+        if (formatted) return formatted;
+      } catch (_) {}
+    }
+    return null;
   }
 
   /**
-   * Fetch 5M & 15M Screener Statistics from Hyperliquid
+   * Fetch L2 Orderbook from Hyperliquid with smart multi-exchange fallback
    */
-  async getScreener(coin = 'BTC') {
-    const coinName = normalizeCoin(coin);
-    try {
-      const nowMs = Date.now();
-      const [res5m, res15m] = await Promise.all([
-        axios.post(
-          HL_INFO_URL,
-          {
-            type: 'candleSnapshot',
-            req: { coin: coinName, interval: '5m', startTime: nowMs - 4 * 3600 * 1000 },
-          },
-          { headers: { 'Content-Type': 'application/json' }, timeout: 4000 }
-        ),
-        axios.post(
-          HL_INFO_URL,
-          {
-            type: 'candleSnapshot',
-            req: { coin: coinName, interval: '15m', startTime: nowMs - 12 * 3600 * 1000 },
-          },
-          { headers: { 'Content-Type': 'application/json' }, timeout: 4000 }
-        ),
-      ]);
+  async getL2Book(coin = 'BTC', fullSymbol = '') {
+    const meta = parseSymbolMeta(coin, fullSymbol);
+    const cacheKey = (fullSymbol || meta.base).toUpperCase();
+    const cachedWinner = this.getCachedWinner(this.bookProviderCache, cacheKey);
+    const providers = getProviderOrder(meta.exchange, cachedWinner);
 
-      const candles5m = res5m.data || [];
-      const candles15m = res15m.data || [];
+    const adapters = {
+      hyperliquid: () => this.fetchHyperliquidBook(meta),
+      bybit: () => this.fetchBybitBook(meta),
+      okx: () => this.fetchOkxBook(meta),
+      mexc: () => this.fetchMexcBook(meta),
+      gate: () => this.fetchGateBook(meta),
+      binance: () => this.fetchBinanceBook(meta),
+    };
 
-      function parseCandleStats(candles) {
-        if (!candles || candles.length === 0) {
-          return { trades: '--', changePercent: '+0.00%', volume: '$0', volumeDelta: '$0' };
-        }
-        const last = candles[candles.length - 1];
-        const prev = candles.length > 1 ? candles[candles.length - 2] : last;
-
-        const open = parseFloat(last.o);
-        const close = parseFloat(last.c);
-        const chgPct = open > 0 ? ((close - open) / open) * 100 : 0;
-
-        const trades = parseInt(last.n, 10) || 0;
-        const volumeUsd = (parseFloat(last.v) || 0) * close;
-
-        const prevVolUsd = (parseFloat(prev.v) || 0) * parseFloat(prev.c);
-        const volDelta = volumeUsd - prevVolUsd;
-
-        function fmtNum(n) {
-          if (n >= 1e6) return (n / 1e6).toFixed(2) + 'm';
-          if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
-          return n.toFixed(0);
-        }
-
-        return {
-          trades: fmtNum(trades),
-          rawTrades: trades,
-          changePercent: (chgPct >= 0 ? '+' : '') + chgPct.toFixed(2) + '%',
-          rawChangePercent: chgPct,
-          volume: '$' + fmtNum(volumeUsd),
-          rawVolume: volumeUsd,
-          volumeDelta: (volDelta >= 0 ? '+$' : '-$') + fmtNum(Math.abs(volDelta)),
-          rawVolumeDelta: volDelta,
-        };
+    for (const name of providers) {
+      const result = await adapters[name]();
+      if (result && !result.empty) {
+        this.setCachedWinner(this.bookProviderCache, cacheKey, name);
+        this.bookCache[cacheKey] = result;
+        return result;
       }
-
-      const screenerData = {
-        coin: coinName,
-        m5: parseCandleStats(candles5m),
-        m15: parseCandleStats(candles15m),
-        timestamp: Date.now(),
-      };
-
-      this.screenerCache[coinName] = screenerData;
-      return screenerData;
-    } catch (err) {
-      if (this.screenerCache[coinName]) return this.screenerCache[coinName];
-      return {
-        coin: coinName,
-        m5: { trades: '--', changePercent: '0.00%', rawChangePercent: 0, volume: '--', volumeDelta: '--', rawVolumeDelta: 0 },
-        m15: { trades: '--', changePercent: '0.00%', rawChangePercent: 0, volume: '--', volumeDelta: '--', rawVolumeDelta: 0 },
-        timestamp: Date.now(),
-      };
     }
+
+    if (this.bookCache[cacheKey]) return this.bookCache[cacheKey];
+    return emptyOrderbook(meta.base, 'NONE');
+  }
+
+  /**
+   * Fetch 5M & 15M Screener Statistics with smart multi-exchange fallback
+   */
+  async getScreener(coin = 'BTC', fullSymbol = '') {
+    const meta = parseSymbolMeta(coin, fullSymbol);
+    const cacheKey = (fullSymbol || meta.base).toUpperCase();
+    const cachedWinner = this.getCachedWinner(this.screenerProviderCache, cacheKey);
+    const providers = getProviderOrder(meta.exchange, cachedWinner);
+
+    const adapters = {
+      hyperliquid: () => this.fetchHyperliquidScreener(meta),
+      bybit: () => this.fetchBybitScreener(meta),
+      okx: () => this.fetchOkxScreener(meta),
+      mexc: () => this.fetchMexcScreener(meta),
+      gate: () => this.fetchGateScreener(meta),
+      binance: () => this.fetchBinanceScreener(meta),
+    };
+
+    for (const name of providers) {
+      const result = await adapters[name]();
+      if (result) {
+        this.setCachedWinner(this.screenerProviderCache, cacheKey, name);
+        this.screenerCache[cacheKey] = result;
+        return result;
+      }
+    }
+
+    if (this.screenerCache[cacheKey]) return this.screenerCache[cacheKey];
+    return emptyScreener(meta.base, 'NONE');
   }
 
   /**
@@ -518,4 +911,8 @@ module.exports = {
   HyperliquidConnector,
   hyperliquidInstance,
   normalizeCoin,
+  parseSymbolMeta,
+  emptyOrderbook,
+  emptyScreener,
+  formatScreenerStats,
 };
