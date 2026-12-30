@@ -391,8 +391,21 @@ function getLoginPageHtml(config = {}) {
     .mobile-drawer.open a:nth-child(5) { transition-delay: 240ms; }
     .mobile-drawer.open a:nth-child(6) { transition-delay: 300ms; }
 
+    /* Full-viewport interactive dark aurora & order-flow grid canvas */
+    #hv-bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      display: block;
+    }
+
     /* Page layout container */
     main.page {
+      position: relative;
+      z-index: 2;
       width: 100%;
       max-width: 1200px;
       margin: 0 auto;
@@ -436,11 +449,30 @@ function getLoginPageHtml(config = {}) {
     }
 
     .live-dot {
+      position: relative;
       width: 8px;
       height: 8px;
       border-radius: 9999px;
       background: var(--up);
       flex-shrink: 0;
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.7);
+    }
+    .live-dot::after,
+    .brand-status-dot::after {
+      content: '';
+      position: absolute;
+      inset: -3px;
+      border-radius: 9999px;
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      animation: liveRing 2400ms var(--ease-out) infinite;
+      pointer-events: none;
+    }
+    .brand-status-dot {
+      position: relative;
+    }
+    @keyframes liveRing {
+      0% { transform: scale(0.7); opacity: 0.9; }
+      70%, 100% { transform: scale(2.1); opacity: 0; }
     }
 
     .hero-title {
@@ -456,14 +488,65 @@ function getLoginPageHtml(config = {}) {
       color: var(--ink-muted);
     }
 
+    /* Frosted glass depth + cursor-tracking radial sheen */
+    .auth-card,
+    .panel,
+    .card,
+    .ticker-card,
+    .cta-card,
+    footer.site-footer,
+    details.faq-item {
+      position: relative;
+      overflow: hidden;
+      background: rgba(16, 18, 26, 0.72);
+      backdrop-filter: blur(18px) saturate(145%);
+      -webkit-backdrop-filter: blur(18px) saturate(145%);
+    }
+
+    .auth-card::before,
+    .panel::before,
+    .card::before,
+    .ticker-card::before,
+    .cta-card::before,
+    details.faq-item::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 350ms var(--ease-out);
+      background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 20%), rgba(205, 239, 255, 0.09), transparent 65%);
+      z-index: 0;
+    }
+
+    .auth-card:hover::before,
+    .panel:hover::before,
+    .card:hover::before,
+    .ticker-card:hover::before,
+    .cta-card:hover::before,
+    details.faq-item:hover::before {
+      opacity: 1;
+    }
+
+    .auth-card > *,
+    .panel > *,
+    .card > *,
+    .ticker-card > *,
+    .cta-card > *,
+    details.faq-item > * {
+      position: relative;
+      z-index: 1;
+    }
+
     /* Auth Gateway Card (outer 24px, padding 16px -> inner 8px) */
     .auth-card {
       width: 100%;
       max-width: 520px;
       padding: 16px;
       border-radius: 24px;
-      background: var(--surface);
-      border: 1px solid var(--border);
+      border: 1px solid rgba(205, 239, 255, 0.16);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(56, 189, 248, 0.06);
       display: flex;
       flex-direction: column;
       gap: 16px;
@@ -1316,13 +1399,17 @@ function getLoginPageHtml(config = {}) {
       .reveal-word {
         opacity: 1 !important;
       }
-      .skeleton-line {
+      .skeleton-line,
+      .live-dot::after,
+      .brand-status-dot::after {
         animation: none;
+        display: none;
       }
     }
   </style>
 </head>
 <body>
+  <canvas id="hv-bg-canvas" aria-hidden="true"></canvas>
   <a href="#main-content" class="skip-link button-sm">Skip to content</a>
 
   <div class="nav-shell">
@@ -3011,6 +3098,243 @@ function getLoginPageHtml(config = {}) {
         if (spotCd) spotCd.textContent = formatCountdown(calSpotlight.date);
       }
     }, 60000);
+
+    // 9. Interactive Aurora + Order-Flow Grid Canvas Background
+    (function initBgCanvas() {
+      const canvas = document.getElementById('hv-bg-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      const gridSize = 52;
+      const mouse = { x: -9999, y: -9999, tx: -9999, ty: -9999, active: false };
+      const ripples = [];
+      const beams = [];
+
+      const orbs = [
+        { rx: 0.22, ry: 0.18, r: 420, color: [56, 189, 248], alpha: 0.16, vx: 0.00028, vy: 0.00019, phase: 0.0 },
+        { rx: 0.78, ry: 0.26, r: 460, color: [167, 139, 250], alpha: 0.14, vx: -0.00022, vy: 0.00025, phase: 2.1 },
+        { rx: 0.52, ry: 0.72, r: 440, color: [63, 242, 197], alpha: 0.10, vx: 0.00018, vy: -0.00021, phase: 4.3 },
+        { rx: 0.18, ry: 0.84, r: 360, color: [205, 239, 255], alpha: 0.08, vx: 0.00016, vy: -0.00014, phase: 1.2 }
+      ];
+
+      function spawnBeam() {
+        const horiz = Math.random() > 0.42;
+        const speed = 1.6 + Math.random() * 2.4;
+        const len = 110 + Math.random() * 140;
+        const palette = [
+          'rgba(56, 189, 248, 0.55)',
+          'rgba(63, 242, 197, 0.48)',
+          'rgba(167, 139, 250, 0.45)',
+          'rgba(205, 239, 255, 0.42)'
+        ];
+        const col = palette[Math.floor(Math.random() * palette.length)];
+        if (horiz) {
+          const row = Math.floor(Math.random() * Math.max(1, Math.floor(height / gridSize)));
+          const dir = Math.random() > 0.5 ? 1 : -1;
+          beams.push({ horiz: true, x: dir > 0 ? -len : width + len, y: row * gridSize, dir: dir, speed: speed, len: len, color: col });
+        } else {
+          const colIdx = Math.floor(Math.random() * Math.max(1, Math.floor(width / gridSize)));
+          const dir = Math.random() > 0.5 ? 1 : -1;
+          beams.push({ horiz: false, x: colIdx * gridSize, y: dir > 0 ? -len : height + len, dir: dir, speed: speed, len: len, color: col });
+        }
+      }
+
+      function resize() {
+        dpr = Math.min(2, window.devicePixelRatio || 1);
+        width = window.innerWidth || 1280;
+        height = window.innerHeight || 720;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      resize();
+      for (let i = 0; i < 8; i++) spawnBeam();
+
+      window.addEventListener('resize', resize, { passive: true });
+      if (!reduced) {
+        window.addEventListener('pointermove', function (e) {
+          mouse.tx = e.clientX;
+          mouse.ty = e.clientY;
+          mouse.active = true;
+        }, { passive: true });
+
+        window.addEventListener('pointerleave', function () {
+          mouse.active = false;
+        }, { passive: true });
+
+        window.addEventListener('pointerdown', function (e) {
+          if (ripples.length > 5) ripples.shift();
+          ripples.push({ x: e.clientX, y: e.clientY, r: 8, maxR: 260, alpha: 0.42 });
+        }, { passive: true });
+
+        // Track card radial sheen coordinates
+        const sheenCards = document.querySelectorAll('.auth-card, .panel, .card, .ticker-card, .cta-card, details.faq-item');
+        sheenCards.forEach(function (card) {
+          card.addEventListener('pointermove', function (e) {
+            const rect = card.getBoundingClientRect();
+            const mx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100;
+            const my = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 100;
+            card.style.setProperty('--mx', mx.toFixed(1) + '%');
+            card.style.setProperty('--my', my.toFixed(1) + '%');
+          }, { passive: true });
+        });
+      }
+
+      function drawFrame(now) {
+        const t = now * 0.001;
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = '#03050A';
+        ctx.fillRect(0, 0, width, height);
+
+        // 1. Volumetric drifting aurora orbs
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < orbs.length; i++) {
+          const o = orbs[i];
+          const ox = (o.rx + Math.sin(t * 0.22 + o.phase) * 0.08) * width;
+          const oy = (o.ry + Math.cos(t * 0.18 + o.phase * 1.3) * 0.07) * height;
+          const grad = ctx.createRadialGradient(ox, oy, 0, ox, oy, o.r);
+          grad.addColorStop(0, 'rgba(' + o.color[0] + ',' + o.color[1] + ',' + o.color[2] + ',' + o.alpha + ')');
+          grad.addColorStop(0.5, 'rgba(' + o.color[0] + ',' + o.color[1] + ',' + o.color[2] + ',' + (o.alpha * 0.28).toFixed(3) + ')');
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(ox, oy, o.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Smooth cursor tracking
+        if (mouse.active) {
+          if (mouse.x < -1000) { mouse.x = mouse.tx; mouse.y = mouse.ty; }
+          mouse.x += (mouse.tx - mouse.x) * 0.14;
+          mouse.y += (mouse.ty - mouse.y) * 0.14;
+        } else {
+          mouse.x += (-9999 - mouse.x) * 0.04;
+          mouse.y += (-9999 - mouse.y) * 0.04;
+        }
+
+        // 2. Subtle architectural grid lines
+        ctx.strokeStyle = 'rgba(205, 239, 255, 0.045)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = 0; x <= width; x += gridSize) {
+          ctx.moveTo(x + 0.5, 0);
+          ctx.lineTo(x + 0.5, height);
+        }
+        for (let y = 0; y <= height; y += gridSize) {
+          ctx.moveTo(0, y + 0.5);
+          ctx.lineTo(width, y + 0.5);
+        }
+        ctx.stroke();
+
+        // 3. Illuminated grid intersection nodes & cursor spotlight filaments
+        const spotR = 230;
+        const spotRSq = spotR * spotR;
+        for (let x = gridSize; x < width; x += gridSize) {
+          for (let y = gridSize; y < height; y += gridSize) {
+            const dx = x - mouse.x;
+            const dy = y - mouse.y;
+            const dSq = dx * dx + dy * dy;
+            if (mouse.active && dSq < spotRSq) {
+              const k = 1 - Math.sqrt(dSq) / spotR;
+              ctx.fillStyle = 'rgba(205, 239, 255, ' + (0.14 + k * 0.55).toFixed(3) + ')';
+              ctx.beginPath();
+              ctx.arc(x, y, 1.3 + k * 1.4, 0, Math.PI * 2);
+              ctx.fill();
+              if (dSq < 140 * 140) {
+                ctx.strokeStyle = 'rgba(56, 189, 248, ' + (k * 0.24).toFixed(3) + ')';
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(mouse.x, mouse.y);
+                ctx.stroke();
+              }
+            } else {
+              ctx.fillStyle = 'rgba(205, 239, 255, 0.10)';
+              ctx.fillRect(x - 0.5, y - 0.5, 2, 2);
+            }
+          }
+        }
+
+        // 4. Live order-flow light beams gliding along grid tracks
+        for (let i = beams.length - 1; i >= 0; i--) {
+          const b = beams[i];
+          if (!reduced) {
+            if (b.horiz) b.x += b.dir * b.speed;
+            else b.y += b.dir * b.speed;
+          }
+          let grad;
+          if (b.horiz) {
+            grad = ctx.createLinearGradient(b.x, b.y, b.x - b.dir * b.len, b.y);
+            grad.addColorStop(0, b.color);
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(b.x, b.y + 0.5);
+            ctx.lineTo(b.x - b.dir * b.len, b.y + 0.5);
+            ctx.stroke();
+            if (b.x > width + b.len + 40 || b.x < -b.len - 40) {
+              beams.splice(i, 1);
+              spawnBeam();
+            }
+          } else {
+            grad = ctx.createLinearGradient(b.x, b.y, b.x, b.y - b.dir * b.len);
+            grad.addColorStop(0, b.color);
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(b.x + 0.5, b.y);
+            ctx.lineTo(b.x + 0.5, b.y - b.dir * b.len);
+            ctx.stroke();
+            if (b.y > height + b.len + 40 || b.y < -b.len - 40) {
+              beams.splice(i, 1);
+              spawnBeam();
+            }
+          }
+        }
+
+        // 5. Soft click shockwave ripples
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          rp.r += 5.5;
+          rp.alpha *= 0.94;
+          if (rp.r >= rp.maxR || rp.alpha < 0.015) {
+            ripples.splice(i, 1);
+            continue;
+          }
+          ctx.strokeStyle = 'rgba(205, 239, 255, ' + rp.alpha.toFixed(3) + ')';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      if (reduced) {
+        drawFrame(0);
+        return;
+      }
+
+      let rafId = null;
+      function loop(now) {
+        if (!document.hidden) {
+          drawFrame(now);
+        }
+        rafId = window.requestAnimationFrame(loop);
+      }
+      rafId = window.requestAnimationFrame(loop);
+      window.addEventListener('beforeunload', function () {
+        if (rafId !== null) window.cancelAnimationFrame(rafId);
+      });
+    })();
   </script>
 </body>
 </html>`;
