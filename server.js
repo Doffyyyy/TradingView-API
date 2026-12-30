@@ -382,6 +382,7 @@ const htmlContent = `<!DOCTYPE html>
   <script src="/public/replayStudio.js"></script>
   <script src="/public/multiChart.js"></script>
   <script src="/public/chartScannerOverlay.js?v=5"></script>
+  <script src="/public/orderbookCanvas.js?v=1"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
@@ -2809,48 +2810,28 @@ const htmlContent = `<!DOCTYPE html>
             </div>
           </div>
 
-          <!-- Block 3: L2 Orderbook -->
+          <!-- Block 3: L2 Orderbook (60fps High-DPI Canvas) -->
           <div class="dock-block" id="dock-block-orderbook">
-            <div class="dock-block-header">
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <span>L2 Orderbook</span>
-                <span id="ob-coin-badge" style="font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-secondary); font-weight: 600;">BTC</span>
+            <div class="dock-block-header" style="gap: 4px; flex-wrap: nowrap;">
+              <div style="display: flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap;">
+                <span>Orderbook</span>
+                <span id="ob-coin-badge" style="font-size: 10px; padding: 1px 5px; border-radius: 4px; background: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-secondary); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 96px;">BTC</span>
               </div>
-              <div style="font-size: 11px; color: var(--text-muted); font-weight: 500;">Tick: <strong>1</strong></div>
+              <span id="ob-live-rate" style="font-size: 9.5px; padding: 1px 5px; border-radius: 999px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(52, 211, 153, 0.30); color: #34d399; font-weight: 600; white-space: nowrap; flex-shrink: 0;">● LIVE</span>
             </div>
 
-            <!-- Table Header -->
-            <div style="display: flex; justify-content: space-between; padding: 4px 6px; font-size: 11px; color: var(--text-muted); border-bottom: 1px solid var(--border-color); font-weight: 500;">
-              <span>Price (USDC)</span>
-              <span>Size</span>
-              <span>Total</span>
+            <!-- Fixed Table Header -->
+            <div style="display: grid; grid-template-columns: 1fr 0.72fr 0.72fr; padding: 4px 6px; font-size: 10.5px; color: var(--text-muted); border-bottom: 1px solid var(--border-color); font-weight: 600; letter-spacing: 0.02em;">
+              <span>PRICE</span>
+              <span style="text-align: right;">AMOUNT</span>
+              <span style="text-align: right;">TOTAL</span>
             </div>
 
-            <!-- Asks Container -->
-            <div id="ob-asks-list" style="display: flex; flex-direction: column; justify-content: flex-end; height: 114px; overflow: hidden; margin-top: 2px;"></div>
-
-            <!-- Center Spread Bar & Mid Price -->
-            <div class="ob-spread-bar">
-              <div style="display: flex; align-items: center; gap: 4px;">
-                <span id="ob-spread-val" style="font-weight: 600; color: var(--text-primary);">Spread --</span>
-                <span id="ob-spread-bp" style="color: var(--text-muted); font-size: 11px;">(--BP)</span>
-              </div>
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <span id="dock-market-price" style="font-size: 12px; font-weight: 600; color: #34d399; font-variant-numeric: tabular-nums;">--</span>
-                <span id="ob-max-depth" style="font-weight: 500; color: var(--text-muted); font-size: 11px;">Max --</span>
-              </div>
+            <!-- High-DPI Single Canvas Orderbook -->
+            <div id="ob-canvas-wrap" style="position: relative; width: 100%; height: 316px; margin-top: 2px; border-radius: 6px; overflow: hidden; background: rgba(5, 7, 12, 0.32);">
+              <canvas id="ob-live-canvas" style="display: block; width: 100%; height: 100%; cursor: pointer;"></canvas>
             </div>
-            
-            <div class="ob-ratio-bar">
-              <div id="ob-ratio-bid" class="ob-ratio-bid" style="width: 50%;"></div>
-            </div>
-            <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin: 3px 0 4px 0; font-variant-numeric: tabular-nums;">
-              <span>Bid <strong id="ob-bid-pct" style="color: #34d399;">50%</strong></span>
-              <span>Ask <strong id="ob-ask-pct" style="color: #f87171;">50%</strong></span>
-            </div>
-
-            <!-- Bids Container -->
-            <div id="ob-bids-list" style="display: flex; flex-direction: column; height: 114px; overflow: hidden;"></div>
+            <span id="dock-market-price" style="display: none;">--</span>
           </div>
 
           <!-- Block 4: Trade Execution Dock -->
@@ -5073,6 +5054,9 @@ const htmlContent = `<!DOCTYPE html>
       }
       updateExecutionLabels();
       updateProviewTitle(c, currentDockPrice > 0 ? currentDockPrice : null, pricesCache[sym]?.change);
+      if (window.hyperviewOrderbook && typeof window.hyperviewOrderbook.setSymbol === 'function') {
+        window.hyperviewOrderbook.setSymbol(sym, c);
+      }
       if (typeof subscribeHlWebSocket === 'function') subscribeHlWebSocket(c);
       if (typeof updateDockData === 'function') updateDockData();
       if (typeof updateTickerBar === 'function') updateTickerBar(c);
@@ -8274,87 +8258,46 @@ const htmlContent = `<!DOCTYPE html>
 
     // syncDockCoin is defined at the top scope
 
-    // --- Hyperliquid Realtime WebSocket Streaming Engine ---
-    function renderOrderbookData(bids, asks, bestAsk, bestBid) {
+    // --- Hyperliquid / Multi-Exchange 60fps Canvas Orderbook Engine ---
+    function initCanvasOrderbook() {
+      if (window.hyperviewOrderbook || !window.HyperviewOrderbook) return;
+      const canvasEl = document.getElementById('ob-live-canvas');
+      if (!canvasEl) return;
+      window.hyperviewOrderbook = new window.HyperviewOrderbook(canvasEl, {
+        formatPrice: formatTokenPrice,
+        onSelectPrice: function (price) {
+          const inp = document.getElementById('input-exec-price');
+          if (inp) inp.value = price;
+          const limBtn = document.getElementById('btn-ord-limit');
+          if (limBtn) limBtn.click();
+          if (typeof updateExecutionLabels === 'function') updateExecutionLabels();
+        },
+        onMidPrice: function (px) {
+          if (px > 0) {
+            currentDockPrice = px;
+            if (typeof updateExecutionLabels === 'function') updateExecutionLabels();
+          }
+        },
+      });
+    }
+    initCanvasOrderbook();
+
+    function renderOrderbookData(bids, asks, bestAsk, bestBid, sourceName, fromWs) {
       if (!bids || !asks) return;
+      initCanvasOrderbook();
       if (bestAsk || bestBid) {
         currentDockPrice = bestAsk || bestBid || currentDockPrice;
-        const mktPriceEl = document.getElementById('dock-market-price');
-        if (mktPriceEl) mktPriceEl.textContent = '$' + formatTokenPrice(currentDockPrice);
       }
-
-      const asksEl = document.getElementById('ob-asks-list');
-      if (asksEl && asks.length > 0) {
-        let htmlAsks = '';
-        const sliceAsks = asks.slice(-6);
-        for (let i = 0; i < sliceAsks.length; i++) {
-          const a = sliceAsks[i];
-          const pxStr = formatTokenPrice(a.price);
-          const szStr = a.size >= 1 ? a.size.toFixed(2) : a.size.toFixed(4);
-          const totStr = a.total >= 1 ? a.total.toFixed(2) : a.total.toFixed(3);
-          const w = a.depthPercent || 0;
-          htmlAsks += '<div class="ob-row" data-price="' + a.price + '">' +
-            '<div class="ob-bg ob-bg-ask" style="width: ' + w + '%;"></div>' +
-            '<span class="ob-cell-price val-red">' + pxStr + '</span>' +
-            '<span class="ob-cell" style="color: #fff;">' + szStr + '</span>' +
-            '<span class="ob-cell" style="color: var(--text-secondary);">' + totStr + '</span>' +
-          '</div>';
-        }
-        asksEl.innerHTML = htmlAsks;
+      if (window.hyperviewOrderbook) {
+        window.hyperviewOrderbook.update({
+          bids,
+          asks,
+          bestAsk,
+          bestBid,
+          source: sourceName || activeDockBookSource,
+          fromWs: Boolean(fromWs),
+        });
       }
-
-      const bidsEl = document.getElementById('ob-bids-list');
-      if (bidsEl && bids.length > 0) {
-        let htmlBids = '';
-        const sliceBids = bids.slice(0, 6);
-        for (let i = 0; i < sliceBids.length; i++) {
-          const bid = sliceBids[i];
-          const pxStr = formatTokenPrice(bid.price);
-          const szStr = bid.size >= 1 ? bid.size.toFixed(2) : bid.size.toFixed(4);
-          const totStr = bid.total >= 1 ? bid.total.toFixed(2) : bid.total.toFixed(3);
-          const w = bid.depthPercent || 0;
-          htmlBids += '<div class="ob-row" data-price="' + bid.price + '">' +
-            '<div class="ob-bg ob-bg-bid" style="width: ' + w + '%;"></div>' +
-            '<span class="ob-cell-price val-green">' + pxStr + '</span>' +
-            '<span class="ob-cell" style="color: #fff;">' + szStr + '</span>' +
-            '<span class="ob-cell" style="color: var(--text-secondary);">' + totStr + '</span>' +
-          '</div>';
-        }
-        bidsEl.innerHTML = htmlBids;
-      }
-
-      if (asks.length > 0 && bids.length > 0) {
-        const topAsk = asks[asks.length - 1].price;
-        const topBid = bids[0].price;
-        const spread = Math.max(0, topAsk - topBid);
-        const spreadBP = topBid > 0 ? ((spread / topBid) * 10000).toFixed(2) : '0';
-
-        const totBid = bids.reduce((acc, b) => acc + b.size, 0);
-        const totAsk = asks.reduce((acc, a) => acc + a.size, 0);
-        const totalVol = Math.max(0.0001, totBid + totAsk);
-        const bidPct = Math.round((totBid / totalVol) * 100);
-        const askPct = 100 - bidPct;
-
-        const maxDepth = Math.max(
-          bids.length > 0 ? bids[bids.length - 1].total || totBid : 0,
-          asks.length > 0 ? asks[0].total || totAsk : 0
-        );
-
-        const spValEl = document.getElementById('ob-spread-val');
-        if (spValEl) spValEl.textContent = 'SPREAD ' + (spread >= 1 ? spread.toFixed(2) : spread.toFixed(4));
-        const spBpEl = document.getElementById('ob-spread-bp');
-        if (spBpEl) spBpEl.textContent = '(' + spreadBP + 'BP)';
-        const maxD = document.getElementById('ob-max-depth');
-        if (maxD) maxD.textContent = maxDepth >= 1000 ? (maxDepth / 1000).toFixed(1) + 'K' : maxDepth.toFixed(2);
-
-        const bidPctEl = document.getElementById('ob-bid-pct');
-        if (bidPctEl) bidPctEl.textContent = bidPct + '%';
-        const askPctEl = document.getElementById('ob-ask-pct');
-        if (askPctEl) askPctEl.textContent = askPct + '%';
-        const ratioBid = document.getElementById('ob-ratio-bid');
-        if (ratioBid) ratioBid.style.width = bidPct + '%';
-      }
-
       updateExecutionLabels();
     }
 
@@ -8435,8 +8378,10 @@ const htmlContent = `<!DOCTYPE html>
             if (!msg || !msg.channel) return;
 
             // 1. L2 Orderbook stream: channel 'l2Book' (supports both Hyperliquid main dex AND HIP-3 xyz US stocks/indices/commodities)
+            // Skip if a dedicated direct CEX WS (Binance 100ms / Bybit / OKX) owns the canvas orderbook
             const activeHlTarget = resolveClientHlCoin(currentDockCoin, currentSymbol);
-            if (msg.channel === 'l2Book' && msg.data && (activeDockBookSource === 'HYPERLIQUID' || activeDockBookSource === 'HL-XYZ') && msg.data.coin === activeHlTarget) {
+            const hasDirectCex = window.hyperviewOrderbook && window.hyperviewOrderbook.hasDirectCexStream();
+            if (!hasDirectCex && msg.channel === 'l2Book' && msg.data && (activeDockBookSource === 'HYPERLIQUID' || activeDockBookSource === 'HL-XYZ') && msg.data.coin === activeHlTarget) {
               const data = msg.data;
               if (data.levels && Array.isArray(data.levels) && data.levels.length >= 2) {
                 lastHlWsBookTs = Date.now();
@@ -8463,16 +8408,12 @@ const htmlContent = `<!DOCTYPE html>
                   asks[i].total = cumAsk;
                 }
                 const maxVol = Math.max(cumBid, cumAsk, 0.0001);
-                bids.forEach(b => { b.depthPercent = Math.min(100, Math.round((b.total / maxVol) * 100)); });
-                asks.forEach(a => { a.depthPercent = Math.min(100, Math.round((a.total / maxVol) * 100)); });
+                bids.forEach(b => { b.depthPercent = Math.min(100, (b.total / maxVol) * 100); });
+                asks.forEach(a => { a.depthPercent = Math.min(100, (a.total / maxVol) * 100); });
 
                 const bestAsk = asks.length > 0 ? asks[asks.length - 1].price : null;
                 const bestBid = bids.length > 0 ? bids[0].price : null;
-                const obBadge = document.getElementById('ob-coin-badge');
-                if (obBadge) {
-                  obBadge.textContent = activeDockBookSource === 'HL-XYZ' ? (currentDockCoin + ' · HL-XYZ') : currentDockCoin;
-                }
-                scheduleOrderbookRender(bids, asks, bestAsk, bestBid);
+                renderOrderbookData(bids, asks, bestAsk, bestBid, activeDockBookSource, true);
                 const midPx = (bestAsk && bestBid) ? (bestAsk + bestBid) / 2 : (bestAsk || bestBid);
                 if (midPx && !isClientHip3Symbol(currentSymbol) && typeof syncLivePriceToWatchlist === 'function') {
                   syncLivePriceToWatchlist(currentDockCoin, midPx);
@@ -8719,7 +8660,10 @@ const htmlContent = `<!DOCTYPE html>
     let dockBookPollBusy = false;
     async function updateDockBookOnly() {
       if (dockBookPollBusy || document.hidden) return;
-      // When Hyperliquid / HIP-3 WebSocket is actively streaming l2Book, skip redundant HTTP polls
+      // Skip redundant HTTP polls whenever ANY live WebSocket (Binance 100ms / Bybit / OKX / HL / HIP-3) is fresh
+      if (window.hyperviewOrderbook && window.hyperviewOrderbook.isStreamFresh(1500)) {
+        return;
+      }
       if (Date.now() - lastHlWsBookTs < 1500 && (activeDockBookSource === 'HYPERLIQUID' || activeDockBookSource === 'HL-XYZ')) {
         return;
       }
@@ -8730,13 +8674,10 @@ const htmlContent = `<!DOCTYPE html>
         const res = await fetch('/api/hyperliquid/book?coin=' + encodeURIComponent(c) + '&symbol=' + encodeURIComponent(reqSymbol));
         const b = await res.json();
         if (reqSymbol !== (currentSymbol || '')) return;
+        if (window.hyperviewOrderbook && window.hyperviewOrderbook.isStreamFresh(1500)) return;
         if (b && !b.empty && Array.isArray(b.bids) && (b.bids.length > 0 || b.asks.length > 0)) {
           activeDockBookSource = b.source || 'HYPERLIQUID';
-          const obBadge = document.getElementById('ob-coin-badge');
-          if (obBadge) {
-            obBadge.textContent = (activeDockBookSource && activeDockBookSource !== 'HYPERLIQUID') ? (c + ' · ' + activeDockBookSource) : c;
-          }
-          scheduleOrderbookRender(b.bids, b.asks, b.bestAsk, b.bestBid);
+          renderOrderbookData(b.bids, b.asks, b.bestAsk, b.bestBid, activeDockBookSource, false);
         }
       } catch (e) {
       } finally {
@@ -8748,33 +8689,23 @@ const htmlContent = `<!DOCTYPE html>
       const c = currentDockCoin;
       const reqSymbol = currentSymbol || '';
 
-      // 1. Fetch Orderbook fallback if HL/HIP-3 WebSocket hasn't pushed recently
-      if (Date.now() - lastHlWsBookTs >= 1500 || (activeDockBookSource !== 'HYPERLIQUID' && activeDockBookSource !== 'HL-XYZ')) {
+      // 1. Fetch Orderbook fallback only if no live WS stream has pushed recently
+      const streamFresh = window.hyperviewOrderbook && window.hyperviewOrderbook.isStreamFresh(1500);
+      if (!streamFresh && (Date.now() - lastHlWsBookTs >= 1500 || (activeDockBookSource !== 'HYPERLIQUID' && activeDockBookSource !== 'HL-XYZ'))) {
         try {
           const res = await fetch('/api/hyperliquid/book?coin=' + encodeURIComponent(c) + '&symbol=' + encodeURIComponent(reqSymbol));
           const b = await res.json();
           if (reqSymbol !== (currentSymbol || '')) return;
-          if (b && !b.empty && Array.isArray(b.bids) && (b.bids.length > 0 || b.asks.length > 0)) {
+          if (window.hyperviewOrderbook && window.hyperviewOrderbook.isStreamFresh(1500)) {
+            // Live WS beat HTTP response
+          } else if (b && !b.empty && Array.isArray(b.bids) && (b.bids.length > 0 || b.asks.length > 0)) {
             activeDockBookSource = b.source || 'HYPERLIQUID';
-            const obBadge = document.getElementById('ob-coin-badge');
-            if (obBadge) {
-              obBadge.textContent = (activeDockBookSource && activeDockBookSource !== 'HYPERLIQUID') ? (c + ' · ' + activeDockBookSource) : c;
-            }
-            scheduleOrderbookRender(b.bids, b.asks, b.bestAsk, b.bestBid);
+            renderOrderbookData(b.bids, b.asks, b.bestAsk, b.bestBid, activeDockBookSource, false);
           } else {
             activeDockBookSource = 'NONE';
-            const obBadge = document.getElementById('ob-coin-badge');
-            if (obBadge) obBadge.textContent = c;
-            const asksEl = document.getElementById('ob-asks-list');
-            if (asksEl) asksEl.innerHTML = '<div style="padding:10px;text-align:center;color:var(--text-secondary);font-size:11px;">No L2 orderbook available for ' + c + '</div>';
-            const bidsEl = document.getElementById('ob-bids-list');
-            if (bidsEl) bidsEl.innerHTML = '';
-            const spValEl = document.getElementById('ob-spread-val');
-            if (spValEl) spValEl.textContent = '--';
-            const spBpEl = document.getElementById('ob-spread-bp');
-            if (spBpEl) spBpEl.textContent = '';
-            const maxD = document.getElementById('ob-max-depth');
-            if (maxD) maxD.textContent = '--';
+            if (window.hyperviewOrderbook) {
+              window.hyperviewOrderbook.setEmpty('No L2 orderbook available for ' + c);
+            }
           }
         } catch (e) {}
       }
