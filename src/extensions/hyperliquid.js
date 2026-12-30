@@ -29,6 +29,7 @@ function normalizeCoin(symbolOrCoin) {
   if (s === 'XTVCBTC' || s === 'BITCOIN') return 'BTC';
   if (s === 'XTVCETH' || s === 'ETHEREUM') return 'ETH';
   if (s === 'XTVCSOL') return 'SOL';
+  if (s === 'LITL' || s === 'XTVCLITL') return 'LIT';
   return s || 'BTC';
 }
 
@@ -47,6 +48,8 @@ const HL_ALIAS_MAP = {
   '1000NEIRO': 'kNEIRO',
   DOGS: 'kDOGS',
   XBT: 'BTC',
+  LITL: 'LIT',
+  XTVCLITL: 'LIT',
 };
 
 const HL_BASE_FROM_ALIAS = {
@@ -57,6 +60,8 @@ const HL_BASE_FROM_ALIAS = {
   KLUNC: 'LUNC',
   KNEIRO: 'NEIRO',
   KDOGS: 'DOGS',
+  LITL: 'LIT',
+  XTVCLITL: 'LIT',
 };
 
 const PROVIDER_CACHE_TTL_MS = 10 * 60 * 1000;

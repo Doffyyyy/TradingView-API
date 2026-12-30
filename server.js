@@ -4999,6 +4999,7 @@ const htmlContent = `<!DOCTYPE html>
       LUNC: 'kLUNC', '1000LUNC': 'kLUNC',
       NEIRO: 'kNEIRO', '1000NEIRO': 'kNEIRO',
       DOGS: 'kDOGS', XBT: 'BTC',
+      LITL: 'LIT', XTVCLITL: 'LIT',
     };
     const CLIENT_HIP3_ALIAS_MAP = {
       SPX: 'xyz:SP500', SP500: 'xyz:SP500', 'S&P500': 'xyz:SP500',
@@ -14253,9 +14254,11 @@ const server = http.createServer(async (req, res) => {
         }
       })();
 
-      // 2.5 Direct Hyperliquid Native Ticker for HYPE
+      // 2.5 Direct Hyperliquid Native Ticker for HYPE & any HYPERLIQUID:* symbol
       const pHype = (async () => {
-        if (!symbols.some(s => s.includes('HYPE'))) return;
+        const hlSymbols = symbols.filter(s => s.toUpperCase().startsWith('HYPERLIQUID:'));
+        const wantsHype = symbols.some(s => s.toUpperCase().includes('HYPE'));
+        if (!wantsHype && hlSymbols.length === 0) return;
         try {
           const res = await axios.post(
             'https://api.hyperliquid.xyz/info',
@@ -14264,22 +14267,36 @@ const server = http.createServer(async (req, res) => {
           );
           const universe = res.data[0]?.universe || [];
           const ctxs = res.data[1] || [];
-          const idx = universe.findIndex(u => u.name === 'HYPE');
-          if (idx !== -1 && ctxs[idx]) {
-            const ctx = ctxs[idx];
+          const ctxMap = new Map();
+          for (let i = 0; i < universe.length; i++) {
+            const name = universe[i]?.name;
+            if (name && ctxs[i]) ctxMap.set(name.toUpperCase(), ctxs[i]);
+          }
+          const buildObj = (ctx) => {
             const markPx = parseFloat(ctx.markPx) || 0;
             const prevDayPx = parseFloat(ctx.prevDayPx) || markPx;
             const chgPct = prevDayPx > 0 ? ((markPx - prevDayPx) / prevDayPx) * 100 : 0;
-            const obj = {
+            return {
               close: markPx,
               change: chgPct,
               change_abs: markPx - prevDayPx,
               volume: parseFloat(ctx.dayNtlVlm) || 0,
             };
+          };
+          if (wantsHype && ctxMap.has('HYPE')) {
+            const obj = buildObj(ctxMap.get('HYPE'));
             prices['HYPERLIQUID:HYPE'] = obj;
             prices['BYBIT:HYPEUSDT'] = obj;
             prices['HYPE'] = obj;
             prices['HYPEUSD'] = obj;
+          }
+          for (const s of hlSymbols) {
+            const rawCoin = s.split(':')[1] || '';
+            const norm = normalizeCoin(rawCoin).toUpperCase();
+            const ctx = ctxMap.get(rawCoin.toUpperCase()) || ctxMap.get(norm);
+            if (ctx) {
+              prices[s] = buildObj(ctx);
+            }
           }
         } catch (e) {}
       })();
@@ -14339,25 +14356,55 @@ const server = http.createServer(async (req, res) => {
         } catch (e) {}
       })();
 
-      // 6. Dedicated accurate handler for Lighter (LITLUSD) via Bybit/Binance
+      // 6. Dedicated accurate handler for Lighter (LITLUSD / LITUSD) via Bybit with Hyperliquid fallback
       const pLitl = (async () => {
-        if (!symbols.some(s => s === 'CRYPTO:LITLUSD' || s.includes('LITL') || s.includes('LITUSD'))) return;
+        const litMatchers = symbols.filter(s => {
+          const u = String(s || '').toUpperCase();
+          return u === 'CRYPTO:LITLUSD' || u === 'LITLUSD' || u === 'LITUSD'
+            || u === 'BITSTAMP:LITUSD' || u === 'PYTH:LITUSD' || u === 'COINJAR:LITUSD'
+            || u === 'HYPERLIQUID:LIT' || u === 'BYBIT:LITUSDT'
+            || u.includes('LITL') || u.includes('LITUSD');
+        });
+        if (litMatchers.length === 0) return;
+
+        let obj = null;
         try {
           const res = await axios.get('https://api.bybit.com/v5/market/tickers?category=linear&symbol=LITUSDT', { timeout: 3000 });
           const row = res.data?.result?.list?.[0];
           if (row && row.lastPrice) {
             const close = parseFloat(row.lastPrice);
             const chg = parseFloat(row.price24hPcnt || 0) * 100;
-            const obj = {
+            obj = {
               close,
               change: chg,
               change_abs: close * (chg / 100),
               volume: parseFloat(row.volume24h || 0),
             };
-            prices['CRYPTO:LITLUSD'] = obj;
-            prices['LITLUSD'] = obj;
           }
         } catch (e) {}
+
+        if (!obj) {
+          try {
+            const t = await hyperliquidInstance.getTickerDetails('LIT');
+            if (t && t.rawLast > 0) {
+              obj = {
+                close: Number(t.rawLast),
+                change: Number(t.rawChange) || 0,
+                change_abs: Number(t.rawLast) * ((Number(t.rawChange) || 0) / 100),
+                volume: 0,
+              };
+            }
+          } catch (e) {}
+        }
+
+        if (obj) {
+          prices['CRYPTO:LITLUSD'] = obj;
+          prices['LITLUSD'] = obj;
+          prices['LITUSD'] = obj;
+          for (const s of litMatchers) {
+            prices[s] = obj;
+          }
+        }
       })();
 
       // 7. Dedicated Coinbase API handler for MONUSD
