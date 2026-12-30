@@ -382,7 +382,8 @@ const htmlContent = `<!DOCTYPE html>
   <script src="/public/replayStudio.js"></script>
   <script src="/public/multiChart.js"></script>
   <script src="/public/chartScannerOverlay.js?v=5"></script>
-  <script src="/public/orderbookCanvas.js?v=3"></script>
+  <script src="/public/orderbookCanvas.js?v=4"></script>
+  <script src="/public/biasDial.js?v=1"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
@@ -929,12 +930,433 @@ const htmlContent = `<!DOCTYPE html>
     }
     .dock-panel::-webkit-scrollbar { width: 4px; }
     .dock-panel::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 2px; }
-    #dock-block-account, #dock-block-exec { flex-shrink: 0; }
-    #dock-block-orderbook { flex: 1 1 auto; min-height: 390px; overflow: hidden; }
+    #dock-block-bias, #dock-block-exec { flex-shrink: 0; }
+    #dock-block-orderbook { flex: 1 1 auto; min-height: 260px; overflow: hidden; }
     #ob-canvas-wrap { flex: 1 1 auto; min-height: 0; height: auto !important; }
-    .dock-panel.ob-solo-mode { overflow-y: hidden; }
+    .dock-panel.ob-solo-mode, .dock-panel.bias-solo-mode { overflow-y: hidden; }
     .dock-panel.ob-solo-mode #dock-block-orderbook { flex: 1 1 auto; min-height: 0; }
     .dock-panel.ob-solo-mode #ob-canvas-wrap { flex: 1 1 auto; min-height: 0; height: auto !important; }
+    .dock-panel.bias-solo-mode #dock-block-bias { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+
+    /* Trend-workbench 3D Orbital Bias Card */
+    .bias-card {
+      position: relative;
+      isolation: isolate;
+      background: radial-gradient(ellipse at 50% 42%, rgba(20, 39, 67, 0.72), transparent 72%), #0a1423;
+      border: 1px solid #273e5c;
+      overflow: hidden;
+      padding: 8px 10px 7px;
+      gap: 5px;
+    }
+    .bias-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        linear-gradient(rgba(120, 173, 255, 0.08) 1px, transparent 1px) center / 20px 20px,
+        linear-gradient(90deg, rgba(120, 173, 255, 0.08) 1px, transparent 1px) center / 20px 20px;
+      mask-image: linear-gradient(transparent 4%, #000 32%, #000 62%, transparent 90%);
+      -webkit-mask-image: linear-gradient(transparent 4%, #000 32%, #000 62%, transparent 90%);
+    }
+    .bias-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .bias-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #52e5ff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bias-header-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .bias-tag {
+      font-family: "Cascadia Mono", Consolas, "SFMono-Regular", monospace;
+      font-size: 9.5px;
+      letter-spacing: 0.14em;
+      color: #8babc9;
+    }
+    .bias-collapse-btn {
+      width: 19px;
+      height: 19px;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
+      font-size: 11px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .bias-collapse-btn:hover {
+      background: rgba(82, 229, 255, 0.15);
+      border-color: rgba(82, 229, 255, 0.45);
+      color: #ffffff;
+    }
+    .bias-sub-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 10.5px;
+      color: #dbeafe;
+    }
+    .bias-sub-left {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 500;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bias-sub-right {
+      font-size: 10px;
+      color: #8fa8c6;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .bias-status-dot {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 999px;
+      background: #38efc5;
+      box-shadow: 0 0 8px rgba(56, 239, 197, 0.78);
+      flex-shrink: 0;
+      transition: background-color 220ms ease, box-shadow 220ms ease;
+    }
+    .bias-status-dot.bear {
+      background: #ff6489;
+      box-shadow: 0 0 8px rgba(255, 100, 137, 0.78);
+    }
+    .bias-status-dot.flat {
+      background: #7cd7ff;
+      box-shadow: 0 0 8px rgba(124, 215, 255, 0.78);
+    }
+    .bias-stage {
+      display: grid;
+      grid-template-columns: 1fr 124px 1fr;
+      align-items: center;
+      gap: 2px;
+      margin: 1px 0;
+    }
+    .bias-side {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .bias-side.short {
+      text-align: right;
+      align-items: flex-end;
+    }
+    .bias-side-lbl {
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+    .bias-side.long .bias-side-lbl,
+    .bias-side.long .bias-side-num { color: #43e7bb; }
+    .bias-side.short .bias-side-lbl,
+    .bias-side.short .bias-side-num { color: #ff718d; }
+    .bias-side-num {
+      font-family: "Cascadia Mono", Consolas, "SFMono-Regular", monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.04em;
+    }
+    .bias-side-num small {
+      font-size: 11px;
+      font-weight: 600;
+      margin-left: 1px;
+    }
+    .bias-laser {
+      position: relative;
+      height: 2px;
+      width: 100%;
+      background: #22354c;
+      border-radius: 1px;
+      overflow: hidden;
+      margin-top: 2px;
+      transition: opacity 220ms ease;
+    }
+    .bias-laser::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 44px;
+      background: linear-gradient(90deg, transparent, #46edca 60%, #eafffa);
+      transform: translateX(-48px);
+    }
+    .bias-laser.bear::after {
+      background: linear-gradient(90deg, #ffeaf0, #ff7697 40%, transparent);
+      transform: translateX(88px);
+    }
+    .bias-dial-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #bias-dial-canvas {
+      display: block;
+      width: 124px;
+      height: 124px;
+    }
+    .bias-led-bar {
+      position: relative;
+      height: 5.5px;
+      border-radius: 2px;
+      display: flex;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.06);
+      mask-image: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 7px);
+      -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 7px);
+    }
+    .bias-led-bar::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 52px;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent 10%, rgba(255, 255, 255, 0.92), transparent 90%);
+      transform: translateX(-60px);
+    }
+    .bias-led-long {
+      background: linear-gradient(90deg, #10b981, #38efc5);
+      transition: width 460ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bias-led-short {
+      background: linear-gradient(90deg, #ff6489, #fb7185);
+      transition: width 460ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bias-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 9.5px;
+      color: #8fa8c6;
+      padding-top: 1px;
+    }
+    .bias-footer-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      border: none;
+      background: transparent;
+      color: #52e5ff;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: color 140ms ease;
+    }
+    .bias-footer-btn:hover { color: #a5f3fc; }
+    .bias-compact-row {
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      padding-top: 2px;
+    }
+    .bias-compact-nums {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-family: "Cascadia Mono", Consolas, "SFMono-Regular", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .bias-card.bias-compact .bias-expanded-body { display: none; }
+    .bias-card.bias-compact .bias-compact-row { display: flex; }
+    .bias-factors-drawer {
+      display: none;
+      border-top: 1px solid rgba(120, 173, 255, 0.16);
+      margin-top: 4px;
+      padding-top: 7px;
+    }
+    .bias-factors-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9.5px;
+      color: #9cb4d1;
+      margin-bottom: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .bias-factors-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .bias-factor-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .bias-factor-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+    }
+    .bias-factor-name { color: #e2e8f0; font-weight: 500; }
+    .bias-factor-val {
+      font-family: "Cascadia Mono", Consolas, "SFMono-Regular", monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 10.5px;
+    }
+    .bias-factor-track {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .bias-factor-track i {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      transition: width 380ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease;
+    }
+    .bias-factor-note {
+      font-size: 9.5px;
+      color: #8fa8c6;
+      line-height: 1.3;
+    }
+    .bias-structure-summary {
+      display: none;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin-top: 9px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(120, 173, 255, 0.16);
+    }
+    .bias-struct-cell {
+      background: rgba(5, 10, 20, 0.55);
+      border: 1px solid rgba(120, 173, 255, 0.14);
+      border-radius: 7px;
+      padding: 6px 7px;
+      min-width: 0;
+    }
+    .bias-struct-cell small {
+      display: block;
+      font-size: 9px;
+      color: #8fa8c6;
+      margin-bottom: 2px;
+    }
+    .bias-struct-cell strong {
+      display: block;
+      font-size: 11px;
+      color: #f1f5f9;
+      font-family: "Cascadia Mono", Consolas, "SFMono-Regular", monospace;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dock-panel.bias-solo-mode .bias-stage {
+      grid-template-columns: 1fr 164px 1fr;
+      margin: 10px 0 8px;
+    }
+    .dock-panel.bias-solo-mode #bias-dial-canvas {
+      width: 164px;
+      height: 164px;
+    }
+    @media (max-height: 940px) {
+      .bias-card { padding: 6px 10px 6px; gap: 4px; }
+      .bias-stage { grid-template-columns: 1fr 106px 1fr; }
+      #bias-dial-canvas { width: 106px; height: 106px; }
+      .bias-side-num { font-size: 20px; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .bias-laser::after { animation: hv-bias-laser-l 2.5s ease-in-out infinite; }
+      .bias-laser.bear::after { animation: hv-bias-laser-r 2.5s ease-in-out infinite; }
+      .bias-led-bar::after { animation: hv-bias-led-sweep 4.6s ease-in-out infinite; }
+      @keyframes hv-bias-laser-l {
+        0% { transform: translateX(-48px); opacity: 0.25; }
+        50% { opacity: 1; }
+        100% { transform: translateX(92px); opacity: 0.25; }
+      }
+      @keyframes hv-bias-laser-r {
+        0% { transform: translateX(92px); opacity: 0.25; }
+        50% { opacity: 1; }
+        100% { transform: translateX(-48px); opacity: 0.25; }
+      }
+      @keyframes hv-bias-led-sweep {
+        0% { transform: translateX(-60px); }
+        100% { transform: translateX(320px); }
+      }
+    }
+
+    /* Compact 1-Line Account Strip Inside Trade Block */
+    .trade-acc-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 4px 7px;
+      margin-bottom: 6px;
+      border-radius: 7px;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(52, 211, 153, 0.22);
+      font-size: 10.5px;
+      line-height: 1.2;
+      min-width: 0;
+    }
+    .trade-acc-stats {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .trade-acc-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 6px rgba(52, 211, 153, 0.7);
+      flex-shrink: 0;
+    }
+    .trade-acc-lbl { color: #94a3b8; font-weight: 500; }
+    .trade-acc-val { color: #f8fafc; font-weight: 600; }
+    .trade-acc-sep { color: rgba(255, 255, 255, 0.18); }
+    .trade-acc-strip .btn-wallet-connect {
+      padding: 2px 7px;
+      font-size: 10px;
+      gap: 4px;
+    }
+    .trade-acc-strip .wallet-inline-pill {
+      padding: 1px 3px 1px 6px;
+      font-size: 10px;
+      gap: 3px;
+    }
+    .trade-acc-strip .wallet-inline-icon-btn {
+      width: 17px;
+      height: 17px;
+      font-size: 9.5px;
+    }
 
     /* Top Dock Navigation Segment */
     .dock-segmented-bar {
@@ -2736,36 +3158,105 @@ const htmlContent = `<!DOCTYPE html>
           <div class="dock-segmented-bar">
             <button class="dock-seg-btn active" data-dock-tab="all">All</button>
             <button class="dock-seg-btn" data-dock-tab="orderbook">Orderbook</button>
+            <button class="dock-seg-btn" data-dock-tab="bias">Bias</button>
             <button class="dock-seg-btn" data-dock-tab="exec">Trade</button>
           </div>
 
-          <!-- Block 1: Compact Account & Inline Wallet Control -->
-          <div class="dock-block" id="dock-block-account" style="padding: 9px 10px;">
-            <div class="dock-block-header" style="margin-bottom: 7px; padding-bottom: 5px;">
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="width: 6px; height: 6px; border-radius: 50%; background: #34d399; box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);"></span>
-                <span>Account</span>
+          <!-- Block 1: Animated 3D Orbital Long/Short Bias (Ported from Trend-workbench) -->
+          <div class="dock-block bias-card" id="dock-block-bias">
+            <div class="bias-header">
+              <div class="bias-title-wrap">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#52e5ff" stroke-width="2" style="flex-shrink: 0;">
+                  <circle cx="12" cy="12" r="9"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/>
+                </svg>
+                <span>Thiên hướng Long / Short</span>
               </div>
-              <button class="btn-wallet-connect" id="btn-dock-mode-toggle" title="Connect Web3 Wallet (MetaMask, Rabby, Phantom)">
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
-                <span id="wallet-btn-label">Connect Wallet</span>
-              </button>
-              <div id="wallet-connected-bar" class="wallet-inline-pill">
-                <span id="wallet-provider-icon" style="font-size: 11px;">🦊</span>
-                <span id="wallet-address-display" style="color: #7dd3fc; font-weight: 600; font-variant-numeric: tabular-nums;">0x...</span>
-                <button class="wallet-inline-icon-btn" id="btn-copy-wallet" title="Copy address">⧉</button>
-                <button class="wallet-inline-icon-btn danger" id="btn-disconnect-hl-wallet" title="Disconnect">✕</button>
+              <div class="bias-header-right">
+                <span class="bias-tag">BIAS</span>
+                <button type="button" class="bias-collapse-btn" id="btn-bias-collapse" title="Thu gọn thành thanh mảnh">▴</button>
               </div>
             </div>
 
-            <div class="account-details-grid">
-              <div class="acc-stat-box">
-                <div class="acc-stat-lbl">Available</div>
-                <div class="acc-stat-val" id="dock-avail-bal">$0.00</div>
+            <!-- Compact Strip (visible only when collapsed) -->
+            <div class="bias-compact-row" id="bias-compact-row">
+              <div class="bias-compact-nums">
+                <span style="color: #43e7bb; font-weight: 700;">Long <span id="bias-cmp-long">89</span>%</span>
+                <span style="font-family: 'Inter', sans-serif; font-size: 9.5px; color: #8fa8c6;">Chỉ tính nến đã đóng</span>
+                <span style="color: #ff718d; font-weight: 700;"><span id="bias-cmp-short">11</span>% Short</span>
               </div>
-              <div class="acc-stat-box">
-                <div class="acc-stat-lbl">Position</div>
-                <div class="acc-stat-val" id="dock-active-pos">--</div>
+              <div class="bias-led-bar" style="height: 5px;">
+                <div class="bias-led-long" id="bias-cmp-bar-long" style="width: 89%;"></div>
+                <div class="bias-led-short" id="bias-cmp-bar-short" style="width: 11%;"></div>
+              </div>
+            </div>
+
+            <!-- Expanded 3D Compass Body -->
+            <div class="bias-expanded-body" id="bias-expanded-body">
+              <div class="bias-sub-row">
+                <span class="bias-sub-left">
+                  <i class="bias-status-dot" id="bias-status-dot"></i>
+                  <span id="bias-status-label">Đang nghiêng Long</span>
+                </span>
+                <span class="bias-sub-right">Chỉ tính nến đã đóng</span>
+              </div>
+
+              <div class="bias-stage">
+                <div class="bias-side long">
+                  <span class="bias-side-lbl">Long</span>
+                  <strong class="bias-side-num"><span id="bias-long-pct">89</span><small>%</small></strong>
+                  <div class="bias-laser" id="bias-laser-left"></div>
+                </div>
+                <div class="bias-dial-wrap">
+                  <canvas id="bias-dial-canvas" width="264" height="264"></canvas>
+                </div>
+                <div class="bias-side short">
+                  <span class="bias-side-lbl">Short</span>
+                  <strong class="bias-side-num"><span id="bias-short-pct">11</span><small>%</small></strong>
+                  <div class="bias-laser bear" id="bias-laser-right"></div>
+                </div>
+              </div>
+
+              <div class="bias-led-bar">
+                <div class="bias-led-long" id="bias-led-long" style="width: 89%;"></div>
+                <div class="bias-led-short" id="bias-led-short" style="width: 11%;"></div>
+              </div>
+
+              <div class="bias-footer">
+                <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Điểm cấu trúc · tham khảo</span>
+                <button type="button" class="bias-footer-btn" id="btn-bias-factors">
+                  <span id="bias-factors-arrow">▸</span><span>Yếu tố cấu trúc</span>
+                </button>
+              </div>
+
+              <!-- 4-Factor Breakdown (toggled in All, always visible in Bias tab) -->
+              <div class="bias-factors-drawer" id="bias-factors-drawer">
+                <div class="bias-factors-meta">
+                  <span>Điểm gốc: <strong style="color: #ecf6ff;">50%</strong> · Biên: <strong style="color: #ecf6ff;">10–90%</strong></span>
+                  <span id="bias-stat-closed" style="color: #7cd7ff;">Đang chờ nến</span>
+                </div>
+                <div class="bias-factors-list" id="bias-factors-list"></div>
+                <div class="bias-structure-summary" id="bias-structure-summary">
+                  <div class="bias-struct-cell">
+                    <small>Sóng ngắn</small>
+                    <strong id="bias-stat-strokes">--</strong>
+                  </div>
+                  <div class="bias-struct-cell">
+                    <small>Sóng chính</small>
+                    <strong id="bias-stat-segments">--</strong>
+                  </div>
+                  <div class="bias-struct-cell">
+                    <small>Vùng tích lũy</small>
+                    <strong id="bias-stat-centers">--</strong>
+                  </div>
+                  <div class="bias-struct-cell" style="grid-column: span 2;">
+                    <small>Cạnh trên ZG</small>
+                    <strong id="bias-stat-zg" style="color: #43e7bb;">--</strong>
+                  </div>
+                  <div class="bias-struct-cell">
+                    <small>Cạnh dưới ZD</small>
+                    <strong id="bias-stat-zd" style="color: #ff718d;">--</strong>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -2809,13 +3300,35 @@ const htmlContent = `<!DOCTYPE html>
             <span id="dock-market-price" style="display: none;">--</span>
           </div>
 
-          <!-- Block 3: Compact Trade Execution -->
-          <div class="dock-block" id="dock-block-exec" style="padding: 9px 10px;">
-            <div class="dock-block-header" style="margin-bottom: 7px; padding-bottom: 5px;">
+          <!-- Block 3: Compact Trade Execution (with merged 1-line Account strip) -->
+          <div class="dock-block" id="dock-block-exec" style="padding: 8px 10px;">
+            <div class="dock-block-header" style="margin-bottom: 6px; padding-bottom: 4px;">
               <span>Trade</span>
               <div class="exec-mode-seg">
                 <button class="btn active" id="btn-ord-market">Market</button>
                 <button class="btn" id="btn-ord-limit">Limit</button>
+              </div>
+            </div>
+
+            <!-- Merged 1-Line Account Strip -->
+            <div class="trade-acc-strip" id="dock-account-strip">
+              <div class="trade-acc-stats">
+                <i class="trade-acc-dot"></i>
+                <span class="trade-acc-lbl">Khả dụng</span>
+                <strong class="trade-acc-val" id="dock-avail-bal">$0.00</strong>
+                <span class="trade-acc-sep">|</span>
+                <span class="trade-acc-lbl">Vị thế</span>
+                <strong class="trade-acc-val" id="dock-active-pos">--</strong>
+              </div>
+              <button class="btn-wallet-connect" id="btn-dock-mode-toggle" title="Connect Web3 Wallet (MetaMask, Rabby, Phantom)">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+                <span id="wallet-btn-label">Ví</span>
+              </button>
+              <div id="wallet-connected-bar" class="wallet-inline-pill">
+                <span id="wallet-provider-icon" style="font-size: 10px;">🦊</span>
+                <span id="wallet-address-display" style="color: #7dd3fc; font-weight: 600; font-variant-numeric: tabular-nums;">0x...</span>
+                <button class="wallet-inline-icon-btn" id="btn-copy-wallet" title="Copy address">⧉</button>
+                <button class="wallet-inline-icon-btn danger" id="btn-disconnect-hl-wallet" title="Disconnect">✕</button>
               </div>
             </div>
 
@@ -6335,6 +6848,9 @@ const htmlContent = `<!DOCTYPE html>
       updateReactionLevelMatrix(candles);
       updateLuxAlgoOverlays(candles);
       updateEma30BandBreakout(candles);
+      if (window.hyperviewBiasDial) {
+        window.hyperviewBiasDial.updateFromCandles(candles, typeof currentSymbol !== 'undefined' ? currentSymbol : '', typeof currentTimeframe !== 'undefined' ? currentTimeframe : '');
+      }
     }
 
     function updateFiboRadar(candles) {
@@ -8892,30 +9408,40 @@ const htmlContent = `<!DOCTYPE html>
       });
     }
 
-    // --- Modular Dock Tabs Navigation (All, Orderbook, Trade) ---
+    // --- Modular Dock Tabs Navigation (All, Orderbook, Bias, Trade) ---
     document.querySelectorAll('.dock-seg-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.dock-seg-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         const tab = btn.dataset.dockTab;
         const dock = document.getElementById('trading-dock');
-        const bAcc = document.getElementById('dock-block-account');
+        const bBias = document.getElementById('dock-block-bias');
         const bOb = document.getElementById('dock-block-orderbook');
         const bExec = document.getElementById('dock-block-exec');
-        if (dock) dock.classList.toggle('ob-solo-mode', tab === 'orderbook');
+        if (dock) {
+          dock.classList.toggle('ob-solo-mode', tab === 'orderbook');
+          dock.classList.toggle('bias-solo-mode', tab === 'bias');
+        }
 
         if (tab === 'all') {
-          if (bAcc) bAcc.style.display = 'flex';
+          if (bBias) bBias.style.display = 'flex';
           if (bOb) bOb.style.display = 'flex';
           if (bExec) bExec.style.display = 'flex';
         } else if (tab === 'orderbook') {
-          if (bAcc) bAcc.style.display = 'none';
+          if (bBias) bBias.style.display = 'none';
           if (bOb) bOb.style.display = 'flex';
           if (bExec) bExec.style.display = 'none';
+        } else if (tab === 'bias') {
+          if (bBias) bBias.style.display = 'flex';
+          if (bOb) bOb.style.display = 'none';
+          if (bExec) bExec.style.display = 'none';
         } else if (tab === 'exec') {
-          if (bAcc) bAcc.style.display = 'flex';
+          if (bBias) bBias.style.display = 'none';
           if (bOb) bOb.style.display = 'none';
           if (bExec) bExec.style.display = 'flex';
+        }
+        if (window.hyperviewBiasDial) {
+          window.hyperviewBiasDial.setSoloMode(tab === 'bias');
         }
       });
     });
@@ -8984,7 +9510,7 @@ const htmlContent = `<!DOCTYPE html>
       const btnConnect = document.getElementById('btn-dock-mode-toggle');
       if (btnConnect) btnConnect.style.display = 'inline-flex';
       const btnLabel = document.getElementById('wallet-btn-label');
-      if (btnLabel) btnLabel.textContent = 'Connect Wallet';
+      if (btnLabel) btnLabel.textContent = 'Ví';
 
       const connBar = document.getElementById('wallet-connected-bar');
       if (connBar) connBar.style.display = 'none';

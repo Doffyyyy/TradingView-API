@@ -240,13 +240,13 @@
       if (!this.canvas || !this.ctx) return;
       const parent = this.canvas.parentElement || this.canvas;
       const w = Math.max(120, Math.floor(parent.clientWidth || 260));
-      const h = Math.max(220, Math.floor(parent.clientHeight || 416));
+      const h = Math.max(180, Math.floor(parent.clientHeight || 416));
       const dpr = Math.min(2, global.devicePixelRatio || 1);
       if (w === this.width && h === this.height && dpr === this.dpr) return;
       this.width = w;
       this.height = h;
       this.dpr = dpr;
-      this.rowsPerSide = Math.max(8, Math.min(20, Math.floor((h - CENTER_BAND_H) / 2 / MIN_ROW_H)));
+      this.rowsPerSide = Math.max(4, Math.min(20, Math.floor((h - CENTER_BAND_H) / 2 / MIN_ROW_H)));
       this.canvas.width = Math.floor(w * dpr);
       this.canvas.height = Math.floor(h * dpr);
       this.canvas.style.width = w + 'px';
