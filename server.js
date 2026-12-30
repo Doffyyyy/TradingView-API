@@ -3181,7 +3181,6 @@ const htmlContent = `<!DOCTYPE html>
             <div class="bias-compact-row" id="bias-compact-row">
               <div class="bias-compact-nums">
                 <span style="color: #43e7bb; font-weight: 700;">Long <span id="bias-cmp-long">89</span>%</span>
-                <span style="font-family: 'Inter', sans-serif; font-size: 9.5px; color: #8fa8c6;">Chỉ tính nến đã đóng</span>
                 <span style="color: #ff718d; font-weight: 700;"><span id="bias-cmp-short">11</span>% Short</span>
               </div>
               <div class="bias-led-bar" style="height: 5px;">
@@ -3197,7 +3196,6 @@ const htmlContent = `<!DOCTYPE html>
                   <i class="bias-status-dot" id="bias-status-dot"></i>
                   <span id="bias-status-label">Đang nghiêng Long</span>
                 </span>
-                <span class="bias-sub-right">Chỉ tính nến đã đóng</span>
               </div>
 
               <div class="bias-stage">
