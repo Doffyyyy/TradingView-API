@@ -1,12 +1,13 @@
 /**
- * Hyperview Trading Terminal: Minimalist Login & Gateway Page
+ * Hyperview Trading Terminal: Kinetic Topographic Silk Login & Gateway Page
  *
  * Design direction:
- *   - Inspired by openmarket.xyz: deep OLED canvas (#090a0e), bold tight-tracked
- *     Inter display type, iridescent-border pill CTA, and an animated multi-ribbon
- *     live market trajectory converging into a glowing focal tick node.
- *   - Inspired by @maziinspo: sparse cursor-tracking compass vector tick field
- *     baked onto the same full-bleed canvas at low opacity for tactile depth.
+ *   - 3D Kinetic Topographic Silk Terrain (<canvas id="hv-topo-canvas">):
+ *     depth-graded undulating contour ridges with translucent silk shading,
+ *     interactive cursor gravity lift & spotlight, click sonar ripples, and
+ *     subtle foreground crest glints.
+ *   - Fluxora Dark-UI live palette switcher (Orbit & Ice default,
+ *     Obsidian & Amber, Pine & Lime), persisted via localStorage.
  *
  * Preserves 100% of auth flows:
  *   - Web3 Wallet Sign-In (EIP-4361 SIWE)
@@ -17,10 +18,9 @@
 
 function getLoginPageHtml(config = {}) {
   const domain = config.domain || 'hyperview.ai.id';
-  const googleClientId = config.googleClientId || '';
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="ice">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -32,26 +32,61 @@ function getLoginPageHtml(config = {}) {
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 
   <style>
-    :root {
-      --bg: #090a0e;
-      --surface: #111217;
-      --surface-elevated: #15171e;
-      --line: rgba(255, 255, 255, 0.09);
-      --line-strong: rgba(255, 255, 255, 0.17);
-      --ink: #f4f4f6;
-      --ink-muted: #9ca3af;
-      --accent-ice: #cdefff;
-      --accent-emerald: #10b981;
+    :root,
+    :root[data-theme="ice"] {
+      --bg: #050c14;
+      --bg-deep: #091826;
+      --surface: #0b1623;
+      --surface-translucent: rgba(7, 17, 28, 0.72);
+      --line: rgba(205, 239, 255, 0.12);
+      --line-strong: rgba(205, 239, 255, 0.24);
+      --ink: #f1f8ff;
+      --ink-muted: #8ea7be;
+      --accent: #cdefff;
+      --accent-2: #3ff2c5;
+      --accent-ink: #050c14;
+      --accent-glow: rgba(205, 239, 255, 0.26);
       --text-heading: 20px;
       --text-body: 15px;
       --text-ui: 13.5px;
+    }
+
+    :root[data-theme="amber"] {
+      --bg: #0b0c10;
+      --bg-deep: #15120d;
+      --surface: #141312;
+      --surface-translucent: rgba(16, 15, 14, 0.74);
+      --line: rgba(246, 200, 95, 0.14);
+      --line-strong: rgba(246, 200, 95, 0.28);
+      --ink: #fbf8f1;
+      --ink-muted: #a69d8b;
+      --accent: #f6c85f;
+      --accent-2: #fb923c;
+      --accent-ink: #0d0e12;
+      --accent-glow: rgba(246, 200, 95, 0.26);
+    }
+
+    :root[data-theme="lime"] {
+      --bg: #071611;
+      --bg-deep: #0b241b;
+      --surface: #0d1f18;
+      --surface-translucent: rgba(8, 24, 18, 0.74);
+      --line: rgba(182, 255, 0, 0.13);
+      --line-strong: rgba(182, 255, 0, 0.26);
+      --ink: #f3fcee;
+      --ink-muted: #8fad9b;
+      --accent: #b6ff00;
+      --accent-2: #34d399;
+      --accent-ink: #071611;
+      --accent-glow: rgba(182, 255, 0, 0.24);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; background: var(--bg); }
 
     body {
-      background: var(--bg);
+      background:
+        radial-gradient(ellipse 90% 60% at 50% 0%, var(--bg-deep) 0%, var(--bg) 72%);
       color: var(--ink);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       font-size: var(--text-body);
@@ -60,10 +95,11 @@ function getLoginPageHtml(config = {}) {
       min-height: 100dvh;
       overflow-x: hidden;
       position: relative;
+      transition: background-color 280ms cubic-bezier(0.22, 1, 0.36, 1), color 280ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    /* Full-bleed living canvas (Starfield + Compass Vector Field + Aurora Trajectory Wave) */
-    #hv-aurora-canvas {
+    /* Full-bleed 3D Kinetic Topographic Silk Terrain Canvas */
+    #hv-topo-canvas {
       position: fixed;
       inset: 0;
       width: 100vw;
@@ -73,15 +109,15 @@ function getLoginPageHtml(config = {}) {
       z-index: 0;
     }
 
-    /* Subtle top-left radial vignette so display text always hits effortless contrast */
+    /* Soft directional readability veil around the headline area */
     .canvas-scrim {
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: 1;
       background:
-        radial-gradient(ellipse 64% 62% at 22% 44%, rgba(9, 10, 14, 0.72) 0%, rgba(9, 10, 14, 0.24) 62%, transparent 100%),
-        linear-gradient(180deg, rgba(9, 10, 14, 0.45) 0%, transparent 18%, transparent 78%, rgba(9, 10, 14, 0.92) 100%);
+        radial-gradient(ellipse 68% 58% at 24% 38%, rgba(5, 10, 16, 0.56) 0%, rgba(5, 10, 16, 0.14) 64%, transparent 100%),
+        linear-gradient(180deg, rgba(5, 10, 16, 0.38) 0%, transparent 24%, transparent 78%, rgba(5, 10, 16, 0.88) 100%);
     }
 
     /* Borderless Top Navigation */
@@ -102,9 +138,9 @@ function getLoginPageHtml(config = {}) {
     }
 
     header.hv-nav.scrolled {
-      background: rgba(9, 10, 14, 0.8);
-      backdrop-filter: blur(16px) saturate(140%);
-      -webkit-backdrop-filter: blur(16px) saturate(140%);
+      background: var(--surface-translucent);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
       border-bottom-color: var(--line);
     }
 
@@ -135,17 +171,18 @@ function getLoginPageHtml(config = {}) {
       font-size: 17px;
       font-weight: 700;
       letter-spacing: -0.025em;
-      color: #ffffff;
+      color: var(--ink);
     }
 
     .brand-status-dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: var(--accent-emerald);
+      background: var(--accent-2);
       cursor: pointer;
       flex-shrink: 0;
-      opacity: 0.9;
+      opacity: 0.92;
+      transition: background-color 220ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .nav-links {
@@ -160,11 +197,11 @@ function getLoginPageHtml(config = {}) {
       font-weight: 500;
       color: var(--ink-muted);
       text-decoration: none;
-      transition: color 160ms cubic-bezier(0.22, 1, 0.36, 1);
       white-space: nowrap;
+      transition: color 160ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .nav-link:hover { color: #ffffff; }
+    .nav-link:hover { color: var(--ink); }
 
     .nav-right {
       display: flex;
@@ -187,7 +224,7 @@ function getLoginPageHtml(config = {}) {
     }
 
     .nav-icon-link:hover {
-      color: #ffffff;
+      color: var(--ink);
       border-color: var(--line-strong);
       background: rgba(255, 255, 255, 0.05);
     }
@@ -196,20 +233,20 @@ function getLoginPageHtml(config = {}) {
       height: 36px;
       padding: 0 18px;
       border-radius: 999px;
-      background: #f4f4f6;
-      color: #090a0e;
+      background: var(--ink);
+      color: var(--bg);
       font-size: var(--text-ui);
       font-weight: 600;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
       white-space: nowrap;
-      transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .btn-nav-primary:hover {
-      background: #ffffff;
       transform: translateY(-1px);
+      opacity: 0.92;
     }
 
     /* Main Content Layer */
@@ -229,7 +266,7 @@ function getLoginPageHtml(config = {}) {
       flex-direction: column;
       justify-content: center;
       padding-top: 88px;
-      padding-bottom: 56px;
+      padding-bottom: 72px;
     }
 
     .hero-content {
@@ -237,24 +274,24 @@ function getLoginPageHtml(config = {}) {
     }
 
     .hero-headline {
-      font-size: clamp(2.75rem, 5.6vw, 4.75rem);
+      font-size: clamp(2.85rem, 5.8vw, 4.9rem);
       font-weight: 700;
-      line-height: 1.03;
-      letter-spacing: -0.038em;
-      color: #ffffff;
+      line-height: 1.02;
+      letter-spacing: -0.04em;
+      color: var(--ink);
       margin-bottom: 20px;
     }
 
     .hero-subhead {
       font-size: 16px;
-      line-height: 1.55;
+      line-height: 1.56;
       color: var(--ink-muted);
       max-width: 54ch;
       margin-bottom: 34px;
       font-weight: 400;
     }
 
-    /* Minimal Hairline Auth Dock (Floating directly on canvas) */
+    /* Minimal Hairline Auth Dock */
     .auth-dock {
       max-width: 540px;
     }
@@ -265,7 +302,7 @@ function getLoginPageHtml(config = {}) {
       gap: 4px;
       padding: 4px;
       border-radius: 999px;
-      background: rgba(17, 18, 23, 0.72);
+      background: var(--surface-translucent);
       border: 1px solid var(--line);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
@@ -289,11 +326,11 @@ function getLoginPageHtml(config = {}) {
       transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .tab-trigger:hover { color: #e5e7eb; }
+    .tab-trigger:hover { color: var(--ink); }
 
     .tab-trigger.active {
       background: rgba(255, 255, 255, 0.12);
-      color: #ffffff;
+      color: var(--ink);
       font-weight: 600;
     }
 
@@ -315,16 +352,14 @@ function getLoginPageHtml(config = {}) {
       flex-wrap: wrap;
     }
 
-    /* Iridescent Gradient-Border Primary Pill CTA (echoes hero aurora ribbons) */
-    .btn-iridescent {
+    /* Solid Luminous Fluxora Accent Pill CTA */
+    .btn-primary-glow {
       height: 48px;
-      padding: 0 24px;
+      padding: 0 26px;
       border-radius: 999px;
       border: 1px solid transparent;
-      background:
-        linear-gradient(rgba(13, 15, 20, 0.92), rgba(13, 15, 20, 0.92)) padding-box,
-        linear-gradient(95deg, #f59e0b 0%, #e879f9 44%, #38bdf8 76%, #cdefff 100%) border-box;
-      color: #ffffff;
+      background: var(--accent);
+      color: var(--accent-ink);
       font-family: inherit;
       font-size: var(--text-ui);
       font-weight: 600;
@@ -334,13 +369,13 @@ function getLoginPageHtml(config = {}) {
       justify-content: center;
       gap: 8px;
       white-space: nowrap;
-      box-shadow: 0 10px 30px rgba(56, 189, 248, 0.12), 0 0 24px rgba(232, 121, 249, 0.1);
-      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 10px 30px var(--accent-glow);
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .btn-iridescent:hover {
+    .btn-primary-glow:hover {
       transform: translateY(-1px);
-      box-shadow: 0 14px 36px rgba(56, 189, 248, 0.22), 0 0 32px rgba(245, 158, 11, 0.16);
+      box-shadow: 0 14px 38px var(--accent-glow);
     }
 
     .btn-ghost-pill {
@@ -348,7 +383,7 @@ function getLoginPageHtml(config = {}) {
       padding: 0 22px;
       border-radius: 999px;
       border: 1px solid var(--line-strong);
-      background: rgba(17, 18, 23, 0.56);
+      background: var(--surface-translucent);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       color: var(--ink);
@@ -364,7 +399,7 @@ function getLoginPageHtml(config = {}) {
     }
 
     .btn-ghost-pill:hover {
-      border-color: rgba(255, 255, 255, 0.32);
+      border-color: var(--accent);
       background: rgba(255, 255, 255, 0.06);
     }
 
@@ -382,20 +417,20 @@ function getLoginPageHtml(config = {}) {
       padding: 0 18px;
       border-radius: 999px;
       border: 1px solid var(--line-strong);
-      background: rgba(17, 18, 23, 0.8);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      color: #ffffff;
+      background: var(--surface-translucent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--ink);
       font-family: inherit;
       font-size: var(--text-ui);
       outline: none;
       transition: border-color 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .input-auth-field::placeholder { color: #717684; }
+    .input-auth-field::placeholder { color: var(--ink-muted); opacity: 0.75; }
     .input-auth-field:focus {
-      border-color: rgba(205, 239, 255, 0.65);
-      background: rgba(17, 18, 23, 0.96);
+      border-color: var(--accent);
+      background: var(--surface);
     }
 
     .auth-status-note {
@@ -414,19 +449,55 @@ function getLoginPageHtml(config = {}) {
       transition: color 160ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .auth-guest-inline:hover { color: #ffffff; }
+    .auth-guest-inline:hover { color: var(--ink); }
 
-    .hero-scroll-hint {
+    /* Bottom Hero Controls: Overview anchor + 3-dot Fluxora Palette Switcher */
+    .hero-bottom-bar {
       position: absolute;
       bottom: 28px;
       left: 0;
+      right: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .hero-scroll-hint {
       font-size: var(--text-ui);
       color: var(--ink-muted);
       text-decoration: none;
       transition: color 160ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .hero-scroll-hint:hover { color: #ffffff; }
+    .hero-scroll-hint:hover { color: var(--ink); }
+
+    .hv-palette-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--surface-translucent);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .hv-swatch-btn {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      padding: 0;
+      cursor: pointer;
+      outline: 2px solid transparent;
+      outline-offset: 2px;
+      transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), outline-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .hv-swatch-btn:hover { transform: scale(1.16); }
+    .hv-swatch-btn.active { outline-color: var(--ink); }
 
     /* Below-the-Fold Minimal Hairline Sections */
     .hv-section {
@@ -444,7 +515,7 @@ function getLoginPageHtml(config = {}) {
       font-size: var(--text-heading);
       font-weight: 600;
       letter-spacing: -0.02em;
-      color: #ffffff;
+      color: var(--ink);
       margin-bottom: 10px;
     }
 
@@ -467,7 +538,7 @@ function getLoginPageHtml(config = {}) {
       font-size: var(--text-heading);
       font-weight: 600;
       letter-spacing: -0.02em;
-      color: #ffffff;
+      color: var(--ink);
       margin-bottom: 12px;
     }
 
@@ -490,7 +561,8 @@ function getLoginPageHtml(config = {}) {
     .security-list li {
       font-size: var(--text-body);
       line-height: 1.5;
-      color: #d1d5db;
+      color: var(--ink);
+      opacity: 0.88;
       padding-left: 18px;
       position: relative;
     }
@@ -502,7 +574,7 @@ function getLoginPageHtml(config = {}) {
       top: 10px;
       width: 6px;
       height: 1px;
-      background: var(--accent-ice);
+      background: var(--accent);
     }
 
     .btn-text-action {
@@ -520,12 +592,14 @@ function getLoginPageHtml(config = {}) {
     }
 
     .btn-text-action:hover {
-      border-color: rgba(255, 255, 255, 0.36);
+      border-color: var(--accent);
       background: rgba(255, 255, 255, 0.05);
     }
 
     .siwe-code-box {
-      background: rgba(17, 18, 23, 0.8);
+      background: var(--surface-translucent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--line);
       border-radius: 14px;
       padding: 24px 26px;
@@ -563,14 +637,14 @@ function getLoginPageHtml(config = {}) {
       transition: color 160ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .footer-links a:hover { color: #ffffff; }
+    .footer-links a:hover { color: var(--ink); }
 
-    /* Clean Dark Glass Modals (Legal & Stealth Admin Vault) */
+    /* Clean Dark Glass Modals */
     .modal-backdrop-layer {
       position: fixed;
       inset: 0;
       z-index: 9000;
-      background: rgba(5, 6, 10, 0.78);
+      background: rgba(3, 6, 10, 0.78);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       display: none;
@@ -583,7 +657,7 @@ function getLoginPageHtml(config = {}) {
       width: 100%;
       max-width: 680px;
       max-height: 86dvh;
-      background: #0f1015;
+      background: var(--surface);
       border: 1px solid var(--line-strong);
       border-radius: 16px;
       display: flex;
@@ -604,7 +678,7 @@ function getLoginPageHtml(config = {}) {
     .modal-headline-text {
       font-size: 16px;
       font-weight: 600;
-      color: #ffffff;
+      color: var(--ink);
     }
 
     .modal-close-btn {
@@ -621,14 +695,14 @@ function getLoginPageHtml(config = {}) {
       transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .modal-close-btn:hover { color: #ffffff; border-color: var(--line-strong); }
+    .modal-close-btn:hover { color: var(--ink); border-color: var(--line-strong); }
 
     .modal-scrollable-body {
       padding: 22px 24px;
       overflow-y: auto;
       font-size: var(--text-body);
       line-height: 1.65;
-      color: #d1d5db;
+      color: var(--ink-muted);
       flex: 1;
       min-height: 0;
     }
@@ -636,17 +710,17 @@ function getLoginPageHtml(config = {}) {
     .modal-scrollable-body h3 {
       font-size: 15px;
       font-weight: 600;
-      color: #ffffff;
+      color: var(--ink);
       margin: 18px 0 6px;
     }
 
     .modal-scrollable-body h3:first-child { margin-top: 0; }
-    .modal-scrollable-body p { margin-bottom: 12px; color: var(--ink-muted); }
+    .modal-scrollable-body p { margin-bottom: 12px; }
 
     .modal-scrollable-body code {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 13px;
-      color: var(--accent-ice);
+      color: var(--accent);
     }
 
     .modal-footer-strip {
@@ -663,16 +737,16 @@ function getLoginPageHtml(config = {}) {
       padding: 0 18px;
       border-radius: 999px;
       border: none;
-      background: #f4f4f6;
-      color: #090a0e;
+      background: var(--accent);
+      color: var(--accent-ink);
       font-family: inherit;
       font-size: var(--text-ui);
       font-weight: 600;
       cursor: pointer;
-      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .btn-modal-accept:hover { background: #ffffff; }
+    .btn-modal-accept:hover { opacity: 0.9; }
 
     .contact-channel-row {
       display: flex;
@@ -686,24 +760,22 @@ function getLoginPageHtml(config = {}) {
     }
 
     .contact-channel-row:last-child { border-bottom: none; }
-    .contact-channel-row:hover { color: var(--accent-ice); }
+    .contact-channel-row:hover { color: var(--accent); }
 
-    /* Stealth Admin Vault */
     .admin-vault-dialog {
       max-width: 440px;
       border-color: rgba(248, 113, 113, 0.35);
     }
 
-    /* Toast */
     .landing-toast-pill {
       position: fixed;
       bottom: 24px;
       right: 24px;
       padding: 12px 18px;
       border-radius: 12px;
-      background: #14161c;
-      border: 1px solid var(--accent-emerald);
-      color: #ffffff;
+      background: var(--surface);
+      border: 1px solid var(--accent-2);
+      color: var(--ink);
       font-size: var(--text-ui);
       font-weight: 500;
       z-index: 10000;
@@ -722,11 +794,11 @@ function getLoginPageHtml(config = {}) {
     @media (max-width: 640px) {
       header.hv-nav { padding: 0 18px; height: 58px; }
       main.landing-main { padding: 0 18px; }
-      .hero-stage { padding-top: 84px; padding-bottom: 48px; }
-      .hero-scroll-hint { left: 0; bottom: 18px; }
+      .hero-stage { padding-top: 84px; padding-bottom: 72px; }
+      .hero-bottom-bar { bottom: 18px; }
       .email-inline-form .input-auth-field { min-width: 100%; }
-      .email-inline-form .btn-iridescent { width: 100%; }
-      .cta-row .btn-iridescent, .cta-row .btn-ghost-pill { width: 100%; justify-content: center; }
+      .email-inline-form .btn-primary-glow { width: 100%; }
+      .cta-row .btn-primary-glow, .cta-row .btn-ghost-pill { width: 100%; justify-content: center; }
       .hv-section { padding: 52px 0; }
       footer.hv-footer { flex-direction: column; align-items: flex-start; }
     }
@@ -742,7 +814,7 @@ function getLoginPageHtml(config = {}) {
   </style>
 </head>
 <body>
-  <canvas id="hv-aurora-canvas" aria-hidden="true"></canvas>
+  <canvas id="hv-topo-canvas" aria-hidden="true"></canvas>
   <div class="canvas-scrim" aria-hidden="true"></div>
 
   <header class="hv-nav" id="hv-top-nav">
@@ -782,7 +854,7 @@ function getLoginPageHtml(config = {}) {
 
           <div class="auth-pane active" id="pane-wallet" role="tabpanel">
             <div class="cta-row">
-              <button type="button" class="btn-iridescent" id="btn-login-wallet">
+              <button type="button" class="btn-primary-glow" id="btn-login-wallet">
                 <span id="btn-login-wallet-label">Connect EVM Wallet &amp; Sign In</span>
                 <span aria-hidden="true">›</span>
               </button>
@@ -794,7 +866,7 @@ function getLoginPageHtml(config = {}) {
           <div class="auth-pane" id="pane-google" role="tabpanel">
             <div class="email-inline-form">
               <input type="email" class="input-auth-field" id="login-email-input" placeholder="Enter your email address" autocomplete="email">
-              <button type="button" class="btn-iridescent" id="btn-login-email">
+              <button type="button" class="btn-primary-glow" id="btn-login-email">
                 <span>Continue</span>
                 <span aria-hidden="true">›</span>
               </button>
@@ -804,7 +876,14 @@ function getLoginPageHtml(config = {}) {
         </div>
       </div>
 
-      <a href="#overview" class="hero-scroll-hint">Overview ›</a>
+      <div class="hero-bottom-bar">
+        <a href="#overview" class="hero-scroll-hint">Overview ›</a>
+        <div class="hv-palette-switcher" role="group" aria-label="Color theme">
+          <button type="button" class="hv-swatch-btn active" data-set-theme="ice" aria-label="Orbit and Ice theme" title="Orbit &amp; Ice" style="background: #cdefff;"></button>
+          <button type="button" class="hv-swatch-btn" data-set-theme="amber" aria-label="Obsidian and Amber theme" title="Obsidian &amp; Amber" style="background: #f6c85f;"></button>
+          <button type="button" class="hv-swatch-btn" data-set-theme="lime" aria-label="Pine and Lime theme" title="Pine &amp; Lime" style="background: #b6ff00;"></button>
+        </div>
+      </div>
     </section>
 
     <section class="hv-section" id="overview">
@@ -837,14 +916,14 @@ function getLoginPageHtml(config = {}) {
           <button type="button" class="btn-text-action" onclick="openLegalModal('security-audit')">Security architecture audit</button>
         </div>
         <div class="siwe-code-box">
-          <div style="color: #9ca3af; margin-bottom: 6px;">// EIP-4361 challenge format</div>
-          <div style="color: #f4f4f6;">${domain} wants you to sign in:</div>
-          <div style="color: #cdefff;">0x71C...4e79</div>
-          <div style="margin: 10px 0; border-top: 1px solid rgba(255,255,255,0.08);"></div>
+          <div style="color: var(--ink-muted); margin-bottom: 6px;">// EIP-4361 challenge format</div>
+          <div style="color: var(--ink);">${domain} wants you to sign in:</div>
+          <div style="color: var(--accent);">0x71C...4e79</div>
+          <div style="margin: 10px 0; border-top: 1px solid var(--line);"></div>
           <div>URI: https://${domain}</div>
           <div>Version: 1 | Chain: 1</div>
           <div>Nonce: 35fd851c64c9b78e568d51b68d8a</div>
-          <div style="margin-top: 10px; color: #34d399;">// Recovered via secp256k1: valid</div>
+          <div style="margin-top: 10px; color: var(--accent-2);">// Recovered via secp256k1: valid</div>
         </div>
       </div>
     </section>
@@ -873,7 +952,7 @@ function getLoginPageHtml(config = {}) {
       </div>
       <div class="modal-scrollable-body" id="legal-modal-body"></div>
       <div class="modal-footer-strip">
-        <span style="font-size: 13px; color: #9ca3af;" id="legal-modal-foot-meta">Hyperview Compliance</span>
+        <span style="font-size: 13px; color: var(--ink-muted);" id="legal-modal-foot-meta">Hyperview Compliance</span>
         <button type="button" class="btn-modal-accept" onclick="closeLegalModal()">Close</button>
       </div>
     </div>
@@ -889,7 +968,7 @@ function getLoginPageHtml(config = {}) {
       <div class="modal-scrollable-body">
         <p style="font-size: 13.5px; margin-bottom: 14px;">Enter the configured operator master key from the server environment to authorize admin privileges.</p>
         <input type="password" id="stealth-vault-key-input" class="input-auth-field" placeholder="Master key" style="width: 100%; border-radius: 10px; margin-bottom: 12px;" onkeydown="if(event.key==='Enter') submitStealthAdminKey()">
-        <button type="button" class="btn-iridescent" id="btn-submit-vault" onclick="submitStealthAdminKey()" style="width: 100%;">Authorize</button>
+        <button type="button" class="btn-primary-glow" id="btn-submit-vault" onclick="submitStealthAdminKey()" style="width: 100%;">Authorize</button>
         <div id="vault-auth-status" style="margin-top: 12px; font-size: 13px; text-align: center; min-height: 18px;"></div>
       </div>
     </div>
@@ -901,11 +980,82 @@ function getLoginPageHtml(config = {}) {
     const HV_DOMAIN = ${JSON.stringify(domain)};
     const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    const THEME_RGB = {
+      ice: {
+        deep: [11, 37, 64],
+        mid: [63, 242, 197],
+        hi: [205, 239, 255],
+        spot: [125, 211, 252],
+        fill: [14, 48, 76],
+      },
+      amber: {
+        deep: [58, 36, 16],
+        mid: [251, 146, 60],
+        hi: [246, 200, 95],
+        spot: [251, 191, 36],
+        fill: [42, 26, 12],
+      },
+      lime: {
+        deep: [14, 52, 36],
+        mid: [52, 211, 153],
+        hi: [182, 255, 0],
+        spot: [163, 230, 53],
+        fill: [14, 47, 36],
+      },
+    };
+
+    let activeTheme = 'ice';
+    try {
+      const saved = localStorage.getItem('hv_login_theme');
+      if (saved && THEME_RGB[saved]) activeTheme = saved;
+    } catch (_) {}
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function lerpRgb(c1, c2, t) {
+      return [
+        Math.round(lerp(c1[0], c2[0], t)),
+        Math.round(lerp(c1[1], c2[1], t)),
+        Math.round(lerp(c1[2], c2[2], t)),
+      ];
+    }
+
+    const curPalette = {
+      deep: THEME_RGB[activeTheme].deep.slice(),
+      mid: THEME_RGB[activeTheme].mid.slice(),
+      hi: THEME_RGB[activeTheme].hi.slice(),
+      spot: THEME_RGB[activeTheme].spot.slice(),
+      fill: THEME_RGB[activeTheme].fill.slice(),
+    };
+
+    function applyTheme(themeKey, persist = true) {
+      if (!THEME_RGB[themeKey]) return;
+      activeTheme = themeKey;
+      document.documentElement.setAttribute('data-theme', themeKey);
+      document.querySelectorAll('.hv-swatch-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.setTheme === themeKey);
+      });
+      if (persist) {
+        try { localStorage.setItem('hv_login_theme', themeKey); } catch (_) {}
+      }
+      if (prefersReducedMotion && typeof window.__drawTopoStatic === 'function') {
+        Object.keys(curPalette).forEach(k => { curPalette[k] = THEME_RGB[themeKey][k].slice(); });
+        window.__drawTopoStatic();
+      }
+    }
+
+    applyTheme(activeTheme, false);
+    document.querySelectorAll('.hv-swatch-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        applyTheme(btn.dataset.setTheme, true);
+      });
+    });
+
     function showToast(msg, isError = false) {
       const toast = document.getElementById('landing-toast');
       if (!toast) return;
       toast.textContent = msg;
-      toast.style.borderColor = isError ? '#ef4444' : '#10b981';
+      toast.style.borderColor = isError ? '#ef4444' : 'var(--accent-2)';
       toast.style.display = 'flex';
       setTimeout(() => { toast.style.display = 'none'; }, 4000);
     }
@@ -1094,9 +1244,9 @@ function getLoginPageHtml(config = {}) {
       setTimeout(openAdminVaultModal, 300);
     }
 
-    // 4. Interactive Living Canvas (Starfield + Compass Vector Field + Aurora Trajectory Wave)
-    (function initAuroraCanvas() {
-      const canvas = document.getElementById('hv-aurora-canvas');
+    // 4. 3D Kinetic Topographic Silk Terrain Canvas
+    (function initTopoCanvas() {
+      const canvas = document.getElementById('hv-topo-canvas');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
@@ -1104,19 +1254,19 @@ function getLoginPageHtml(config = {}) {
       let w = 0;
       let h = 0;
       let dpr = 1;
-      const pointer = { x: -9999, y: -9999, nx: 0.5, ny: 0.5, active: false };
-      let stars = [];
+      const pointer = { x: -9999, y: -9999, smoothX: -9999, smoothY: -9999, active: false };
+      const ripples = [];
+      const glints = [];
       let rafId = null;
 
-      function seedStars() {
-        stars = [];
-        const count = Math.min(70, Math.max(28, Math.floor((w * h) / 22000)));
-        for (let i = 0; i < count; i++) {
-          stars.push({
-            x: Math.random() * w,
-            y: Math.random() * h,
-            r: 0.6 + Math.random() * 1.1,
-            base: 0.08 + Math.random() * 0.24,
+      function seedGlints() {
+        glints.length = 0;
+        for (let i = 0; i < 18; i++) {
+          glints.push({
+            u: Math.random(),
+            rowBias: 0.45 + Math.random() * 0.52,
+            speed: 0.015 + Math.random() * 0.025,
+            size: 1.0 + Math.random() * 1.4,
             phase: Math.random() * Math.PI * 2,
           });
         }
@@ -1131,7 +1281,6 @@ function getLoginPageHtml(config = {}) {
         canvas.style.width = w + 'px';
         canvas.style.height = h + 'px';
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        seedStars();
         if (prefersReducedMotion) drawFrame(0);
       }
 
@@ -1139,158 +1288,172 @@ function getLoginPageHtml(config = {}) {
       window.addEventListener('mousemove', (e) => {
         pointer.x = e.clientX;
         pointer.y = e.clientY;
-        pointer.nx = w > 0 ? e.clientX / w : 0.5;
-        pointer.ny = h > 0 ? e.clientY / h : 0.5;
+        if (!pointer.active) {
+          pointer.smoothX = e.clientX;
+          pointer.smoothY = e.clientY;
+        }
         pointer.active = true;
       }, { passive: true });
       window.addEventListener('mouseleave', () => { pointer.active = false; });
 
-      const RIBBONS = [
-        { width: 22, alpha: 0.24, amp: 14, freq: 1.4, phase: 0.0, stops: ['rgba(245,158,11,0)', 'rgba(245,158,11,0.55)', 'rgba(251,146,60,0.42)', 'rgba(255,255,255,0.6)'] },
-        { width: 16, alpha: 0.28, amp: 11, freq: 1.9, phase: 1.2, stops: ['rgba(232,121,249,0)', 'rgba(232,121,249,0.55)', 'rgba(192,132,252,0.5)', 'rgba(255,255,255,0.72)'] },
-        { width: 12, alpha: 0.34, amp: 9, freq: 2.3, phase: 2.6, stops: ['rgba(139,92,246,0)', 'rgba(99,102,241,0.6)', 'rgba(56,189,248,0.58)', 'rgba(255,255,255,0.85)'] },
-        { width: 10, alpha: 0.30, amp: 12, freq: 1.6, phase: 3.9, stops: ['rgba(56,189,248,0)', 'rgba(14,165,233,0.48)', 'rgba(56,189,248,0.55)', 'rgba(205,239,255,0.85)'] },
-        { width: 2, alpha: 0.85, amp: 6, freq: 2.0, phase: 0.7, stops: ['rgba(205,239,255,0)', 'rgba(244,114,182,0.55)', 'rgba(125,211,252,0.85)', 'rgba(255,255,255,0.98)'] },
-      ];
+      // Spawn physical sonar ripple on background click
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('button, a, input, select, .modal-dialog-box, header')) return;
+        if (prefersReducedMotion) return;
+        ripples.push({ x: e.clientX, y: e.clientY, born: performance.now() });
+        if (ripples.length > 5) ripples.shift();
+      });
 
-      function drawFrame(tMs) {
-        const t = tMs * 0.001;
+      function terrainY(x, baseY, depth, t) {
+        const nx = x / Math.max(1, w);
+        const ampScale = 0.35 + depth * 0.95;
+        const w1 = Math.sin(nx * 5.2 + t * 0.55 + depth * 3.1) * 34 * ampScale;
+        const w2 = Math.cos(nx * 10.6 - t * 0.38 + depth * 5.4) * 16 * ampScale;
+        const w3 = Math.sin((nx * 2.4 - depth * 1.9) * Math.PI + t * 0.25) * 26 * ampScale;
+        let y = baseY + w1 + w2 + w3;
+
+        // Interactive Gaussian gravity lift toward pointer
+        if (pointer.active) {
+          const dx = x - pointer.smoothX;
+          const dy = baseY - pointer.smoothY;
+          const d2 = dx * dx + dy * dy;
+          const r = 210;
+          if (d2 < r * r * 2.4) {
+            y -= Math.exp(-d2 / (r * r * 0.55)) * (32 + depth * 26);
+          }
+        }
+
+        // Physical click sonar ripples
+        for (let k = 0; k < ripples.length; k++) {
+          const rp = ripples[k];
+          const age = (t * 1000 - rp.born) * 0.001;
+          if (age < 0 || age > 1.8) continue;
+          const dist = Math.hypot(x - rp.x, baseY - rp.y);
+          const waveFront = age * 460;
+          const band = dist - waveFront;
+          if (Math.abs(band) < 95) {
+            const fade = Math.max(0, 1 - age / 1.8);
+            y -= Math.cos(band * 0.052) * Math.exp(-(band * band) / 1600) * 24 * fade;
+          }
+        }
+        return y;
+      }
+
+      function drawFrame(nowMs) {
+        const t = nowMs * 0.001;
+        const targetPal = THEME_RGB[activeTheme];
+        if (!prefersReducedMotion) {
+          Object.keys(curPalette).forEach(k => {
+            curPalette[k] = lerpRgb(curPalette[k], targetPal[k], 0.08);
+          });
+        }
+        if (pointer.active) {
+          pointer.smoothX = lerp(pointer.smoothX, pointer.x, 0.12);
+          pointer.smoothY = lerp(pointer.smoothY, pointer.y, 0.12);
+        }
+
+        // Prune expired ripples
+        while (ripples.length > 0 && (nowMs - ripples[0].born) > 1850) {
+          ripples.shift();
+        }
+
         ctx.clearRect(0, 0, w, h);
 
-        // Layer 1: Faint Starfield
-        for (let i = 0; i < stars.length; i++) {
-          const s = stars[i];
-          const tw = prefersReducedMotion ? 1 : (0.65 + 0.35 * Math.sin(t * 0.9 + s.phase));
-          ctx.fillStyle = 'rgba(244,244,246,' + (s.base * tw).toFixed(3) + ')';
+        // Soft spotlight glow under pointer
+        if (pointer.active) {
+          const sp = ctx.createRadialGradient(pointer.smoothX, pointer.smoothY, 0, pointer.smoothX, pointer.smoothY, 300);
+          sp.addColorStop(0, 'rgba(' + curPalette.spot.join(',') + ',0.13)');
+          sp.addColorStop(0.55, 'rgba(' + curPalette.mid.join(',') + ',0.04)');
+          sp.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = sp;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        const isMobile = w < 640;
+        const ridgeCount = isMobile ? 18 : 26;
+        const horizonY = h * (isMobile ? 0.34 : 0.25);
+        const floorY = h * 1.07;
+        const segs = isMobile ? 48 : 88;
+        const stepX = w / segs;
+
+        // Render receding perspective contour ridges from back to front
+        for (let r = 0; r < ridgeCount; r++) {
+          const frac = r / (ridgeCount - 1);
+          const depth = Math.pow(frac, 1.48); // tight at horizon, sweeping wide in foreground
+          const baseY = horizonY + (floorY - horizonY) * depth;
+
+          const col = frac < 0.55
+            ? lerpRgb(curPalette.deep, curPalette.mid, frac / 0.55)
+            : lerpRgb(curPalette.mid, curPalette.hi, (frac - 0.55) / 0.45);
+          const alpha = 0.08 + Math.pow(frac, 1.35) * 0.46;
+
           ctx.beginPath();
-          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          const y0 = terrainY(0, baseY, depth, t);
+          ctx.moveTo(0, y0);
+          for (let i = 1; i <= segs; i++) {
+            const x = i * stepX;
+            ctx.lineTo(x, terrainY(x, baseY, depth, t));
+          }
+
+          // Translucent silk layer fill on every other ridge for depth
+          if (r % 2 === 0 || r === ridgeCount - 1) {
+            ctx.save();
+            ctx.lineTo(w, h + 10);
+            ctx.lineTo(0, h + 10);
+            ctx.closePath();
+            const fGrad = ctx.createLinearGradient(0, baseY - 30, 0, baseY + 120);
+            fGrad.addColorStop(0, 'rgba(' + curPalette.fill.join(',') + ',' + (0.06 + frac * 0.20).toFixed(3) + ')');
+            fGrad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = fGrad;
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Specular contour ridge line
+          ctx.strokeStyle = 'rgba(' + col.join(',') + ',' + alpha.toFixed(3) + ')';
+          ctx.lineWidth = r % 5 === 0 ? 1.45 : (0.75 + frac * 0.55);
+          ctx.stroke();
+        }
+
+        // Expanding sonar ring highlight outlines
+        for (let k = 0; k < ripples.length; k++) {
+          const rp = ripples[k];
+          const age = (nowMs - rp.born) * 0.001;
+          if (age < 0 || age > 1.8) continue;
+          const fade = Math.max(0, 1 - age / 1.8);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(' + curPalette.hi.join(',') + ',' + (fade * 0.28).toFixed(3) + ')';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, age * 460, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Subtle luminous glints drifting along foreground crests
+        for (let i = 0; i < glints.length; i++) {
+          const g = glints[i];
+          const u = (g.u + (prefersReducedMotion ? 0 : t * g.speed)) % 1;
+          const gx = u * w;
+          const depth = Math.pow(g.rowBias, 1.48);
+          const baseY = horizonY + (floorY - horizonY) * depth;
+          const gy = terrainY(gx, baseY, depth, t);
+          const tw = prefersReducedMotion ? 0.7 : (0.35 + 0.65 * Math.sin(t * 2.2 + g.phase));
+          ctx.fillStyle = 'rgba(' + curPalette.hi.join(',') + ',' + (tw * 0.55).toFixed(3) + ')';
+          ctx.beginPath();
+          ctx.arc(gx, gy, g.size, 0, Math.PI * 2);
           ctx.fill();
         }
-
-        // Layer 2: @maziinspo-inspired Compass Vector Micro-Grid
-        const spacing = w < 640 ? 64 : 58;
-        const cols = Math.ceil(w / spacing);
-        const rows = Math.ceil(h / spacing);
-        const influenceR = 220;
-        ctx.lineWidth = 1;
-        for (let row = 0; row <= rows; row++) {
-          const gy = row * spacing + spacing * 0.5;
-          for (let col = 0; col <= cols; col++) {
-            const gx = col * spacing + spacing * 0.5;
-            let angle = -Math.PI * 0.25;
-            let opacity = 0.055;
-            if (pointer.active) {
-              const dx = pointer.x - gx;
-              const dy = pointer.y - gy;
-              const dist = Math.hypot(dx, dy);
-              if (dist < influenceR) {
-                angle = Math.atan2(dy, dx);
-                const k = 1 - dist / influenceR;
-                opacity = 0.055 + k * 0.23;
-              }
-            }
-            const half = 4.2;
-            const cx = Math.cos(angle) * half;
-            const cy = Math.sin(angle) * half;
-            ctx.strokeStyle = 'rgba(205,239,255,' + opacity.toFixed(3) + ')';
-            ctx.beginPath();
-            ctx.moveTo(gx - cx, gy - cy);
-            ctx.lineTo(gx + cx, gy + cy);
-            ctx.stroke();
-          }
-        }
-
-        // Layer 3: openmarket.xyz-inspired Multi-Ribbon Live Trajectory Wave
-        const isMobile = w < 640;
-        const endX = w * (isMobile ? 0.86 : 0.88) + (pointer.active ? (pointer.nx - 0.5) * 14 : 0);
-        const endY = h * (isMobile ? 0.20 : 0.23) + (pointer.active ? (pointer.ny - 0.5) * 10 : 0);
-        const startX = isMobile ? -w * 0.12 : w * 0.08;
-        const startY = h * (isMobile ? 0.96 : 1.04);
-        const steps = 64;
-
-        ctx.save();
-        ctx.globalCompositeOperation = 'screen';
-
-        for (let rIdx = 0; rIdx < RIBBONS.length; rIdx++) {
-          const rb = RIBBONS[rIdx];
-          const grad = ctx.createLinearGradient(startX, startY, endX, endY);
-          grad.addColorStop(0.0, rb.stops[0]);
-          grad.addColorStop(0.32, rb.stops[1]);
-          grad.addColorStop(0.76, rb.stops[2]);
-          grad.addColorStop(1.0, rb.stops[3]);
-
-          const ptsTop = [];
-          const ptsBot = [];
-          for (let i = 0; i <= steps; i++) {
-            const p = i / steps;
-            const bx = startX + (endX - startX) * p;
-            const curve = Math.pow(p, 2.35);
-            const by = startY + (endY - startY) * curve;
-            const wave = Math.sin(p * Math.PI * rb.freq + t * 0.72 + rb.phase) * rb.amp * (1 - p * 0.82);
-            const spread = (1 - Math.pow(p, 1.35)) * (rIdx - 2) * (isMobile ? 16 : 28);
-            const halfW = rb.width * (1 - p * 0.9);
-            const cy = by + wave + spread;
-            ptsTop.push([bx, cy - halfW]);
-            ptsBot.push([bx, cy + halfW]);
-          }
-
-          if (rIdx === RIBBONS.length - 1) {
-            ctx.strokeStyle = grad;
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.moveTo(ptsTop[0][0], ptsTop[0][1]);
-            for (let i = 1; i < ptsTop.length; i++) ctx.lineTo(ptsTop[i][0], ptsTop[i][1]);
-            ctx.stroke();
-          } else {
-            ctx.fillStyle = grad;
-            ctx.globalAlpha = rb.alpha;
-            ctx.beginPath();
-            ctx.moveTo(ptsTop[0][0], ptsTop[0][1]);
-            for (let i = 1; i < ptsTop.length; i++) ctx.lineTo(ptsTop[i][0], ptsTop[i][1]);
-            for (let i = ptsBot.length - 1; i >= 0; i--) ctx.lineTo(ptsBot[i][0], ptsBot[i][1]);
-            ctx.closePath();
-            ctx.fill();
-            ctx.globalAlpha = 1;
-          }
-        }
-
-        // Dotted horizontal projection line extending to the right edge
-        ctx.save();
-        ctx.setLineDash([2, 6]);
-        ctx.strokeStyle = 'rgba(205,239,255,0.22)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(endX + 8, endY);
-        ctx.lineTo(w, endY);
-        ctx.stroke();
-        ctx.restore();
-
-        // Luminous Live-Tick Focal Node
-        const pulse = prefersReducedMotion ? 0.5 : (0.5 + 0.5 * Math.sin(t * 2.1));
-        const haloR = (isMobile ? 48 : 68) + pulse * 14;
-        const halo = ctx.createRadialGradient(endX, endY, 1, endX, endY, haloR);
-        halo.addColorStop(0, 'rgba(205,239,255,0.42)');
-        halo.addColorStop(0.28, 'rgba(139,92,246,0.26)');
-        halo.addColorStop(0.65, 'rgba(232,121,249,0.08)');
-        halo.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = halo;
-        ctx.beginPath();
-        ctx.arc(endX, endY, haloR, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(endX, endY, 3.4, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.restore();
       }
+
+      window.__drawTopoStatic = () => drawFrame(0);
 
       function loop(now) {
         if (!document.hidden) drawFrame(now);
         rafId = requestAnimationFrame(loop);
       }
 
+      seedGlints();
       resize();
       if (prefersReducedMotion) {
         drawFrame(0);
