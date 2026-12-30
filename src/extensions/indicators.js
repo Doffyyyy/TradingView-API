@@ -9,6 +9,8 @@ const { stockProvider, isStockSymbol } = require('./stockProvider');
 
 function calcEMA(values, period) {
   if (values.length < period) return [];
+  const rustRes = rustBridge.calcEMA(values, period);
+  if (rustRes) return rustRes;
   const k = 2 / (period + 1);
   let ema = [values.slice(0, period).reduce((a, b) => a + b, 0) / period];
   for (let i = period; i < values.length; i++) {
@@ -19,6 +21,8 @@ function calcEMA(values, period) {
 
 function calcSMA(values, period) {
   if (values.length < period) return [];
+  const rustRes = rustBridge.calcSMA(values, period);
+  if (rustRes) return rustRes;
   const sma = [];
   let sum = 0;
   for (let i = 0; i < values.length; i++) {
@@ -31,6 +35,8 @@ function calcSMA(values, period) {
 
 function calcRSI(closes, period = 14) {
   if (closes.length < period + 1) return [];
+  const rustRes = rustBridge.calcRSI(closes, period);
+  if (rustRes) return rustRes;
   let gains = 0, losses = 0;
   for (let i = 1; i <= period; i++) {
     const diff = closes[i] - closes[i - 1];
@@ -51,6 +57,8 @@ function calcRSI(closes, period = 14) {
 
 function calcMACD(closes, fastPeriod = 12, slowPeriod = 26, signalPeriod = 9) {
   if (closes.length < slowPeriod + signalPeriod) return null;
+  const rustRes = rustBridge.calcMACD(closes, fastPeriod, slowPeriod, signalPeriod);
+  if (rustRes) return rustRes;
   const fastEMA = calcEMA(closes, fastPeriod);
   const slowEMA = calcEMA(closes, slowPeriod);
   const offset = slowPeriod - fastPeriod;
@@ -127,6 +135,8 @@ function calcSupertrend(candles, period = 10, multiplier = 3) {
 
 function calcIchimoku(candles, conversionPeriod = 9, basePeriod = 26, spanBPeriod = 52) {
   if (candles.length < spanBPeriod) return null;
+  const rustRes = rustBridge.calcIchimoku(candles, conversionPeriod, basePeriod, spanBPeriod);
+  if (rustRes) return rustRes;
   const getHL2 = (subset) => {
     let high = -Infinity, low = Infinity;
     for (const c of subset) {

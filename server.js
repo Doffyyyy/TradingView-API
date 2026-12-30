@@ -4970,6 +4970,26 @@ const htmlContent = `<!DOCTYPE html>
     let binanceWs = null;
     let binanceWsActivePair = null;
     let activeDockBookSource = 'HYPERLIQUID';
+    let lastHlWsBookTs = 0;
+    let pendingObFrame = null;
+    let pendingObPayload = null;
+
+    function scheduleOrderbookRender(bids, asks, bestAsk, bestBid) {
+      pendingObPayload = { bids, asks, bestAsk, bestBid };
+      if (pendingObFrame !== null) return;
+      const run = () => {
+        pendingObFrame = null;
+        if (!pendingObPayload) return;
+        const p = pendingObPayload;
+        pendingObPayload = null;
+        renderOrderbookData(p.bids, p.asks, p.bestAsk, p.bestBid);
+      };
+      if (typeof requestAnimationFrame === 'function') {
+        pendingObFrame = requestAnimationFrame(run);
+      } else {
+        pendingObFrame = setTimeout(run, 16);
+      }
+    }
 
     const CLIENT_HL_ALIAS_MAP = {
       PEPE: 'kPEPE', '1000PEPE': 'kPEPE',
@@ -4980,8 +5000,26 @@ const htmlContent = `<!DOCTYPE html>
       NEIRO: 'kNEIRO', '1000NEIRO': 'kNEIRO',
       DOGS: 'kDOGS', XBT: 'BTC',
     };
-    function resolveClientHlCoin(coin) {
+    const CLIENT_HIP3_ALIAS_MAP = {
+      SPX: 'xyz:SP500', SP500: 'xyz:SP500', 'S&P500': 'xyz:SP500',
+      XAU: 'xyz:GOLD', XAUUSD: 'xyz:GOLD', GOLD: 'xyz:GOLD', 'GC1!': 'xyz:GOLD',
+      SPACEX: 'xyz:SPCX', SPCX: 'xyz:SPCX',
+      ANTHROPIC: 'xyz:ANT', ANT: 'xyz:ANT',
+      GOOG: 'xyz:GOOGL',
+      BRENT: 'xyz:BRENTOIL', BRENTOIL: 'xyz:BRENTOIL',
+      USOIL: 'xyz:CL', OIL: 'xyz:CL', WTI: 'xyz:CL',
+    };
+    function isClientHip3Symbol(sym) {
+      if (!sym) return false;
+      const u = String(sym).toUpperCase();
+      return isClientNonCryptoSymbol(u) || u.startsWith('HIP3XYZ:') || u.startsWith('BTSE:');
+    }
+    function resolveClientHlCoin(coin, sym) {
       const up = String(coin || '').toUpperCase();
+      const targetSym = sym || (typeof currentSymbol !== 'undefined' ? currentSymbol : '');
+      if (targetSym && isClientHip3Symbol(targetSym)) {
+        return CLIENT_HIP3_ALIAS_MAP[up] || ('xyz:' + up);
+      }
       return CLIENT_HL_ALIAS_MAP[up] || coin;
     }
     const CLIENT_NON_HL_CEX_PREFIXES = ['BYBIT:', 'OKX:', 'MEXC:', 'GATEIO:', 'GATE:', 'BITGET:', 'COINBASE:'];
@@ -5014,7 +5052,10 @@ const htmlContent = `<!DOCTYPE html>
       else if (c.endsWith('USD')) c = c.slice(0, -3);
       c = c.replace(/^_|_$/g, '').trim() || 'BTC';
       currentDockCoin = c;
-      activeDockBookSource = isClientNonHlCexSymbol(sym) ? 'CEX' : 'HYPERLIQUID';
+      lastHlWsBookTs = 0;
+      activeDockBookSource = isClientNonHlCexSymbol(sym)
+        ? 'CEX'
+        : (isClientHip3Symbol(sym) ? 'HL-XYZ' : 'HYPERLIQUID');
 
       // Immediately reset currentDockPrice to the active token price (never leak previous token price)
       const activeClose = (typeof pricesCache !== 'undefined' && pricesCache[sym] && pricesCache[sym].close) || (lastLoadedCandle && lastLoadedCandle.close) || 0;
@@ -8392,10 +8433,12 @@ const htmlContent = `<!DOCTYPE html>
             const msg = JSON.parse(event.data);
             if (!msg || !msg.channel) return;
 
-            // 1. L2 Orderbook stream: channel 'l2Book'
-            if (msg.channel === 'l2Book' && msg.data && activeDockBookSource === 'HYPERLIQUID' && msg.data.coin === resolveClientHlCoin(currentDockCoin) && !isClientNonCryptoSymbol(currentSymbol)) {
+            // 1. L2 Orderbook stream: channel 'l2Book' (supports both Hyperliquid main dex AND HIP-3 xyz US stocks/indices/commodities)
+            const activeHlTarget = resolveClientHlCoin(currentDockCoin, currentSymbol);
+            if (msg.channel === 'l2Book' && msg.data && (activeDockBookSource === 'HYPERLIQUID' || activeDockBookSource === 'HL-XYZ') && msg.data.coin === activeHlTarget) {
               const data = msg.data;
               if (data.levels && Array.isArray(data.levels) && data.levels.length >= 2) {
+                lastHlWsBookTs = Date.now();
                 const rawBids = data.levels[0] || [];
                 const rawAsks = data.levels[1] || [];
 
@@ -8424,17 +8467,21 @@ const htmlContent = `<!DOCTYPE html>
 
                 const bestAsk = asks.length > 0 ? asks[asks.length - 1].price : null;
                 const bestBid = bids.length > 0 ? bids[0].price : null;
-                renderOrderbookData(bids, asks, bestAsk, bestBid);
+                const obBadge = document.getElementById('ob-coin-badge');
+                if (obBadge) {
+                  obBadge.textContent = activeDockBookSource === 'HL-XYZ' ? (currentDockCoin + ' · HL-XYZ') : currentDockCoin;
+                }
+                scheduleOrderbookRender(bids, asks, bestAsk, bestBid);
                 const midPx = (bestAsk && bestBid) ? (bestAsk + bestBid) / 2 : (bestAsk || bestBid);
-                if (midPx && typeof syncLivePriceToWatchlist === 'function') {
+                if (midPx && !isClientHip3Symbol(currentSymbol) && typeof syncLivePriceToWatchlist === 'function') {
                   syncLivePriceToWatchlist(currentDockCoin, midPx);
                 }
               }
             }
 
-            // 2. Realtime trades stream: channel 'trades'
-            if (msg.channel === 'trades' && Array.isArray(msg.data) && !isClientNonCryptoSymbol(currentSymbol)) {
-              const trades = msg.data.filter(t => t.coin === currentDockCoin);
+            // 2. Realtime trades stream: channel 'trades' (main dex + HIP-3 xyz)
+            if (msg.channel === 'trades' && Array.isArray(msg.data)) {
+              const trades = msg.data.filter(t => t.coin === activeHlTarget);
               if (trades.length > 0) {
                 const latestTrade = trades[trades.length - 1];
                 if (latestTrade && latestTrade.px) {
@@ -8443,7 +8490,7 @@ const htmlContent = `<!DOCTYPE html>
                   if (mktPriceEl) mktPriceEl.textContent = '$' + formatTokenPrice(currentDockPrice);
                   updateExecutionLabels();
                   if (typeof syncLivePriceToWatchlist === 'function') {
-                    syncLivePriceToWatchlist(currentDockCoin, currentDockPrice);
+                    syncLivePriceToWatchlist(isClientHip3Symbol(currentSymbol) ? currentSymbol : currentDockCoin, currentDockPrice);
                   }
                   if (typeof updateProviewTitle === 'function') updateProviewTitle(currentDockCoin, currentDockPrice);
                 }
@@ -8530,8 +8577,8 @@ const htmlContent = `<!DOCTYPE html>
 
     function subscribeHlWebSocket(coin) {
       if (typeof WebSocket === 'undefined' || typeof hlWs === 'undefined' || !hlWs || hlWs.readyState !== WebSocket.OPEN) return;
-      // Do not subscribe non-crypto indices, stocks, or non-HL CEX pairs to Hyperliquid crypto orderbook
-      if (currentSymbol && (isClientNonCryptoSymbol(currentSymbol) || isClientNonHlCexSymbol(currentSymbol))) {
+      // Only skip non-HL CEX pairs (Bybit/OKX/MEXC/Gate/Coinbase); HIP-3 xyz US stocks/indices/commodities subscribe directly!
+      if (currentSymbol && isClientNonHlCexSymbol(currentSymbol)) {
         if (hlWsActiveCoin) {
           try {
             hlWs.send(JSON.stringify({ method: 'unsubscribe', subscription: { type: 'l2Book', coin: hlWsActiveCoin } }));
@@ -8547,7 +8594,7 @@ const htmlContent = `<!DOCTYPE html>
         return;
       }
 
-      const hlCoin = resolveClientHlCoin(coin);
+      const hlCoin = resolveClientHlCoin(coin, currentSymbol);
       const hlIntervalMap = {
         '1': '1m', '3': '3m', '5': '5m', '15': '15m', '30': '30m',
         '60': '1h', '120': '2h', '240': '4h', 'D': '1d', 'W': '1w', 'M': '1M'
@@ -8668,11 +8715,16 @@ const htmlContent = `<!DOCTYPE html>
       } catch (err) {}
     }
 
-    async function updateDockData() {
+    let dockBookPollBusy = false;
+    async function updateDockBookOnly() {
+      if (dockBookPollBusy || document.hidden) return;
+      // When Hyperliquid / HIP-3 WebSocket is actively streaming l2Book, skip redundant HTTP polls
+      if (Date.now() - lastHlWsBookTs < 1500 && (activeDockBookSource === 'HYPERLIQUID' || activeDockBookSource === 'HL-XYZ')) {
+        return;
+      }
+      dockBookPollBusy = true;
       const c = currentDockCoin;
       const reqSymbol = currentSymbol || '';
-
-      // 1. Fetch Orderbook for ALL markets (Crypto CEX/HL AND US Stocks/Indices/Commodities via HIP-3 xyz)
       try {
         const res = await fetch('/api/hyperliquid/book?coin=' + encodeURIComponent(c) + '&symbol=' + encodeURIComponent(reqSymbol));
         const b = await res.json();
@@ -8683,23 +8735,48 @@ const htmlContent = `<!DOCTYPE html>
           if (obBadge) {
             obBadge.textContent = (activeDockBookSource && activeDockBookSource !== 'HYPERLIQUID') ? (c + ' · ' + activeDockBookSource) : c;
           }
-          renderOrderbookData(b.bids, b.asks, b.bestAsk, b.bestBid);
-        } else {
-          activeDockBookSource = 'NONE';
-          const obBadge = document.getElementById('ob-coin-badge');
-          if (obBadge) obBadge.textContent = c;
-          const asksEl = document.getElementById('ob-asks-list');
-          if (asksEl) asksEl.innerHTML = '<div style="padding:10px;text-align:center;color:var(--text-secondary);font-size:11px;">No L2 orderbook available for ' + c + '</div>';
-          const bidsEl = document.getElementById('ob-bids-list');
-          if (bidsEl) bidsEl.innerHTML = '';
-          const spValEl = document.getElementById('ob-spread-val');
-          if (spValEl) spValEl.textContent = '--';
-          const spBpEl = document.getElementById('ob-spread-bp');
-          if (spBpEl) spBpEl.textContent = '';
-          const maxD = document.getElementById('ob-max-depth');
-          if (maxD) maxD.textContent = '--';
+          scheduleOrderbookRender(b.bids, b.asks, b.bestAsk, b.bestBid);
         }
-      } catch (e) {}
+      } catch (e) {
+      } finally {
+        dockBookPollBusy = false;
+      }
+    }
+
+    async function updateDockData() {
+      const c = currentDockCoin;
+      const reqSymbol = currentSymbol || '';
+
+      // 1. Fetch Orderbook fallback if HL/HIP-3 WebSocket hasn't pushed recently
+      if (Date.now() - lastHlWsBookTs >= 1500 || (activeDockBookSource !== 'HYPERLIQUID' && activeDockBookSource !== 'HL-XYZ')) {
+        try {
+          const res = await fetch('/api/hyperliquid/book?coin=' + encodeURIComponent(c) + '&symbol=' + encodeURIComponent(reqSymbol));
+          const b = await res.json();
+          if (reqSymbol !== (currentSymbol || '')) return;
+          if (b && !b.empty && Array.isArray(b.bids) && (b.bids.length > 0 || b.asks.length > 0)) {
+            activeDockBookSource = b.source || 'HYPERLIQUID';
+            const obBadge = document.getElementById('ob-coin-badge');
+            if (obBadge) {
+              obBadge.textContent = (activeDockBookSource && activeDockBookSource !== 'HYPERLIQUID') ? (c + ' · ' + activeDockBookSource) : c;
+            }
+            scheduleOrderbookRender(b.bids, b.asks, b.bestAsk, b.bestBid);
+          } else {
+            activeDockBookSource = 'NONE';
+            const obBadge = document.getElementById('ob-coin-badge');
+            if (obBadge) obBadge.textContent = c;
+            const asksEl = document.getElementById('ob-asks-list');
+            if (asksEl) asksEl.innerHTML = '<div style="padding:10px;text-align:center;color:var(--text-secondary);font-size:11px;">No L2 orderbook available for ' + c + '</div>';
+            const bidsEl = document.getElementById('ob-bids-list');
+            if (bidsEl) bidsEl.innerHTML = '';
+            const spValEl = document.getElementById('ob-spread-val');
+            if (spValEl) spValEl.textContent = '--';
+            const spBpEl = document.getElementById('ob-spread-bp');
+            if (spBpEl) spBpEl.textContent = '';
+            const maxD = document.getElementById('ob-max-depth');
+            if (maxD) maxD.textContent = '--';
+          }
+        } catch (e) {}
+      }
 
       // 2. Fetch Screener (for both Crypto multi-exchange AND Stock/Index via Yahoo)
       try {
@@ -9172,7 +9249,8 @@ const htmlContent = `<!DOCTYPE html>
 
     syncDockCoin(currentSymbol);
     connectHlWebSocket();
-    setInterval(updateDockData, 1200);
+    setInterval(updateDockBookOnly, 500);
+    setInterval(updateDockData, 1800);
 
     document.getElementById('timeframes').addEventListener('click', (e) => {
       const btn = e.target.closest('button');

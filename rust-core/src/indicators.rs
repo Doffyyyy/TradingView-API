@@ -857,3 +857,312 @@ pub fn calc_reaction_level_matrix(
         trend,
     })
 }
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MacdSeries {
+    pub macd_line: Vec<f64>,
+    pub signal_line: Vec<f64>,
+    pub hist: Vec<f64>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MacdResult {
+    pub macd: f64,
+    pub signal: f64,
+    pub histogram: f64,
+    pub series: MacdSeries,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IchimokuResult {
+    pub tenkan_sen: f64,
+    pub kijun_sen: f64,
+    pub senkou_span_a: f64,
+    pub senkou_span_b: f64,
+    pub chikou_span: f64,
+    pub cloud_color: &'static str,
+    pub signal: &'static str,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MarketSnapshotResult {
+    pub price: f64,
+    pub high: f64,
+    pub low: f64,
+    pub volume: f64,
+    pub ema10: f64,
+    pub ema20: f64,
+    pub ema50: f64,
+    pub rsi: f64,
+    pub atr: f64,
+    pub supertrend: i32,
+    pub supertrend_dir: i32,
+    pub macd: f64,
+    pub macd_signal: f64,
+    pub macd_hist: f64,
+    pub prev_macd_hist: f64,
+}
+
+pub fn calc_ema_slice(values: &[f64], period: usize) -> Vec<f64> {
+    if period == 0 || values.len() < period {
+        return Vec::new();
+    }
+    let k = 2.0 / (period as f64 + 1.0);
+    let init = values[..period].iter().sum::<f64>() / period as f64;
+    let mut out = Vec::with_capacity(values.len() - period + 1);
+    out.push(init);
+    for &v in &values[period..] {
+        let prev = *out.last().unwrap();
+        out.push(v * k + prev * (1.0 - k));
+    }
+    out
+}
+
+pub fn calc_sma_slice(values: &[f64], period: usize) -> Vec<f64> {
+    if period == 0 || values.len() < period {
+        return Vec::new();
+    }
+    let mut out = Vec::with_capacity(values.len() - period + 1);
+    let mut sum = 0.0;
+    for i in 0..values.len() {
+        sum += values[i];
+        if i >= period {
+            sum -= values[i - period];
+        }
+        if i >= period - 1 {
+            out.push(sum / period as f64);
+        }
+    }
+    out
+}
+
+pub fn calc_rsi_slice(closes: &[f64], period: usize) -> Vec<f64> {
+    if period == 0 || closes.len() < period + 1 {
+        return Vec::new();
+    }
+    let mut gains = 0.0;
+    let mut losses = 0.0;
+    for i in 1..=period {
+        let diff = closes[i] - closes[i - 1];
+        if diff >= 0.0 {
+            gains += diff;
+        } else {
+            losses -= diff;
+        }
+    }
+    let p_f = period as f64;
+    let mut avg_gain = gains / p_f;
+    let mut avg_loss = losses / p_f;
+    let first_rs = if avg_loss == 0.0 { 100.0 } else { avg_gain / avg_loss };
+    let mut out = Vec::with_capacity(closes.len() - period);
+    out.push(100.0 - (100.0 / (1.0 + first_rs)));
+    for i in (period + 1)..closes.len() {
+        let diff = closes[i] - closes[i - 1];
+        let g = if diff > 0.0 { diff } else { 0.0 };
+        let l = if diff < 0.0 { -diff } else { 0.0 };
+        avg_gain = (avg_gain * (p_f - 1.0) + g) / p_f;
+        avg_loss = (avg_loss * (p_f - 1.0) + l) / p_f;
+        let rs = if avg_loss == 0.0 { 100.0 } else { avg_gain / avg_loss };
+        out.push(100.0 - (100.0 / (1.0 + rs)));
+    }
+    out
+}
+
+pub fn calc_macd_slice(
+    closes: &[f64],
+    fast_period: usize,
+    slow_period: usize,
+    signal_period: usize,
+) -> Option<MacdResult> {
+    if slow_period == 0 || fast_period == 0 || signal_period == 0 || slow_period < fast_period {
+        return None;
+    }
+    if closes.len() < slow_period + signal_period {
+        return None;
+    }
+    let fast_ema = calc_ema_slice(closes, fast_period);
+    let slow_ema = calc_ema_slice(closes, slow_period);
+    let offset = slow_period - fast_period;
+    let mut macd_line = Vec::with_capacity(slow_ema.len());
+    for i in 0..slow_ema.len() {
+        macd_line.push(fast_ema[i + offset] - slow_ema[i]);
+    }
+    let signal_line = calc_ema_slice(&macd_line, signal_period);
+    if signal_line.is_empty() {
+        return None;
+    }
+    let sig_offset = macd_line.len() - signal_line.len();
+    let mut hist = Vec::with_capacity(signal_line.len());
+    for i in 0..signal_line.len() {
+        hist.push(macd_line[i + sig_offset] - signal_line[i]);
+    }
+    let macd = *macd_line.last().unwrap();
+    let signal = *signal_line.last().unwrap();
+    let histogram = *hist.last().unwrap();
+    Some(MacdResult {
+        macd,
+        signal,
+        histogram,
+        series: MacdSeries {
+            macd_line,
+            signal_line,
+            hist,
+        },
+    })
+}
+
+pub fn calc_ichimoku(
+    c: &CandleSlice<'_>,
+    conversion_period: usize,
+    base_period: usize,
+    span_b_period: usize,
+) -> Option<IchimokuResult> {
+    if c.n < span_b_period || span_b_period == 0 || conversion_period == 0 || base_period == 0 {
+        return None;
+    }
+    if c.n < conversion_period || c.n < base_period {
+        return None;
+    }
+    let hl2 = |len: usize| -> f64 {
+        let start = c.n - len;
+        let mut high = f64::NEG_INFINITY;
+        let mut low = f64::INFINITY;
+        for i in start..c.n {
+            if c.highs[i] > high { high = c.highs[i]; }
+            if c.lows[i] < low { low = c.lows[i]; }
+        }
+        (high + low) / 2.0
+    };
+    let tenkan = hl2(conversion_period);
+    let kijun = hl2(base_period);
+    let senkou_a = (tenkan + kijun) / 2.0;
+    let senkou_b = hl2(span_b_period);
+    let current_close = c.closes[c.n - 1];
+    let signal = if current_close > senkou_a && current_close > senkou_b && tenkan > kijun {
+        "STRONG_BULLISH"
+    } else if current_close < senkou_a && current_close < senkou_b && tenkan < kijun {
+        "STRONG_BEARISH"
+    } else if tenkan > kijun {
+        "BULLISH"
+    } else if tenkan < kijun {
+        "BEARISH"
+    } else {
+        "NEUTRAL"
+    };
+    Some(IchimokuResult {
+        tenkan_sen: tenkan,
+        kijun_sen: kijun,
+        senkou_span_a: senkou_a,
+        senkou_span_b: senkou_b,
+        chikou_span: current_close,
+        cloud_color: if senkou_a >= senkou_b { "GREEN" } else { "RED" },
+        signal,
+    })
+}
+
+pub fn build_market_snapshot(c: &CandleSlice<'_>) -> Option<MarketSnapshotResult> {
+    if c.n < 60 {
+        return None;
+    }
+    let price = c.closes[c.n - 1];
+    if !price.is_finite() || price <= 0.0 {
+        return None;
+    }
+    let high = c.highs[c.n - 1];
+    let low = c.lows[c.n - 1];
+    let volume = if c.volumes[c.n - 1].is_finite() { c.volumes[c.n - 1] } else { 0.0 };
+
+    let ema10 = calc_ema_slice(c.closes, 10).last().copied().unwrap_or(price);
+    let ema20 = calc_ema_slice(c.closes, 20).last().copied().unwrap_or(price);
+    let ema50 = calc_ema_slice(c.closes, 50).last().copied().unwrap_or(price);
+    let rsi = calc_rsi_slice(c.closes, 14).last().copied().unwrap_or(50.0);
+    let macd_opt = calc_macd_slice(c.closes, 12, 26, 9);
+    let st_arr = calc_supertrend(c, 10, 3.0);
+    let supertrend_dir = st_arr.last().map(|p| if p.direction == 1 { 1 } else { -1 }).unwrap_or(0);
+
+    // Simple 14-bar ATR matching dexAutoTrader.js
+    let atr_period = 14usize;
+    let mut atr_sum = 0.0;
+    let start = c.n - atr_period;
+    for i in start..c.n {
+        let tr = (c.highs[i] - c.lows[i])
+            .max((c.highs[i] - c.closes[i - 1]).abs())
+            .max((c.lows[i] - c.closes[i - 1]).abs());
+        atr_sum += tr;
+    }
+    let atr_raw = atr_sum / atr_period as f64;
+    let atr = if atr_raw.is_finite() && atr_raw > 0.0 { atr_raw } else { price * 0.012 };
+
+    let (macd, macd_signal, macd_hist, prev_macd_hist) = match macd_opt {
+        Some(m) => {
+            let hlen = m.series.hist.len();
+            let prev_h = if hlen >= 2 { m.series.hist[hlen - 2] } else { 0.0 };
+            (m.macd, m.signal, m.histogram, prev_h)
+        }
+        None => (0.0, 0.0, 0.0, 0.0),
+    };
+
+    Some(MarketSnapshotResult {
+        price,
+        high,
+        low,
+        volume,
+        ema10,
+        ema20,
+        ema50,
+        rsi,
+        atr,
+        supertrend: supertrend_dir,
+        supertrend_dir,
+        macd,
+        macd_signal,
+        macd_hist,
+        prev_macd_hist,
+    })
+}
+
+#[cfg(test)]
+mod indicator_ext_tests {
+    use super::*;
+
+    #[test]
+    fn test_ema_sma_rsi_macd() {
+        let vals: Vec<f64> = (1..=60).map(|i| 100.0 + i as f64 * 0.5).collect();
+        let ema = calc_ema_slice(&vals, 10);
+        assert_eq!(ema.len(), 51);
+        let sma = calc_sma_slice(&vals, 10);
+        assert_eq!(sma.len(), 51);
+        let rsi = calc_rsi_slice(&vals, 14);
+        assert!(!rsi.is_empty());
+        assert!(*rsi.last().unwrap() > 90.0);
+        let macd = calc_macd_slice(&vals, 12, 26, 9).expect("macd should compute");
+        assert!(macd.macd > 0.0);
+        assert!(!macd.series.hist.is_empty());
+    }
+
+    #[test]
+    fn test_ichimoku_and_snapshot() {
+        let n = 65usize;
+        let mut raw = Vec::with_capacity(n * 6);
+        for i in 0..n { raw.push((i * 900) as f64); } // times
+        for i in 0..n { raw.push(100.0 + i as f64); } // opens
+        for i in 0..n { raw.push(102.0 + i as f64); } // highs
+        for i in 0..n { raw.push(99.0 + i as f64); } // lows
+        for i in 0..n { raw.push(101.0 + i as f64); } // closes
+        for _ in 0..n { raw.push(1000.0); } // volumes
+        let slice = unsafe { CandleSlice::from_raw(raw.as_ptr(), n) };
+
+        let ichi = calc_ichimoku(&slice, 9, 26, 52).expect("ichimoku");
+        assert_eq!(ichi.signal, "STRONG_BULLISH");
+        assert_eq!(ichi.cloud_color, "GREEN");
+
+        let snap = build_market_snapshot(&slice).expect("snapshot");
+        assert_eq!(snap.price, 165.0);
+        assert_eq!(snap.supertrend_dir, 1);
+        assert!(snap.ema10 > snap.ema20 && snap.ema20 > snap.ema50);
+    }
+}

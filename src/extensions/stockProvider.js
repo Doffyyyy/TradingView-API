@@ -1,4 +1,5 @@
 const axios = require('axios');
+const rustBridge = require('../rustBridge');
 
 const STOCK_EXCHANGES = new Set([
   'NASDAQ', 'NYSE', 'AMEX', 'ARCA', 'BATS', 'CBOE',
@@ -106,6 +107,8 @@ function normalizeTimeframe(tf) {
 }
 
 function aggregateBars(bars, bucketSec) {
+  const rustBars = rustBridge.aggregateCandles(bars, bucketSec);
+  if (rustBars) return rustBars;
   const buckets = new Map();
   for (const bar of bars) {
     const key = Math.floor(bar.time / bucketSec) * bucketSec;

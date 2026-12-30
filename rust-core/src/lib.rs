@@ -1,5 +1,8 @@
 mod backtest_stats;
+mod candles;
 mod indicators;
+mod journal;
+mod orderbook;
 mod overlays;
 mod strategy_v2;
 mod ta_engine26;
@@ -237,5 +240,151 @@ pub extern "C" fn wasm_compute_edge_stats(
         None
     };
     let res = backtest_stats::compute_edge_stats(&c, cp);
+    set_output_json(&res)
+}
+
+#[no_mangle]
+pub extern "C" fn wasm_compute_orderbook(
+    bids_ptr: *const f64,
+    bids_len: usize,
+    asks_ptr: *const f64,
+    asks_len: usize,
+    depth_limit: usize,
+) -> i32 {
+    let bids = if bids_ptr.is_null() || bids_len == 0 {
+        &[]
+    } else {
+        unsafe { std::slice::from_raw_parts(bids_ptr, bids_len) }
+    };
+    let asks = if asks_ptr.is_null() || asks_len == 0 {
+        &[]
+    } else {
+        unsafe { std::slice::from_raw_parts(asks_ptr, asks_len) }
+    };
+    let res = orderbook::compute_orderbook(bids, asks, depth_limit);
+    set_output_json(&res)
+}
+
+#[no_mangle]
+pub extern "C" fn wasm_compute_screener(
+    c5_ptr: *const f64,
+    c5_len: usize,
+    c15_ptr: *const f64,
+    c15_len: usize,
+    skip_zero_vol: i32,
+) -> i32 {
+    let c5 = if c5_ptr.is_null() || c5_len == 0 {
+        &[]
+    } else {
+        unsafe { std::slice::from_raw_parts(c5_ptr, c5_len) }
+    };
+    let c15 = if c15_ptr.is_null() || c15_len == 0 {
+        &[]
+    } else {
+        unsafe { std::slice::from_raw_parts(c15_ptr, c15_len) }
+    };
+    let res = orderbook::compute_screener(c5, c15, skip_zero_vol != 0);
+    set_output_json(&res)
+}
+
+#[no_mangle]
+pub extern "C" fn wasm_aggregate_candles(
+    candles_ptr: *const f64,
+    n: usize,
+    bucket_sec: f64,
+) -> i32 {
+    let c = unsafe { CandleSlice::from_raw(candles_ptr, n) };
+    let res = candles::aggregate_candles(&c, bucket_sec);
+    set_output_json(&res)
+}
+
+#[no_mangle]
+pub extern "C" fn wasm_calc_ema(values_ptr: *const f64, n: usize, period: usize) -> i32 {
+    let vals = if values_ptr.is_null() || n == 0 {
+        &[]
+    } else {
+        unsafe { std::slice::from_raw_parts(values_ptr, n) }
+    };
+    let res = indicators::calc_ema_slice(vals, period);
+    set_output_json(&res)
+}
+
+#[no_mangle]
+pub extern "C" fn wasm_calc_sma(values_ptr: *const f64, n: usize, period: usize) -> i32 {
+    let vals = if values_ptr.is_null() || n == 0 {
+        &[]
+    } else {
+        unsafe { std::slice::from_raw_parts(values_ptr, n) }
+    };
+    let res = indicators::calc_sma_slice(vals, period);
+    set_output_json(&res)
+}
+
+#[no_mangle]
+pub extern "C" fn wasm_calc_rsi(values_ptr: *const f64, n: usize, period: usize) -> i32 {
+    let vals = if values_ptr.is_null() || n == 0 {
+        &[]
+    } else {
+        unsafe { std::slice::from_raw_parts(values_ptr, n) }
+    };
+    let res = indicators::calc_rsi_slice(vals, period);
+    set_output_json(&res)
+}
+
+#[no_mangle]
+pub extern "C" fn wasm_calc_macd(
+    values_ptr: *const f64,
+    n: usize,
+    fast: usize,
+    slow: usize,
+    signal: usize,
+) -> i32 {
+    let vals = if values_ptr.is_null() || n == 0 {
+        &[]
+    } else {
+        unsafe { std::slice::from_raw_parts(values_ptr, n) }
+    };
+    match indicators::calc_macd_slice(vals, fast, slow, signal) {
+        Some(res) => set_output_json(&res),
+        None => -2,
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn wasm_calc_ichimoku(
+    candles_ptr: *const f64,
+    n: usize,
+    conv_p: usize,
+    base_p: usize,
+    span_b_p: usize,
+) -> i32 {
+    let c = unsafe { CandleSlice::from_raw(candles_ptr, n) };
+    match indicators::calc_ichimoku(&c, conv_p, base_p, span_b_p) {
+        Some(res) => set_output_json(&res),
+        None => -2,
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn wasm_build_market_snapshot(candles_ptr: *const f64, n: usize) -> i32 {
+    let c = unsafe { CandleSlice::from_raw(candles_ptr, n) };
+    match indicators::build_market_snapshot(&c) {
+        Some(res) => set_output_json(&res),
+        None => -2,
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn wasm_compute_pnl_metrics(
+    pnls_ptr: *const f64,
+    n: usize,
+    initial_equity: f64,
+) -> i32 {
+    let vals = if pnls_ptr.is_null() || n == 0 {
+        &[]
+    } else {
+        unsafe { std::slice::from_raw_parts(pnls_ptr, n) }
+    };
+    let res = journal::compute_pnl_metrics(vals, initial_equity);
     set_output_json(&res)
 }

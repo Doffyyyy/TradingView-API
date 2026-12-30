@@ -1,4 +1,5 @@
 const axios = require('axios');
+const rustBridge = require('../rustBridge');
 
 const INFO_URL = 'https://api.hyperliquid.xyz/info';
 const WS_URL = 'wss://api.hyperliquid.xyz/ws';
@@ -67,12 +68,16 @@ function candleToOHLCV(k) {
 }
 
 function dedupeSorted(bars) {
+  const rustBars = rustBridge.aggregateCandles(bars, 0);
+  if (rustBars) return rustBars;
   const byTime = new Map();
   for (const b of bars) byTime.set(b.time, b);
   return [...byTime.values()].sort((a, b) => a.time - b.time);
 }
 
 function aggregate(sub, bucketSec) {
+  const rustBars = rustBridge.aggregateCandles(sub, bucketSec);
+  if (rustBars) return rustBars;
   const buckets = new Map();
   for (const b of sub) {
     const key = Math.floor(b.time / bucketSec) * bucketSec;

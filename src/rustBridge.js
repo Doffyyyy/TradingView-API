@@ -267,6 +267,169 @@ function computeEdgeStats(candles, currentPrice) {
   return status === 0 ? readOutputJson(exp) : null;
 }
 
+function withPackedF64(exp, arr, fn) {
+  const n = arr ? arr.length : 0;
+  if (n === 0) return fn(0, 0);
+  const ptr = exp.alloc_f64(n);
+  try {
+    new Float64Array(exp.memory.buffer, ptr, n).set(arr);
+    return fn(ptr, n);
+  } finally {
+    exp.dealloc_f64(ptr, n);
+  }
+}
+
+function computeOrderbook(rawBids, rawAsks, depthLimit = 10) {
+  const exp = getExports();
+  if (!exp || typeof exp.wasm_compute_orderbook !== 'function') return null;
+
+  const bLen = (rawBids ? rawBids.length : 0) * 3;
+  const aLen = (rawAsks ? rawAsks.length : 0) * 3;
+  const bArr = new Float64Array(bLen);
+  const aArr = new Float64Array(aLen);
+
+  for (let i = 0; i < (rawBids ? rawBids.length : 0); i += 1) {
+    const b = rawBids[i];
+    const base = i * 3;
+    bArr[base] = parseFloat(b.price);
+    bArr[base + 1] = parseFloat(b.size);
+    bArr[base + 2] = Number(b.orders) || 1;
+  }
+  for (let i = 0; i < (rawAsks ? rawAsks.length : 0); i += 1) {
+    const a = rawAsks[i];
+    const base = i * 3;
+    aArr[base] = parseFloat(a.price);
+    aArr[base + 1] = parseFloat(a.size);
+    aArr[base + 2] = Number(a.orders) || 1;
+  }
+
+  const bPtr = bLen > 0 ? exp.alloc_f64(bLen) : 0;
+  const aPtr = aLen > 0 ? exp.alloc_f64(aLen) : 0;
+  try {
+    // Write AFTER both allocations so linear memory growth cannot detach views
+    if (bPtr) new Float64Array(exp.memory.buffer, bPtr, bLen).set(bArr);
+    if (aPtr) new Float64Array(exp.memory.buffer, aPtr, aLen).set(aArr);
+    const status = exp.wasm_compute_orderbook(bPtr, bLen, aPtr, aLen, depthLimit || 10);
+    return status === 0 ? readOutputJson(exp) : null;
+  } finally {
+    if (bPtr) exp.dealloc_f64(bPtr, bLen);
+    if (aPtr) exp.dealloc_f64(aPtr, aLen);
+  }
+}
+
+function packScreenerCandles(candles) {
+  const n = Array.isArray(candles) ? candles.length : 0;
+  const arr = new Float64Array(n * 5);
+  for (let i = 0; i < n; i += 1) {
+    const c = candles[i];
+    const base = i * 5;
+    arr[base] = parseFloat(c.open);
+    arr[base + 1] = parseFloat(c.close);
+    arr[base + 2] = parseFloat(c.volume);
+    arr[base + 3] = Number.isFinite(Number(c.quoteVolume)) ? Number(c.quoteVolume) : 0;
+    const hasTr = c.trades !== null && c.trades !== undefined && Number.isFinite(Number(c.trades)) && Number(c.trades) >= 0;
+    arr[base + 4] = hasTr ? Number(c.trades) : -1;
+  }
+  return arr;
+}
+
+function computeScreener(candles5m, candles15m, skipZeroVol = false) {
+  const exp = getExports();
+  if (!exp || typeof exp.wasm_compute_screener !== 'function') return null;
+
+  const c5Arr = packScreenerCandles(candles5m);
+  const c15Arr = packScreenerCandles(candles15m);
+  const c5Ptr = c5Arr.length > 0 ? exp.alloc_f64(c5Arr.length) : 0;
+  const c15Ptr = c15Arr.length > 0 ? exp.alloc_f64(c15Arr.length) : 0;
+  try {
+    if (c5Ptr) new Float64Array(exp.memory.buffer, c5Ptr, c5Arr.length).set(c5Arr);
+    if (c15Ptr) new Float64Array(exp.memory.buffer, c15Ptr, c15Arr.length).set(c15Arr);
+    const status = exp.wasm_compute_screener(c5Ptr, c5Arr.length, c15Ptr, c15Arr.length, skipZeroVol ? 1 : 0);
+    return status === 0 ? readOutputJson(exp) : null;
+  } finally {
+    if (c5Ptr) exp.dealloc_f64(c5Ptr, c5Arr.length);
+    if (c15Ptr) exp.dealloc_f64(c15Ptr, c15Arr.length);
+  }
+}
+
+function aggregateCandles(candles, bucketSec = 0) {
+  const exp = getExports();
+  if (!exp || typeof exp.wasm_aggregate_candles !== 'function' || !Array.isArray(candles) || candles.length === 0) {
+    return null;
+  }
+  const status = withPackedCandles(exp, candles, (cPtr, n) => (
+    exp.wasm_aggregate_candles(cPtr, n, bucketSec || 0)
+  ));
+  return status === 0 ? readOutputJson(exp) : null;
+}
+
+function calcEMA(values, period) {
+  const exp = getExports();
+  if (!exp || typeof exp.wasm_calc_ema !== 'function' || !Array.isArray(values) || values.length < period || period <= 0) {
+    return null;
+  }
+  const status = withPackedF64(exp, values, (ptr, n) => exp.wasm_calc_ema(ptr, n, period));
+  return status === 0 ? readOutputJson(exp) : null;
+}
+
+function calcSMA(values, period) {
+  const exp = getExports();
+  if (!exp || typeof exp.wasm_calc_sma !== 'function' || !Array.isArray(values) || values.length < period || period <= 0) {
+    return null;
+  }
+  const status = withPackedF64(exp, values, (ptr, n) => exp.wasm_calc_sma(ptr, n, period));
+  return status === 0 ? readOutputJson(exp) : null;
+}
+
+function calcRSI(closes, period = 14) {
+  const exp = getExports();
+  if (!exp || typeof exp.wasm_calc_rsi !== 'function' || !Array.isArray(closes) || closes.length < period + 1 || period <= 0) {
+    return null;
+  }
+  const status = withPackedF64(exp, closes, (ptr, n) => exp.wasm_calc_rsi(ptr, n, period));
+  return status === 0 ? readOutputJson(exp) : null;
+}
+
+function calcMACD(closes, fastPeriod = 12, slowPeriod = 26, signalPeriod = 9) {
+  const exp = getExports();
+  if (!exp || typeof exp.wasm_calc_macd !== 'function' || !Array.isArray(closes) || closes.length < slowPeriod + signalPeriod) {
+    return null;
+  }
+  const status = withPackedF64(exp, closes, (ptr, n) => exp.wasm_calc_macd(ptr, n, fastPeriod, slowPeriod, signalPeriod));
+  return status === 0 ? readOutputJson(exp) : null;
+}
+
+function calcIchimoku(candles, convPeriod = 9, basePeriod = 26, spanBPeriod = 52) {
+  const exp = getExports();
+  if (!exp || typeof exp.wasm_calc_ichimoku !== 'function' || !Array.isArray(candles) || candles.length < spanBPeriod) {
+    return null;
+  }
+  const status = withPackedCandles(exp, candles, (cPtr, n) => (
+    exp.wasm_calc_ichimoku(cPtr, n, convPeriod, basePeriod, spanBPeriod)
+  ));
+  return status === 0 ? readOutputJson(exp) : null;
+}
+
+function buildMarketSnapshot(candles) {
+  const exp = getExports();
+  if (!exp || typeof exp.wasm_build_market_snapshot !== 'function' || !Array.isArray(candles) || candles.length < 60) {
+    return null;
+  }
+  const status = withPackedCandles(exp, candles, (cPtr, n) => (
+    exp.wasm_build_market_snapshot(cPtr, n)
+  ));
+  return status === 0 ? readOutputJson(exp) : null;
+}
+
+function computePnlMetrics(pnls, initialEquity = 10000) {
+  const exp = getExports();
+  if (!exp || typeof exp.wasm_compute_pnl_metrics !== 'function' || !Array.isArray(pnls)) {
+    return null;
+  }
+  const status = withPackedF64(exp, pnls, (ptr, n) => exp.wasm_compute_pnl_metrics(ptr, n, initialEquity || 10000));
+  return status === 0 ? readOutputJson(exp) : null;
+}
+
 module.exports = {
   isRustEnabled: () => getExports() !== null,
   runStrategyV2,
@@ -279,4 +442,14 @@ module.exports = {
   evaluateEma30BandBreakout,
   runStrategySimulation,
   computeEdgeStats,
+  computeOrderbook,
+  computeScreener,
+  aggregateCandles,
+  calcEMA,
+  calcSMA,
+  calcRSI,
+  calcMACD,
+  calcIchimoku,
+  buildMarketSnapshot,
+  computePnlMetrics,
 };

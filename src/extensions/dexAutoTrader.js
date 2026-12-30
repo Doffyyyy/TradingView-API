@@ -17,6 +17,7 @@ const path = require('path');
 const { fetchCandles, calcEMA, calcRSI, calcMACD, calcSupertrend } = require('./indicators');
 const { userProfileManager } = require('./userProfileManager');
 const { variationalConnector } = require('./variational');
+const rustBridge = require('../rustBridge');
 
 const DATA_DIR = path.join(__dirname, '..', '..', 'data', 'user_dex_autotrade');
 const DEFAULT_SYMBOLS = [
@@ -75,6 +76,10 @@ function roundPrice(p) {
 
 function buildMarketSnapshot(symbol, candles) {
   if (!Array.isArray(candles) || candles.length < 60) return null;
+  const rustSnap = rustBridge.buildMarketSnapshot(candles);
+  if (rustSnap) {
+    return { symbol, ...rustSnap };
+  }
   const closes = candles.map(c => Number(c.close));
   const last = candles[candles.length - 1];
   const price = Number(last.close);

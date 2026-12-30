@@ -1,6 +1,7 @@
 const axios = require('axios');
 const { ethers } = require('ethers');
 const { paperTraderInstance } = require('./paperTrader');
+const rustBridge = require('../rustBridge');
 
 const HL_INFO_URL = 'https://api.hyperliquid.xyz/info';
 const HL_EXCHANGE_URL = 'https://api.hyperliquid.xyz/exchange';
@@ -59,8 +60,8 @@ const HL_BASE_FROM_ALIAS = {
 };
 
 const PROVIDER_CACHE_TTL_MS = 10 * 60 * 1000;
-const BOOK_FRESH_TTL_MS = 1500;
-const SCREENER_FRESH_TTL_MS = 4000;
+const BOOK_FRESH_TTL_MS = 450;
+const SCREENER_FRESH_TTL_MS = 1800;
 const HIP3_UNIVERSE_TTL_MS = 15 * 60 * 1000;
 
 const STOCK_OR_BENCHMARK_EXCHANGES = new Set([
@@ -236,6 +237,16 @@ function fmtCompactUsd(n) {
 }
 
 function formatOrderbookLevels(coinLabel, rawBids, rawAsks, sourceName) {
+  const rustBook = rustBridge.computeOrderbook(rawBids, rawAsks, 10);
+  if (rustBook) {
+    if (rustBook.empty) return null;
+    return {
+      coin: coinLabel,
+      source: sourceName,
+      ...rustBook,
+      timestamp: Date.now(),
+    };
+  }
   const bids = (rawBids || [])
     .map(b => ({ price: parseFloat(b.price), size: parseFloat(b.size), orders: b.orders || 1 }))
     .filter(b => Number.isFinite(b.price) && b.price > 0 && Number.isFinite(b.size) && b.size > 0)
@@ -330,6 +341,15 @@ function formatScreenerStats(coinLabel, candles5m, candles15m, sourceName) {
     return null;
   }
   const skipZero = sourceName === 'YAHOO';
+  const rustScr = rustBridge.computeScreener(candles5m, candles15m, skipZero);
+  if (rustScr) {
+    return {
+      coin: coinLabel,
+      source: sourceName,
+      ...rustScr,
+      timestamp: Date.now(),
+    };
+  }
   return {
     coin: coinLabel,
     source: sourceName,
