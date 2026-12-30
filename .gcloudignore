@@ -28,8 +28,13 @@ sync_portfolio_equity.js
 update_journal_kell.js
 public/screen_*.png
 public/sweet_dreams_bg.mp4
+public/sweet_dreams_loop.mp4
+public/sweet_dreams_hero.jpg
 public/terms_bg_art.png
+public/terms_art_v1_1536x1024.png
 public/terms_art_user_v3.png
+public/privacy_bg_art.png
+public/contact_bg_art.png
 public/*.csv
 public/*.xlsx
 public/latest_alert_chart.png
