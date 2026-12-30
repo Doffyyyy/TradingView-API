@@ -25,30 +25,75 @@ function encodeMimeHeaderUtf8(value) {
   return `=?UTF-8?B?${Buffer.from(clean, 'utf8').toString('base64')}?=`;
 }
 
+const PUBLIC_FREE_EMAIL_DOMAINS = new Set([
+  'gmail.com',
+  'googlemail.com',
+  'yahoo.com',
+  'outlook.com',
+  'hotmail.com',
+  'live.com',
+  'icloud.com',
+]);
+
+function isPublicFreeEmailDomain(headerOrAddr) {
+  const email = extractEmailAddress(headerOrAddr).toLowerCase();
+  const atIdx = email.lastIndexOf('@');
+  if (atIdx < 0) return false;
+  const domain = email.slice(atIdx + 1).trim();
+  return PUBLIC_FREE_EMAIL_DOMAINS.has(domain);
+}
+
 function getEmailProviderStatus() {
-  const resendKey = String(process.env.RESEND_API_KEY || '').trim();
-  if (resendKey) {
+  const hasResend = Boolean(String(process.env.RESEND_API_KEY || '').trim());
+  const smtpUser = String(process.env.SMTP_USER || '').trim();
+  const smtpPass = String(process.env.SMTP_PASS || '').trim();
+  const hasSmtp = Boolean(smtpUser && smtpPass);
+
+  const rawFrom = sanitizeHeader(process.env.EMAIL_FROM);
+  const hasCustomDomainFrom = Boolean(rawFrom) && !isPublicFreeEmailDomain(rawFrom);
+  const resendFrom = hasCustomDomainFrom ? rawFrom : 'Hyperview <onboarding@resend.dev>';
+  const smtpFrom = rawFrom || (smtpUser ? `Hyperview <${smtpUser}>` : '');
+
+  if (hasResend && hasCustomDomainFrom) {
     return {
       configured: true,
       provider: 'resend',
-      from: sanitizeHeader(process.env.EMAIL_FROM) || 'Hyperview <onboarding@resend.dev>',
+      fallback: hasSmtp ? 'smtp' : null,
+      from: resendFrom,
+      resendFrom,
+      smtpFrom,
     };
   }
 
-  const smtpUser = String(process.env.SMTP_USER || '').trim();
-  const smtpPass = String(process.env.SMTP_PASS || '').trim();
-  if (smtpUser && smtpPass) {
+  if (hasSmtp) {
     return {
       configured: true,
       provider: 'smtp',
-      from: sanitizeHeader(process.env.EMAIL_FROM) || `Hyperview <${smtpUser}>`,
+      fallback: hasResend ? 'resend' : null,
+      from: smtpFrom,
+      resendFrom,
+      smtpFrom,
+    };
+  }
+
+  if (hasResend) {
+    return {
+      configured: true,
+      provider: 'resend',
+      fallback: null,
+      from: resendFrom,
+      resendFrom,
+      smtpFrom,
     };
   }
 
   return {
     configured: false,
     provider: 'none',
+    fallback: null,
     from: '',
+    resendFrom: '',
+    smtpFrom: '',
   };
 }
 
@@ -262,7 +307,10 @@ async function sendViaSmtp({ to, from, subject, html, text, domain }) {
   const port = Number(process.env.SMTP_PORT || 465);
   const secure = process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : port === 465;
   const user = String(process.env.SMTP_USER || '').trim();
-  const pass = String(process.env.SMTP_PASS || '').trim();
+  let pass = String(process.env.SMTP_PASS || '').trim();
+  if (host.toLowerCase().includes('gmail.com')) {
+    pass = pass.replace(/\s+/g, '');
+  }
   const mailFrom = extractEmailAddress(from);
   const rcptTo = extractEmailAddress(to);
   const ehloName = sanitizeHeader(domain) || 'hyperview.local';
@@ -356,10 +404,22 @@ async function sendOtpEmail({ to, code, ttlMinutes = 5, domain = 'hyperview.ai.i
   }
 
   const content = buildOtpEmailContent({ code, ttlMinutes, domain });
-  if (status.provider === 'resend') {
-    return sendViaResend({ to, from: status.from, ...content });
+  const dispatch = (provider) => {
+    if (provider === 'resend') {
+      return sendViaResend({ to, from: status.resendFrom || status.from, ...content });
+    }
+    return sendViaSmtp({ to, from: status.smtpFrom || status.from, ...content, domain });
+  };
+
+  try {
+    return await dispatch(status.provider);
+  } catch (err) {
+    if (status.fallback) {
+      console.warn(`[EmailSender] Primary provider (${status.provider}) failed (${err.message}); falling back to ${status.fallback}`);
+      return await dispatch(status.fallback);
+    }
+    throw err;
   }
-  return sendViaSmtp({ to, from: status.from, ...content, domain });
 }
 
 module.exports = {

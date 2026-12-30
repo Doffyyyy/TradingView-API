@@ -14521,7 +14521,7 @@ const server = http.createServer(async (req, res) => {
     const providerStatus = getEmailProviderStatus();
     if (providerStatus.configured) {
       try {
-        await sendOtpEmail({
+        const sendRes = await sendOtpEmail({
           to: otpRes.email,
           code: otpRes.code,
           ttlMinutes: 5,
@@ -14533,7 +14533,7 @@ const server = http.createServer(async (req, res) => {
           email: otpRes.email,
           expiresInSec: 300,
           resendCooldownSec: 60,
-          delivery: providerStatus.provider,
+          delivery: (sendRes && sendRes.provider) || providerStatus.provider,
           message: `Mã OTP 6 số đã được gửi tới ${otpRes.email}. Kiểm tra hộp thư đến (hoặc Spam).`,
         }));
       } catch (err) {
