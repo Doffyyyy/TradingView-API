@@ -17,13 +17,15 @@
  *
  * Preserves 100% of auth flows:
  *   - Web3 Wallet Sign-In (EIP-4361 SIWE)
- *   - Email Sign-In (/api/auth/direct-login)
+ *   - Google Sign-In (/api/auth/google/verify) & 6-digit Email OTP (/api/auth/email/request-otp, /verify-otp)
  *   - Stealth Admin Vault (Ctrl+Shift+A, triple-click status dot, ?mode=vault)
  *   - Legal & Security Audit Modals
  */
 
 function getLoginPageHtml(config = {}) {
   const domain = config.domain || 'hyperview.ai.id';
+  const googleClientId = String(config.googleClientId || '').trim();
+  const emailOtpConfigured = Boolean(config.emailOtpConfigured);
 
   return `<!DOCTYPE html>
 <html lang="en" data-theme="cosmic">
@@ -556,6 +558,145 @@ function getLoginPageHtml(config = {}) {
       font-size: 13px;
       color: var(--accent);
       min-height: 18px;
+    }
+
+    .google-btn-slot {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 44px;
+    }
+
+    .btn-google-pill {
+      height: 42px;
+      width: 100%;
+      max-width: 320px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: #ffffff;
+      color: #111827;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      transition: transform 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .btn-google-pill:hover {
+      background: #f3f4f6;
+      transform: translateY(-1px);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+    }
+
+    .auth-divider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 14px 0 12px;
+    }
+
+    .auth-divider-row::before,
+    .auth-divider-row::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--line);
+    }
+
+    .auth-divider-row span {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .otp-step-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .otp-target-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      font-size: 12.5px;
+      color: var(--ink);
+    }
+
+    .otp-target-email {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .btn-otp-link {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 150ms ease, opacity 150ms ease;
+    }
+
+    .btn-otp-link:hover:not(:disabled) {
+      color: #bae6fd;
+    }
+
+    .btn-otp-link:disabled {
+      color: var(--ink-muted);
+      cursor: not-allowed;
+      opacity: 0.72;
+    }
+
+    .input-otp-field {
+      flex: 1;
+      min-width: 190px;
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: rgba(4, 8, 16, 0.72);
+      color: var(--ink);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.42em;
+      text-align: center;
+      outline: none;
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .input-otp-field:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    }
+
+    .otp-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-muted);
+      padding: 0 4px;
     }
 
     .auth-guest-inline {
@@ -1465,7 +1606,7 @@ function getLoginPageHtml(config = {}) {
       <div class="auth-dock" id="gateway-console">
         <div class="auth-selector-tabs" role="tablist" aria-label="Sign-in method">
           <button type="button" class="tab-trigger active" data-tab-target="pane-wallet" role="tab" aria-selected="true">Web3 wallet</button>
-          <button type="button" class="tab-trigger" data-tab-target="pane-google" role="tab" aria-selected="false">Email</button>
+          <button type="button" class="tab-trigger" data-tab-target="pane-google" role="tab" aria-selected="false">Google / Email</button>
         </div>
 
         <div class="auth-pane active" id="pane-wallet" role="tabpanel">
@@ -1480,13 +1621,44 @@ function getLoginPageHtml(config = {}) {
         </div>
 
         <div class="auth-pane" id="pane-google" role="tabpanel">
-          <div class="email-inline-form">
-            <input type="email" class="input-auth-field" id="login-email-input" placeholder="Enter your email address" autocomplete="email">
-            <button type="button" class="btn-primary-glow" id="btn-login-email">
-              <span>Continue</span>
-              <span aria-hidden="true">&rsaquo;</span>
+          <div class="google-btn-slot" id="google-signin-slot">
+            <button type="button" class="btn-google-pill" id="btn-google-fallback">
+              <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/></svg>
+              <span>Continue with Google</span>
             </button>
           </div>
+
+          <div class="auth-divider-row"><span>or verify with 6-digit Email OTP</span></div>
+
+          <div id="login-email-step1">
+            <div class="email-inline-form">
+              <input type="email" class="input-auth-field" id="login-email-input" placeholder="Enter your email address" autocomplete="email">
+              <button type="button" class="btn-primary-glow" id="btn-login-email">
+                <span id="btn-login-email-label">Send OTP</span>
+                <span aria-hidden="true">&rsaquo;</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="login-email-step2" class="otp-step-panel" style="display:none;">
+            <div class="otp-target-bar">
+              <span class="otp-target-email" id="login-otp-target-email"></span>
+              <button type="button" class="btn-otp-link" id="btn-login-change-email">Change</button>
+            </div>
+            <div class="email-inline-form">
+              <input type="text" class="input-otp-field" id="login-otp-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" aria-label="6-digit OTP code">
+              <button type="button" class="btn-primary-glow" id="btn-login-verify-otp">
+                <span id="btn-login-verify-otp-label">Verify</span>
+                <span aria-hidden="true">&rsaquo;</span>
+              </button>
+            </div>
+            <div class="otp-meta-row">
+              <span>Valid for 5 minutes</span>
+              <button type="button" class="btn-otp-link" id="btn-login-resend-otp" disabled>Resend in 60s</button>
+            </div>
+          </div>
+
+          <div id="email-auth-status-text" class="auth-status-note"></div>
           <a href="/terminal" class="auth-guest-inline">Or explore guest terminal &rsaquo;</a>
         </div>
       </div>
@@ -1982,38 +2154,265 @@ function getLoginPageHtml(config = {}) {
       });
     }
 
-    // 2. Email Sign-In
-    async function submitEmailLogin() {
-      const input = document.getElementById('login-email-input');
-      const email = (input ? input.value : '').trim();
-      if (!email || email.indexOf('@') === -1) {
-        showToast('Please enter a valid email address.', true);
+    // 2. Google Sign-In (GIS) + 6-digit Email OTP Verification
+    const HV_GOOGLE_CLIENT_ID = ${JSON.stringify(googleClientId)};
+    const HV_EMAIL_OTP_CONFIGURED = ${JSON.stringify(emailOtpConfigured)};
+    let loginOtpEmail = '';
+    let loginOtpCooldownTimer = null;
+    let loginGoogleInitialized = false;
+
+    function setEmailAuthStatus(msg, isError) {
+      const el = document.getElementById('email-auth-status-text');
+      if (!el) return;
+      el.style.color = isError ? '#f87171' : 'var(--accent)';
+      el.textContent = msg || '';
+    }
+
+    async function handleGoogleCredential(response) {
+      if (!response || !response.credential) {
+        showToast('Google sign-in returned no credential.', true);
         return;
       }
+      setEmailAuthStatus('Verifying Google account...', false);
       try {
-        const res = await fetch('/api/auth/direct-login', {
+        const res = await fetch('/api/auth/google/verify', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ identifier: email })
+          body: JSON.stringify({ credential: response.credential })
         });
         const data = await res.json();
         if (data.success) {
-          showToast('Welcome, ' + data.user.displayId);
-          setTimeout(function () { window.location.href = '/terminal'; }, 550);
+          showToast('Welcome, ' + (data.user.displayId || data.user.email));
+          setEmailAuthStatus('Google account verified. Redirecting...', false);
+          setTimeout(function () { window.location.href = '/terminal'; }, 450);
         } else {
-          showToast(data.error || 'Sign-in failed', true);
+          showToast(data.error || 'Google sign-in failed', true);
+          setEmailAuthStatus(data.error || 'Google sign-in failed', true);
         }
       } catch (e) {
         showToast(e.message, true);
+        setEmailAuthStatus(e.message, true);
       }
     }
+
+    function initGoogleSignInLogin() {
+      const slot = document.getElementById('google-signin-slot');
+      const fallbackBtn = document.getElementById('btn-google-fallback');
+      if (!slot) return;
+
+      if (!HV_GOOGLE_CLIENT_ID) {
+        if (fallbackBtn) {
+          fallbackBtn.addEventListener('click', function () {
+            const msg = 'Google Sign-In chưa được cấu hình GOOGLE_CLIENT_ID trên server. Vui lòng dùng OTP Email hoặc ví Web3.';
+            showToast(msg, true);
+            setEmailAuthStatus(msg, true);
+          });
+        }
+        return;
+      }
+
+      if (loginGoogleInitialized) return;
+      let attempts = 0;
+      const timer = setInterval(function () {
+        attempts += 1;
+        if (window.google && window.google.accounts && window.google.accounts.id) {
+          clearInterval(timer);
+          if (loginGoogleInitialized) return;
+          loginGoogleInitialized = true;
+          try {
+            window.google.accounts.id.initialize({
+              client_id: HV_GOOGLE_CLIENT_ID,
+              callback: handleGoogleCredential,
+              auto_select: false,
+              cancel_on_tap_outside: true
+            });
+            slot.innerHTML = '';
+            window.google.accounts.id.renderButton(slot, {
+              type: 'standard',
+              shape: 'pill',
+              theme: 'filled_black',
+              size: 'large',
+              text: 'continue_with',
+              width: 300
+            });
+          } catch (err) {
+            setEmailAuthStatus('Google Sign-In init error: ' + err.message, true);
+          }
+        } else if (attempts >= 25) {
+          clearInterval(timer);
+          if (fallbackBtn) {
+            fallbackBtn.onclick = function () {
+              showToast('Could not load Google Sign-In script. Check network or use Email OTP.', true);
+            };
+          }
+        }
+      }, 200);
+    }
+
+    initGoogleSignInLogin();
+
+    function startLoginResendCooldown(seconds) {
+      const btn = document.getElementById('btn-login-resend-otp');
+      if (loginOtpCooldownTimer) clearInterval(loginOtpCooldownTimer);
+      let left = Math.max(0, Number(seconds) || 60);
+      if (!btn) return;
+      if (left <= 0) {
+        btn.disabled = false;
+        btn.textContent = 'Resend OTP';
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Resend in ' + left + 's';
+      loginOtpCooldownTimer = setInterval(function () {
+        left -= 1;
+        if (left <= 0) {
+          clearInterval(loginOtpCooldownTimer);
+          loginOtpCooldownTimer = null;
+          btn.disabled = false;
+          btn.textContent = 'Resend OTP';
+        } else {
+          btn.textContent = 'Resend in ' + left + 's';
+        }
+      }, 1000);
+    }
+
+    function showLoginOtpStep(email, cooldownSec) {
+      loginOtpEmail = email;
+      const step1 = document.getElementById('login-email-step1');
+      const step2 = document.getElementById('login-email-step2');
+      const targetEl = document.getElementById('login-otp-target-email');
+      const otpInput = document.getElementById('login-otp-input');
+      if (targetEl) targetEl.textContent = email;
+      if (step1) step1.style.display = 'none';
+      if (step2) step2.style.display = 'flex';
+      if (otpInput) {
+        otpInput.value = '';
+        setTimeout(function () { otpInput.focus(); }, 60);
+      }
+      startLoginResendCooldown(cooldownSec || 60);
+    }
+
+    function resetLoginEmailStep() {
+      const step1 = document.getElementById('login-email-step1');
+      const step2 = document.getElementById('login-email-step2');
+      if (loginOtpCooldownTimer) {
+        clearInterval(loginOtpCooldownTimer);
+        loginOtpCooldownTimer = null;
+      }
+      if (step2) step2.style.display = 'none';
+      if (step1) step1.style.display = 'block';
+      setEmailAuthStatus('', false);
+      const input = document.getElementById('login-email-input');
+      if (input) input.focus();
+    }
+
+    async function requestEmailOtp(isResend) {
+      const input = document.getElementById('login-email-input');
+      const email = isResend ? loginOtpEmail : (input ? input.value : '').trim();
+      if (!email || email.indexOf('@') === -1) {
+        showToast('Please enter a valid email address.', true);
+        setEmailAuthStatus('Please enter a valid email address.', true);
+        return;
+      }
+      const btn = document.getElementById('btn-login-email');
+      const label = document.getElementById('btn-login-email-label');
+      const resendBtn = document.getElementById('btn-login-resend-otp');
+      if (btn) btn.disabled = true;
+      if (resendBtn) resendBtn.disabled = true;
+      if (label) label.textContent = 'Sending...';
+      setEmailAuthStatus('Sending 6-digit OTP to ' + email + '...', false);
+      try {
+        const res = await fetch('/api/auth/email/request-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showLoginOtpStep(data.email || email, data.resendCooldownSec || 60);
+          const note = data.message || 'OTP sent. Please check your inbox.';
+          showToast(note);
+          setEmailAuthStatus(note, false);
+        } else {
+          showToast(data.error || 'Could not send OTP', true);
+          setEmailAuthStatus(data.error || 'Could not send OTP', true);
+          if (data.waitSec && isResend) startLoginResendCooldown(data.waitSec);
+          else if (resendBtn && isResend) resendBtn.disabled = false;
+        }
+      } catch (e) {
+        showToast(e.message, true);
+        setEmailAuthStatus(e.message, true);
+        if (resendBtn && isResend) resendBtn.disabled = false;
+      } finally {
+        if (btn) btn.disabled = false;
+        if (label) label.textContent = 'Send OTP';
+      }
+    }
+
+    async function verifyEmailOtp() {
+      const otpInput = document.getElementById('login-otp-input');
+      const code = (otpInput ? otpInput.value : '').replace(/[^0-9]/g, '');
+      if (code.length !== 6) {
+        showToast('Please enter the 6-digit OTP code.', true);
+        setEmailAuthStatus('Please enter all 6 digits from your email.', true);
+        if (otpInput) otpInput.focus();
+        return;
+      }
+      const btn = document.getElementById('btn-login-verify-otp');
+      const label = document.getElementById('btn-login-verify-otp-label');
+      if (btn) btn.disabled = true;
+      if (label) label.textContent = 'Verifying...';
+      setEmailAuthStatus('Checking OTP code...', false);
+      try {
+        const res = await fetch('/api/auth/email/verify-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: loginOtpEmail, code: code })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast('Welcome, ' + (data.user.displayId || data.user.email));
+          setEmailAuthStatus('Email verified. Redirecting...', false);
+          setTimeout(function () { window.location.href = '/terminal'; }, 450);
+        } else {
+          showToast(data.error || 'Invalid OTP code', true);
+          setEmailAuthStatus(data.error || 'Invalid OTP code', true);
+          if (data.locked && otpInput) otpInput.value = '';
+        }
+      } catch (e) {
+        showToast(e.message, true);
+        setEmailAuthStatus(e.message, true);
+      } finally {
+        if (btn) btn.disabled = false;
+        if (label) label.textContent = 'Verify';
+      }
+    }
+
     const emailBtn = document.getElementById('btn-login-email');
-    if (emailBtn) emailBtn.addEventListener('click', submitEmailLogin);
+    if (emailBtn) emailBtn.addEventListener('click', function () { requestEmailOtp(false); });
     const emailInput = document.getElementById('login-email-input');
     if (emailInput) {
       emailInput.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') submitEmailLogin();
+        if (e.key === 'Enter') requestEmailOtp(false);
       });
+    }
+    const verifyOtpBtn = document.getElementById('btn-login-verify-otp');
+    if (verifyOtpBtn) verifyOtpBtn.addEventListener('click', verifyEmailOtp);
+    const otpInputEl = document.getElementById('login-otp-input');
+    if (otpInputEl) {
+      otpInputEl.addEventListener('input', function () {
+        this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6);
+      });
+      otpInputEl.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') verifyEmailOtp();
+      });
+    }
+    const resendOtpBtn = document.getElementById('btn-login-resend-otp');
+    if (resendOtpBtn) resendOtpBtn.addEventListener('click', function () { requestEmailOtp(true); });
+    const changeEmailBtn = document.getElementById('btn-login-change-email');
+    if (changeEmailBtn) changeEmailBtn.addEventListener('click', resetLoginEmailStep);
+    if (!HV_EMAIL_OTP_CONFIGURED) {
+      // Quietly ready; server handles local dev console delivery or 503 message in production.
     }
 
     // 3. Stealth Admin Vault

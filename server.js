@@ -1,3 +1,4 @@
+require('./src/extensions/envLoader');
 const http = require('http');
 const url = require('url');
 const fs = require('fs');
@@ -18,7 +19,8 @@ const { generateFullJournalCSV } = require('./src/extensions/journalExporter');
 const { generateFullJournalExcelBuffer } = require('./src/extensions/excelExporter');
 const { macroCalendarInstance } = require('./src/extensions/macroCalendar');
 const { startMonthlyReportScheduler, dispatchMonthlyReport } = require('./src/extensions/monthlyReportScheduler');
-const { authSecurityInstance } = require('./src/extensions/authSecurity');
+const { authSecurityInstance, IS_CLOUD_RUN } = require('./src/extensions/authSecurity');
+const { getEmailProviderStatus, sendOtpEmail } = require('./src/extensions/emailSender');
 const { userProfileManager } = require('./src/extensions/userProfileManager');
 const { variationalConnector } = require('./src/extensions/variational');
 const { dexAutoTrader } = require('./src/extensions/dexAutoTrader');
@@ -2319,6 +2321,43 @@ const htmlContent = `<!DOCTYPE html>
       transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .btn-auth-submit:hover { background: #e4e4e7; }
+    .btn-auth-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+    .modal-google-slot {
+      display: flex; justify-content: center; align-items: center; min-height: 40px; margin-bottom: 12px;
+    }
+    .btn-modal-google-fallback {
+      width: 100%; height: 40px; border-radius: 999px; border: 1px solid #3f3f46;
+      background: #ffffff; color: #111827; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .btn-modal-google-fallback:hover { background: #f4f4f5; }
+    .modal-otp-target {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 8px; margin-bottom: 10px;
+      background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.28);
+      font-size: 11.5px; color: #e4e4e7;
+    }
+    .modal-otp-input {
+      width: 100%; background: var(--bg-primary); border: 1px solid var(--border-color); color: #fafafa;
+      padding: 10px 12px; border-radius: 8px; font-size: 18px; font-weight: 700; letter-spacing: 0.4em;
+      text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      outline: none; margin-bottom: 10px; box-sizing: border-box;
+      transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .modal-otp-input:focus { border-color: #38bdf8; }
+    .modal-otp-meta {
+      display: flex; align-items: center; justify-content: space-between; margin-top: 8px;
+      font-size: 11px; color: #94a3b8;
+    }
+    .btn-modal-otp-link {
+      background: transparent; border: none; padding: 0; color: #60a5fa;
+      font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .btn-modal-otp-link:disabled { color: #64748b; cursor: not-allowed; }
+    .modal-auth-status {
+      min-height: 16px; margin-top: 10px; font-size: 11.5px; text-align: center; color: #60a5fa; line-height: 1.4;
+    }
 
     /* Security Badge Info Box */
     .auth-sec-box {
@@ -13811,6 +13850,8 @@ const htmlContent = `<!DOCTYPE html>
       try {
         const res = await fetch('/api/auth/me');
         const data = await res.json();
+        window.__hvGoogleClientId = data.googleClientId || '';
+        window.__hvEmailOtpConfigured = Boolean(data.emailOtpConfigured);
         if (data.authenticated && data.user) {
           currentAuthUser = data.user;
           renderHeaderAuth(data.user);
@@ -13818,6 +13859,7 @@ const htmlContent = `<!DOCTYPE html>
           currentAuthUser = null;
           renderHeaderGuest();
         }
+        initModalGoogleSignIn();
         if (typeof renderJournalDashboard === 'function') {
           renderJournalDashboard();
         }
@@ -13837,9 +13879,12 @@ const htmlContent = `<!DOCTYPE html>
         ? '<span class="user-role-badge role-admin">👑 Admin</span>'
         : '<span class="user-role-badge role-member">🟢 Member</span>';
 
-      const icon = user.type === 'wallet'
-        ? '<span style="color: #fb923c;">🦊</span>'
-        : '<span style="color: #60a5fa;">📧</span>';
+      let icon = '<span style="color: #60a5fa;">📧</span>';
+      if (user.type === 'wallet') {
+        icon = '<span style="color: #fb923c;">🦊</span>';
+      } else if (user.picture && String(user.picture).toLowerCase().indexOf('https://') === 0) {
+        icon = '<img src="' + user.picture.replace(/"/g, '&quot;') + '" alt="" referrerpolicy="no-referrer" style="width: 20px; height: 20px; border-radius: 999px; object-fit: cover;">';
+      }
 
       container.innerHTML = '<div class="user-profile-pill" title="Signed in as ' + (user.fullId || '') + '">'
         + icon
@@ -13872,6 +13917,120 @@ const htmlContent = `<!DOCTYPE html>
     }
 
     let authModalBindingsDone = false;
+    let modalGoogleInitialized = false;
+    let modalOtpEmail = '';
+    let modalOtpCooldownTimer = null;
+
+    function setModalEmailStatus(msg, isError) {
+      const el = document.getElementById('modal-email-auth-status');
+      if (!el) return;
+      el.style.color = isError ? '#f87171' : '#60a5fa';
+      el.textContent = msg || '';
+    }
+
+    async function handleModalGoogleCredential(response) {
+      if (!response || !response.credential) {
+        showAuthToast('Không nhận được token xác thực từ Google.', true);
+        return;
+      }
+      setModalEmailStatus('Đang xác thực tài khoản Google...', false);
+      try {
+        const res = await fetch('/api/auth/google/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ credential: response.credential })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showAuthToast('✅ Đã đăng nhập Google: ' + (data.user.displayId || data.user.email));
+          setModalEmailStatus('', false);
+          closeAuthModal();
+          checkAuthStatus();
+        } else {
+          setModalEmailStatus(data.error || 'Đăng nhập Google thất bại', true);
+          showAuthToast('❌ ' + (data.error || 'Đăng nhập Google thất bại'), true);
+        }
+      } catch (e) {
+        setModalEmailStatus(e.message, true);
+        showAuthToast('❌ ' + e.message, true);
+      }
+    }
+
+    function initModalGoogleSignIn() {
+      const slot = document.getElementById('google-signin-btn-modal');
+      if (!slot) return;
+      const clientId = String(window.__hvGoogleClientId || '').trim();
+      const fallbackBtn = document.getElementById('btn-modal-google-fallback');
+
+      if (!clientId) {
+        if (fallbackBtn && !fallbackBtn.dataset.bound) {
+          fallbackBtn.dataset.bound = '1';
+          fallbackBtn.addEventListener('click', () => {
+            const msg = 'Google Sign-In chưa được cấu hình GOOGLE_CLIENT_ID trên server. Vui lòng dùng mã OTP Email hoặc ví Web3.';
+            setModalEmailStatus(msg, true);
+            showAuthToast(msg, true);
+          });
+        }
+        return;
+      }
+
+      if (modalGoogleInitialized) return;
+      let tries = 0;
+      const poll = setInterval(() => {
+        tries += 1;
+        if (window.google && window.google.accounts && window.google.accounts.id) {
+          clearInterval(poll);
+          if (modalGoogleInitialized) return;
+          modalGoogleInitialized = true;
+          try {
+            window.google.accounts.id.initialize({
+              client_id: clientId,
+              callback: handleModalGoogleCredential,
+              auto_select: false,
+              cancel_on_tap_outside: true
+            });
+            slot.innerHTML = '';
+            window.google.accounts.id.renderButton(slot, {
+              type: 'standard',
+              shape: 'pill',
+              theme: 'filled_black',
+              size: 'large',
+              text: 'continue_with',
+              width: 320
+            });
+          } catch (err) {
+            setModalEmailStatus('Lỗi khởi tạo Google Sign-In: ' + err.message, true);
+          }
+        } else if (tries >= 25) {
+          clearInterval(poll);
+        }
+      }, 200);
+    }
+
+    function startModalResendCooldown(seconds) {
+      const btn = document.getElementById('btn-modal-resend-otp');
+      if (modalOtpCooldownTimer) clearInterval(modalOtpCooldownTimer);
+      let left = Math.max(0, Number(seconds) || 60);
+      if (!btn) return;
+      if (left <= 0) {
+        btn.disabled = false;
+        btn.textContent = 'Gửi lại mã';
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Gửi lại (' + left + 's)';
+      modalOtpCooldownTimer = setInterval(() => {
+        left -= 1;
+        if (left <= 0) {
+          clearInterval(modalOtpCooldownTimer);
+          modalOtpCooldownTimer = null;
+          btn.disabled = false;
+          btn.textContent = 'Gửi lại mã';
+        } else {
+          btn.textContent = 'Gửi lại (' + left + 's)';
+        }
+      }, 1000);
+    }
 
     function openAuthModal(tab = 'tab-google') {
       initAuthModalBindings();
@@ -13879,6 +14038,7 @@ const htmlContent = `<!DOCTYPE html>
       if (!overlay) return;
       overlay.style.display = 'flex';
       switchAuthTab(tab);
+      if (tab === 'tab-google') initModalGoogleSignIn();
     }
 
     function closeAuthModal() {
@@ -13983,31 +14143,105 @@ const htmlContent = `<!DOCTYPE html>
         }
       });
 
-      // Email / Gmail Direct Sign-In Handler
-      document.getElementById('btn-auth-email-submit')?.addEventListener('click', async () => {
-        const email = (document.getElementById('auth-email-input')?.value || '').trim();
+      // Email / Gmail 6-Digit OTP Verification Handler
+      async function requestModalEmailOtp(isResend) {
+        const input = document.getElementById('auth-email-input');
+        const email = isResend ? modalOtpEmail : (input ? input.value : '').trim();
         if (!email || !email.includes('@')) {
-          alert('Vui lòng nhập địa chỉ Email Gmail hợp lệ');
+          setModalEmailStatus('Vui lòng nhập địa chỉ Email hợp lệ.', true);
           return;
         }
-
+        const sendBtn = document.getElementById('btn-auth-email-submit');
+        const resendBtn = document.getElementById('btn-modal-resend-otp');
+        if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = 'Đang gửi mã...'; }
+        if (resendBtn) resendBtn.disabled = true;
+        setModalEmailStatus('Đang gửi mã OTP 6 số tới ' + email + '...', false);
         try {
-          const res = await fetch('/api/auth/direct-login', {
+          const res = await fetch('/api/auth/email/request-otp', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ identifier: email, role: 'USER' })
+            body: JSON.stringify({ email: email })
           });
           const data = await res.json();
           if (data.success) {
-            showAuthToast('✅ Đã đăng nhập: ' + data.user.displayId + ' (' + data.user.role + ')');
+            modalOtpEmail = data.email || email;
+            const step1 = document.getElementById('modal-email-step1');
+            const step2 = document.getElementById('modal-email-step2');
+            const targetEl = document.getElementById('modal-otp-target-email');
+            const otpInput = document.getElementById('auth-otp-input');
+            if (targetEl) targetEl.textContent = modalOtpEmail;
+            if (step1) step1.style.display = 'none';
+            if (step2) step2.style.display = 'block';
+            if (otpInput) { otpInput.value = ''; setTimeout(() => otpInput.focus(), 60); }
+            startModalResendCooldown(data.resendCooldownSec || 60);
+            setModalEmailStatus(data.message || 'Đã gửi mã OTP 6 số. Vui lòng kiểm tra hộp thư.', false);
+          } else {
+            setModalEmailStatus(data.error || 'Không thể gửi mã OTP', true);
+            if (data.waitSec && isResend) startModalResendCooldown(data.waitSec);
+            else if (resendBtn && isResend) resendBtn.disabled = false;
+          }
+        } catch (e) {
+          setModalEmailStatus(e.message, true);
+          if (resendBtn && isResend) resendBtn.disabled = false;
+        } finally {
+          if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = 'Gửi mã OTP 6 số'; }
+        }
+      }
+
+      async function verifyModalEmailOtp() {
+        const otpInput = document.getElementById('auth-otp-input');
+        const code = (otpInput ? otpInput.value : '').replace(/[^0-9]/g, '');
+        if (code.length !== 6) {
+          setModalEmailStatus('Vui lòng nhập đủ 6 chữ số OTP.', true);
+          if (otpInput) otpInput.focus();
+          return;
+        }
+        const verifyBtn = document.getElementById('btn-auth-otp-verify');
+        if (verifyBtn) { verifyBtn.disabled = true; verifyBtn.textContent = 'Đang xác nhận...'; }
+        setModalEmailStatus('Đang kiểm tra mã OTP...', false);
+        try {
+          const res = await fetch('/api/auth/email/verify-otp', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: modalOtpEmail, code: code })
+          });
+          const data = await res.json();
+          if (data.success) {
+            showAuthToast('✅ Đã xác minh & đăng nhập: ' + (data.user.displayId || data.user.email) + ' (' + data.user.role + ')');
+            setModalEmailStatus('', false);
             closeAuthModal();
             checkAuthStatus();
           } else {
-            alert(data.error || 'Lỗi đăng nhập');
+            setModalEmailStatus(data.error || 'Mã OTP không chính xác', true);
+            if (data.locked && otpInput) otpInput.value = '';
           }
         } catch (e) {
-          alert(e.message);
+          setModalEmailStatus(e.message, true);
+        } finally {
+          if (verifyBtn) { verifyBtn.disabled = false; verifyBtn.textContent = 'Xác nhận & Đăng nhập'; }
         }
+      }
+
+      document.getElementById('btn-auth-email-submit')?.addEventListener('click', () => requestModalEmailOtp(false));
+      document.getElementById('auth-email-input')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') requestModalEmailOtp(false);
+      });
+      document.getElementById('btn-auth-otp-verify')?.addEventListener('click', verifyModalEmailOtp);
+      document.getElementById('auth-otp-input')?.addEventListener('input', (e) => {
+        e.target.value = e.target.value.replace(/[^0-9]/g, '').slice(0, 6);
+      });
+      document.getElementById('auth-otp-input')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') verifyModalEmailOtp();
+      });
+      document.getElementById('btn-modal-resend-otp')?.addEventListener('click', () => requestModalEmailOtp(true));
+      document.getElementById('btn-modal-change-email')?.addEventListener('click', () => {
+        if (modalOtpCooldownTimer) { clearInterval(modalOtpCooldownTimer); modalOtpCooldownTimer = null; }
+        const step1 = document.getElementById('modal-email-step1');
+        const step2 = document.getElementById('modal-email-step2');
+        if (step2) step2.style.display = 'none';
+        if (step1) step1.style.display = 'block';
+        setModalEmailStatus('', false);
+        document.getElementById('auth-email-input')?.focus();
       });
 
       // Master Key Admin Claim Handler
@@ -14076,22 +14310,46 @@ const htmlContent = `<!DOCTYPE html>
 
       <!-- TAB 1: GOOGLE / EMAIL -->
       <div class="auth-tab-pane active" id="tab-google">
-        <div style="text-align: center; margin-bottom: 16px;">
-          <div style="font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 4px;">Sign in with Google</div>
-          <div style="font-size: 11px; color: #8c93a3;">Use your Gmail account to access live alerts and trading data</div>
+        <div style="text-align: center; margin-bottom: 14px;">
+          <div style="font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 4px;">Sign in with Google / Email</div>
+          <div style="font-size: 11px; color: #8c93a3;">Xác minh tài khoản Gmail thật qua Google OAuth hoặc mã OTP 6 số</div>
+        </div>
+
+        <div class="modal-google-slot" id="google-signin-btn-modal">
+          <button type="button" class="btn-modal-google-fallback" id="btn-modal-google-fallback">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/></svg>
+            <span>Tiếp tục với Google</span>
+          </button>
         </div>
 
         <div style="display: flex; align-items: center; gap: 10px; margin: 12px 0;">
           <div style="flex: 1; height: 1px; background: #1c2438;"></div>
-          <span style="font-size: 10px; color: #64748b; text-transform: uppercase;">Gmail Sign-In</span>
+          <span style="font-size: 10px; color: #64748b; text-transform: uppercase;">Hoặc xác minh qua mã OTP Email</span>
           <div style="flex: 1; height: 1px; background: #1c2438;"></div>
         </div>
 
-        <input type="email" class="auth-input-box" id="auth-email-input" placeholder="e.g. yourname@gmail.com">
-        <button class="btn-auth-submit" id="btn-auth-email-submit">Continue with Gmail</button>
+        <div id="modal-email-step1">
+          <input type="email" class="auth-input-box" id="auth-email-input" placeholder="e.g. yourname@gmail.com" autocomplete="email">
+          <button type="button" class="btn-auth-submit" id="btn-auth-email-submit">Gửi mã OTP 6 số</button>
+        </div>
+
+        <div id="modal-email-step2" style="display: none;">
+          <div class="modal-otp-target">
+            <span id="modal-otp-target-email" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600;"></span>
+            <button type="button" class="btn-modal-otp-link" id="btn-modal-change-email">Đổi email</button>
+          </div>
+          <input type="text" class="modal-otp-input" id="auth-otp-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000">
+          <button type="button" class="btn-auth-submit" id="btn-auth-otp-verify">Xác nhận &amp; Đăng nhập</button>
+          <div class="modal-otp-meta">
+            <span>Hết hạn sau 5 phút</span>
+            <button type="button" class="btn-modal-otp-link" id="btn-modal-resend-otp" disabled>Gửi lại (60s)</button>
+          </div>
+        </div>
+
+        <div id="modal-email-auth-status" class="modal-auth-status"></div>
 
         <div class="auth-sec-box">
-          🔒 <strong>Bảo mật thông tin:</strong> Xác thực danh tính Gmail an toàn. Mật khẩu của bạn không bao giờ được lưu trữ trên hệ thống.
+          🔒 <strong>Chống giả mạo Email:</strong> Đăng nhập Google xác minh trực tiếp <code style="background: rgba(255,255,255,0.08); padding: 1px 4px; border-radius: 4px; font-family: ui-monospace, monospace;">email_verified</code> từ Google OAuth. Đăng nhập bằng Email yêu cầu mã OTP 6 số dùng 1 lần (hết hạn 5 phút, tự hủy sau 5 lần nhập sai).
         </div>
       </div>
 
@@ -14244,7 +14502,98 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (pathname === '/api/auth/email/request-otp') {
+    const clientCtx = authSecurityInstance.extractClientContext(req);
+    const rl = authSecurityInstance.checkRateLimit(clientCtx.ip, 'auth-email-otp-req', 5, 300000);
+    if (!rl.allowed) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ success: false, error: `Bạn yêu cầu mã OTP quá nhiều lần. Vui lòng thử lại sau ${rl.waitSec} giây.` }));
+    }
+
+    const body = await parseBody(req);
+    const otpRes = authSecurityInstance.createEmailOtp(body.email, clientCtx);
+    if (!otpRes.success) {
+      const statusCode = otpRes.code === 'COOLDOWN' ? 429 : 400;
+      res.writeHead(statusCode, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ success: false, error: otpRes.error, waitSec: otpRes.waitSec || null }));
+    }
+
+    const providerStatus = getEmailProviderStatus();
+    if (providerStatus.configured) {
+      try {
+        await sendOtpEmail({
+          to: otpRes.email,
+          code: otpRes.code,
+          ttlMinutes: 5,
+          domain: authSecurityInstance.config.domain,
+        });
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({
+          success: true,
+          email: otpRes.email,
+          expiresInSec: 300,
+          resendCooldownSec: 60,
+          delivery: providerStatus.provider,
+          message: `Mã OTP 6 số đã được gửi tới ${otpRes.email}. Kiểm tra hộp thư đến (hoặc Spam).`,
+        }));
+      } catch (err) {
+        authSecurityInstance.invalidateEmailOtp(otpRes.email);
+        console.error('[EmailOTP] Send failed:', err.message);
+        res.writeHead(502, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ success: false, error: 'Không thể gửi email OTP: ' + err.message }));
+      }
+    }
+
+    if (!IS_CLOUD_RUN && clientCtx.ip === '127.0.0.1') {
+      console.log(`[EmailOTP][LOCAL DEV] Email: ${otpRes.email} | OTP: ${otpRes.code} (expires in 5m)`);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({
+        success: true,
+        email: otpRes.email,
+        expiresInSec: 300,
+        resendCooldownSec: 60,
+        delivery: 'console',
+        message: 'Local dev (chưa cấu hình SMTP/Resend): mã OTP 6 số đã in trên terminal server.',
+      }));
+    }
+
+    authSecurityInstance.invalidateEmailOtp(otpRes.email);
+    res.writeHead(503, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({
+      success: false,
+      error: 'Dịch vụ gửi Email OTP chưa được cấu hình (RESEND_API_KEY hoặc SMTP_USER/SMTP_PASS). Vui lòng dùng Google Sign-In hoặc ví Web3.',
+    }));
+  }
+
+  if (pathname === '/api/auth/email/verify-otp') {
+    const clientCtx = authSecurityInstance.extractClientContext(req);
+    const rl = authSecurityInstance.checkRateLimit(clientCtx.ip, 'auth-email-otp-verify', 10, 300000);
+    if (!rl.allowed) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ success: false, error: `Quá nhiều lần thử nhập mã OTP. Vui lòng thử lại sau ${rl.waitSec} giây.` }));
+    }
+
+    const body = await parseBody(req);
+    const result = authSecurityInstance.verifyEmailOtp(body.email, body.code, clientCtx);
+    if (result.success) {
+      res.writeHead(200, {
+        'Content-Type': 'application/json',
+        'Set-Cookie': authSecurityInstance.buildAuthCookies(result.token, result.deviceId, getReqIsHttps()),
+      });
+      return res.end(JSON.stringify({ success: true, user: result.user }));
+    }
+    res.writeHead(401, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ success: false, error: result.error, locked: Boolean(result.locked) }));
+  }
+
   if (pathname === '/api/auth/direct-login') {
+    if (!(!IS_CLOUD_RUN && process.env.ALLOW_UNSAFE_DIRECT_LOGIN === '1')) {
+      res.writeHead(403, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({
+        success: false,
+        error: 'Đăng nhập không xác thực đã bị tắt. Vui lòng dùng Google Sign-In, mã OTP Email hoặc ví Web3.',
+      }));
+    }
     const body = await parseBody(req);
     const id = (body.identifier || '').trim();
     if (!id) {
@@ -14325,6 +14674,8 @@ const server = http.createServer(async (req, res) => {
       } : null,
       domain: authSecurityInstance.config.domain,
       googleClientId: authSecurityInstance.config.googleClientId,
+      emailOtpConfigured: getEmailProviderStatus().configured,
+      emailProvider: getEmailProviderStatus().provider,
     }));
   }
 
@@ -14350,7 +14701,11 @@ const server = http.createServer(async (req, res) => {
       return res.end();
     }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    return res.end(getLoginPageHtml({ domain: authSecurityInstance.config.domain, googleClientId: authSecurityInstance.config.googleClientId }));
+    return res.end(getLoginPageHtml({
+      domain: authSecurityInstance.config.domain,
+      googleClientId: authSecurityInstance.config.googleClientId,
+      emailOtpConfigured: getEmailProviderStatus().configured,
+    }));
   }
 
   if (pathname === '/terminal') {
@@ -14378,7 +14733,11 @@ const server = http.createServer(async (req, res) => {
       return res.end(htmlContent);
     } else {
       res.writeHead(200, headers);
-      return res.end(getLoginPageHtml({ domain: authSecurityInstance.config.domain, googleClientId: authSecurityInstance.config.googleClientId }));
+      return res.end(getLoginPageHtml({
+        domain: authSecurityInstance.config.domain,
+        googleClientId: authSecurityInstance.config.googleClientId,
+        emailOtpConfigured: getEmailProviderStatus().configured,
+      }));
     }
   }
 

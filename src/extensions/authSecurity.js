@@ -131,6 +131,7 @@ class AuthSecurityManager {
     this.sessions = new Map(); // tokenHash -> sessionData
     this.revokedTokenHashes = new Set(); // revoked stateless token hashes
     this.walletNonces = new Map(); // address.toLowerCase() -> { nonce, expiresAt, used, domain }
+    this.emailOtps = new Map(); // email.toLowerCase() -> { codeHash, salt, createdAt, expiresAt, resendAfter, attempts, maxAttempts, ip }
     this.ipRateLimits = new Map(); // key -> { count, resetTime }
 
     this.loadPersistedSessions();
@@ -337,6 +338,11 @@ class AuthSecurityManager {
       return { success: false, error: 'Thiếu Google Credential token' };
     }
 
+    const expectedClientId = String(this.config.googleClientId || '').trim();
+    if (!expectedClientId) {
+      return { success: false, error: 'Google Sign-In chưa được cấu hình (thiếu GOOGLE_CLIENT_ID).' };
+    }
+
     try {
       // Call Google OAuth tokeninfo endpoint to verify Google's signature and claims
       const resp = await axios.get(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`, {
@@ -346,6 +352,18 @@ class AuthSecurityManager {
       const payload = resp.data;
       if (!payload || !payload.email) {
         return { success: false, error: 'Không thể xác thực danh tính từ Google' };
+      }
+
+      if (payload.aud !== expectedClientId) {
+        return { success: false, error: 'Google ID Token không khớp GOOGLE_CLIENT_ID của hệ thống.' };
+      }
+
+      if (payload.iss !== 'accounts.google.com' && payload.iss !== 'https://accounts.google.com') {
+        return { success: false, error: 'Nguồn phát hành Google ID Token không hợp lệ.' };
+      }
+
+      if (!payload.exp || Number(payload.exp) * 1000 <= Date.now()) {
+        return { success: false, error: 'Google ID Token đã hết hạn. Vui lòng đăng nhập lại.' };
       }
 
       if (payload.email_verified !== 'true' && payload.email_verified !== true) {
@@ -371,6 +389,7 @@ class AuthSecurityManager {
         deviceId,
         user: {
           email,
+          displayId: email,
           name: payload.name || email.split('@')[0],
           picture: payload.picture || '',
           role: isAdmin ? 'ADMIN' : 'USER',
@@ -380,6 +399,134 @@ class AuthSecurityManager {
     } catch (e) {
       return { success: false, error: 'Lỗi xác thực Google ID Token: ' + (e.response?.data?.error_description || e.message) };
     }
+  }
+
+  // --------------------------------------------------------------------------
+  // Email 6-Digit OTP Verification
+  // --------------------------------------------------------------------------
+  isValidEmail(rawEmail) {
+    const email = String(rawEmail || '').trim();
+    if (!email || email.length > 254 || /[\r\n]/.test(email)) return false;
+    return /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i.test(email);
+  }
+
+  hashOtpCode(salt, code) {
+    return crypto.createHash('sha256').update(`${salt}:${code}`).digest('hex');
+  }
+
+  createEmailOtp(rawEmail, clientContext = null) {
+    const email = String(rawEmail || '').trim().toLowerCase();
+    if (!this.isValidEmail(email)) {
+      return { success: false, error: 'Địa chỉ email không hợp lệ.' };
+    }
+
+    const now = Date.now();
+    const existing = this.emailOtps.get(email);
+    if (existing && now < existing.resendAfter) {
+      const waitSec = Math.max(1, Math.ceil((existing.resendAfter - now) / 1000));
+      return {
+        success: false,
+        code: 'COOLDOWN',
+        waitSec,
+        error: `Vui lòng chờ ${waitSec} giây trước khi gửi lại mã.`,
+      };
+    }
+
+    const code = crypto.randomInt(100000, 1000000).toString();
+    const salt = crypto.randomBytes(16).toString('hex');
+    const codeHash = this.hashOtpCode(salt, code);
+    const expiresAt = now + 5 * 60 * 1000;
+    const resendAfter = now + 60 * 1000;
+
+    this.emailOtps.set(email, {
+      codeHash,
+      salt,
+      createdAt: now,
+      expiresAt,
+      resendAfter,
+      attempts: 0,
+      maxAttempts: 5,
+      ip: clientContext?.ip || 'unknown',
+    });
+
+    return { success: true, email, code, expiresAt, resendAfter };
+  }
+
+  invalidateEmailOtp(rawEmail) {
+    const email = String(rawEmail || '').trim().toLowerCase();
+    if (email) this.emailOtps.delete(email);
+  }
+
+  verifyEmailOtp(rawEmail, rawCode, clientContext = null) {
+    const email = String(rawEmail || '').trim().toLowerCase();
+    const code = String(rawCode || '').replace(/\s+/g, '');
+
+    if (!this.isValidEmail(email)) {
+      return { success: false, error: 'Địa chỉ email không hợp lệ.' };
+    }
+    if (!/^\d{6}$/.test(code)) {
+      return { success: false, error: 'Mã OTP phải gồm đúng 6 chữ số.' };
+    }
+
+    const record = this.emailOtps.get(email);
+    if (!record) {
+      return { success: false, error: 'Mã OTP không tồn tại hoặc đã được sử dụng. Vui lòng gửi mã mới.' };
+    }
+
+    if (Date.now() > record.expiresAt) {
+      this.emailOtps.delete(email);
+      return { success: false, error: 'Mã OTP đã hết hạn (5 phút). Vui lòng gửi lại mã mới.' };
+    }
+
+    record.attempts += 1;
+    const candidateHash = this.hashOtpCode(record.salt, code);
+    const a = Buffer.from(candidateHash, 'hex');
+    const b = Buffer.from(record.codeHash, 'hex');
+    const matched = a.length === b.length && crypto.timingSafeEqual(a, b);
+
+    if (!matched) {
+      if (record.attempts >= record.maxAttempts) {
+        this.emailOtps.delete(email);
+        return {
+          success: false,
+          locked: true,
+          error: 'Bạn đã nhập sai quá 5 lần. Mã OTP đã bị hủy, vui lòng gửi lại mã mới.',
+        };
+      }
+      const remainingAttempts = record.maxAttempts - record.attempts;
+      return {
+        success: false,
+        remainingAttempts,
+        error: `Mã OTP không chính xác (còn ${remainingAttempts} lần thử).`,
+      };
+    }
+
+    // Single-use OTP: delete immediately upon valid verification
+    this.emailOtps.delete(email);
+
+    const isAdmin = this.checkIsAdminEmail(email);
+    const name = email.split('@')[0];
+    const { token, deviceId } = this.createSession({
+      userId: email,
+      displayId: email,
+      fullId: email,
+      type: 'email',
+      role: isAdmin ? 'ADMIN' : 'USER',
+      name,
+    }, clientContext);
+
+    return {
+      success: true,
+      token,
+      deviceId,
+      user: {
+        email,
+        displayId: email,
+        name,
+        role: isAdmin ? 'ADMIN' : 'USER',
+        type: 'email',
+      },
+    };
   }
 
   // Fallback demo/direct login for local testing & owner setup
@@ -847,6 +994,9 @@ class AuthSecurityManager {
       for (const [key, n] of this.walletNonces.entries()) {
         if (now > n.expiresAt) this.walletNonces.delete(key);
       }
+      for (const [email, otp] of this.emailOtps.entries()) {
+        if (now > otp.expiresAt) this.emailOtps.delete(email);
+      }
       for (const [ipKey, record] of this.ipRateLimits.entries()) {
         if (now > record.resetTime) this.ipRateLimits.delete(ipKey);
       }
@@ -860,4 +1010,5 @@ const authSecurityInstance = new AuthSecurityManager();
 module.exports = {
   authSecurityInstance,
   AuthSecurityManager,
+  IS_CLOUD_RUN,
 };
