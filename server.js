@@ -929,9 +929,12 @@ const htmlContent = `<!DOCTYPE html>
     }
     .dock-panel::-webkit-scrollbar { width: 4px; }
     .dock-panel::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 2px; }
+    #dock-block-account, #dock-block-exec { flex-shrink: 0; }
+    #dock-block-orderbook { flex: 1 1 auto; min-height: 390px; overflow: hidden; }
+    #ob-canvas-wrap { flex: 1 1 auto; min-height: 0; height: auto !important; }
     .dock-panel.ob-solo-mode { overflow-y: hidden; }
-    .dock-panel.ob-solo-mode #dock-block-orderbook { flex: 1; min-height: 0; }
-    .dock-panel.ob-solo-mode #ob-canvas-wrap { flex: 1; height: auto !important; min-height: 360px; }
+    .dock-panel.ob-solo-mode #dock-block-orderbook { flex: 1 1 auto; min-height: 0; }
+    .dock-panel.ob-solo-mode #ob-canvas-wrap { flex: 1 1 auto; min-height: 0; height: auto !important; }
 
     /* Top Dock Navigation Segment */
     .dock-segmented-bar {
@@ -2800,7 +2803,7 @@ const htmlContent = `<!DOCTYPE html>
             </div>
 
             <!-- High-DPI Single Canvas Orderbook (Expanded) -->
-            <div id="ob-canvas-wrap" style="position: relative; width: 100%; height: 348px; margin-top: 2px; border-radius: 7px; overflow: hidden; background: rgba(5, 8, 14, 0.40);">
+            <div id="ob-canvas-wrap" style="position: relative; width: 100%; margin-top: 2px; border-radius: 7px; overflow: hidden; background: rgba(5, 8, 14, 0.40);">
               <canvas id="ob-live-canvas" style="display: block; width: 100%; height: 100%; cursor: pointer;"></canvas>
             </div>
             <span id="dock-market-price" style="display: none;">--</span>
