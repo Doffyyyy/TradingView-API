@@ -494,6 +494,7 @@ function getLoginPageHtml(config = {}) {
     .card,
     .bento-card,
     .hiw-card,
+    .sec-card,
     .ticker-card,
     .cta-card,
     footer.site-footer,
@@ -510,6 +511,7 @@ function getLoginPageHtml(config = {}) {
     .card::before,
     .bento-card::before,
     .hiw-card::before,
+    .sec-card::before,
     .ticker-card::before,
     .cta-card::before,
     details.faq-item::before {
@@ -529,6 +531,7 @@ function getLoginPageHtml(config = {}) {
     .card:hover::before,
     .bento-card:hover::before,
     .hiw-card:hover::before,
+    .sec-card:hover::before,
     .ticker-card:hover::before,
     .cta-card:hover::before,
     details.faq-item:hover::before {
@@ -540,6 +543,7 @@ function getLoginPageHtml(config = {}) {
     .card > *,
     .bento-card > *,
     .hiw-card > *,
+    .sec-card > *,
     .ticker-card > *,
     .cta-card > *,
     details.faq-item > * {
@@ -1295,6 +1299,101 @@ function getLoginPageHtml(config = {}) {
       gap: 8px;
     }
 
+    /* Security Vault & Capital Protection Bento */
+    .sec-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .sec-span-12 { grid-column: span 12; }
+    .sec-span-6 { grid-column: span 6; }
+
+    .sec-card {
+      padding: 24px;
+      border-radius: 24px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      min-width: 0;
+      transition: border-color 300ms var(--ease-out), background-color 300ms var(--ease-out);
+    }
+    .sec-card:hover {
+      border-color: rgba(205, 239, 255, 0.24);
+    }
+    .sec-hero-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 24px;
+      align-items: center;
+    }
+    .sec-matrix {
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.54);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    .sec-perm-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.02);
+      flex-wrap: wrap;
+    }
+    .sec-perm-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      min-width: 0;
+    }
+    .sec-guard-box {
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.54);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .sec-gauge {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .sec-gauge-seg {
+      height: 8px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .sec-gauge-seg.safe { background: #34D399; }
+    .sec-gauge-seg.warn { background: #F6C85F; }
+    .sec-gauge-seg.stop { background: #F87171; }
+    .sec-spec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .sec-spec-tile {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.54);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
     .grid-3 {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1692,8 +1791,19 @@ function getLoginPageHtml(config = {}) {
       }
       .bento-span-7,
       .bento-span-5,
-      .bento-span-6 {
+      .bento-span-6,
+      .sec-span-6 {
         grid-column: span 12;
+      }
+      .sec-card {
+        padding: 16px;
+      }
+      .sec-hero-split {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      .sec-spec-grid {
+        grid-template-columns: 1fr;
       }
       .bento-card {
         padding: 16px;
@@ -2306,28 +2416,140 @@ function getLoginPageHtml(config = {}) {
       </div>
     </section>
 
-    <!-- Security -->
+    <!-- Security Vault & Capital Protection -->
     <section class="band scroll-reveal" id="security" aria-label="Security architecture">
       <div class="section-head">
-        <span class="caption-3 section-kicker">Security</span>
-        <h2 class="heading-3">Verification designed to stop spoofed accounts</h2>
-        <p class="body-3 section-desc">Unverified direct email sign in is disabled across the server. Every session proves real ownership first.</p>
+        <div class="eyebrow-pill caption-4" style="width:fit-content;">
+          <svg width="14" height="14" viewBox="0 0 256 256" fill="currentColor" style="color:var(--up);" aria-hidden="true"><path d="M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.27,47,25.53a8,8,0,0,0,4.2,0c1-.26,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm-34.34,69.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"/></svg>
+          <span>Zero custody · Institutional risk guard</span>
+        </div>
+        <h2 class="heading-3">Your capital stays untouchable. Even at 3 AM.</h2>
+        <p class="body-3 section-desc">Trade only delegated keys, automatic drawdown circuit breakers, and isolated VM execution protect your wallet from both attacks and bad trading days.</p>
       </div>
 
-      <div class="grid-3">
-        <article class="card">
-          <h3 class="title-2">EIP 4361 single use nonce</h3>
-          <p class="body-6 card-muted">Wallet challenges expire after 5 minutes and are deleted immediately after recovery to block replay attempts.</p>
+      <div class="sec-grid">
+        <!-- Row 1: Full-width Cryptographic Custody Lock -->
+        <article class="sec-card sec-span-12">
+          <div class="sec-hero-split">
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <span class="caption-3" style="color:var(--up);">Cryptographic Custody Lock</span>
+              <h3 class="heading-5">Trade only delegated signers. Zero withdrawal power.</h3>
+              <p class="body-6 card-muted">Your master private key never leaves MetaMask, Rabby, or your hardware wallet. Delegated Hyperliquid Agent Keys are mathematically restricted on chain to order placement only, and single use EIP 4361 nonces expire after 5 minutes to kill replay attacks.</p>
+              <div class="bento-chips">
+                <span class="bento-chip caption-5">On chain scoped key</span>
+                <span class="bento-chip caption-5">0 gas EIP 4361</span>
+                <span class="badge up caption-5">Non custodial</span>
+              </div>
+            </div>
+
+            <div class="sec-matrix" role="list" aria-label="Cryptographic permission matrix">
+              <div class="sec-perm-row" role="listitem">
+                <span class="sec-perm-label title-4">
+                  <svg width="16" height="16" viewBox="0 0 256 256" fill="currentColor" style="color:var(--up);flex-shrink:0;" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"/></svg>
+                  <span>Wallet proof (EIP 4361)</span>
+                </span>
+                <span class="badge up caption-5 mono">0 GAS · SINGLE USE</span>
+              </div>
+              <div class="sec-perm-row" role="listitem">
+                <span class="sec-perm-label title-4">
+                  <svg width="16" height="16" viewBox="0 0 256 256" fill="currentColor" style="color:#7DD3FC;flex-shrink:0;" aria-hidden="true"><path d="M215.79,118.17a8,8,0,0,0-5-5.66L153.18,90.9l14.66-73.33a8,8,0,0,0-13.69-7l-112,120a8,8,0,0,0,3,13l57.63,21.61L88.16,238.43a8,8,0,0,0,13.69,7l112-120A8,8,0,0,0,215.79,118.17Z"/></svg>
+                  <span>Place and cancel orders</span>
+                </span>
+                <span class="badge caption-5 mono" style="color:#7DD3FC;border-color:rgba(125,211,252,0.38);background:rgba(14,116,144,0.2);">TRADE ONLY</span>
+              </div>
+              <div class="sec-perm-row" role="listitem">
+                <span class="sec-perm-label title-4">
+                  <svg width="16" height="16" viewBox="0 0 256 256" fill="currentColor" style="color:var(--down);flex-shrink:0;" aria-hidden="true"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96Z"/></svg>
+                  <span>Withdraw or transfer USDC</span>
+                </span>
+                <span class="badge down caption-5 mono">HARD BLOCKED</span>
+              </div>
+              <div class="sec-perm-row" role="listitem">
+                <span class="sec-perm-label title-4">
+                  <svg width="16" height="16" viewBox="0 0 256 256" fill="currentColor" style="color:var(--down);flex-shrink:0;" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm37.66,130.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></svg>
+                  <span>Master seed or private key</span>
+                </span>
+                <span class="badge down caption-5 mono">NEVER TOUCHED</span>
+              </div>
+            </div>
+          </div>
         </article>
 
-        <article class="card">
-          <h3 class="title-2">Google OAuth and hashed OTP</h3>
-          <p class="body-6 card-muted">Google tokens verify issuer, audience, expiry, and inbox status. Email OTP codes are salted, hashed, and lock after 5 errors.</p>
+        <!-- Row 2 Left: 2.0% Daily Circuit Breaker -->
+        <article class="sec-card sec-span-6">
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div class="bento-head-row" style="align-items:center;">
+              <span class="caption-3" style="color:#F6C85F;">Capital Protection</span>
+              <span class="badge up caption-5 mono" style="gap:6px;">
+                <span class="live-dot" style="width:6px;height:6px;" aria-hidden="true"></span>
+                <span>ARMED</span>
+              </span>
+            </div>
+            <h3 class="heading-6">2.0% Daily Circuit Breaker</h3>
+            <p class="body-6 card-muted">Automated kill switch freezes new entries if daily loss touches 2.0% of equity, caps margin per position at 25%, and trails stops after TP1.</p>
+          </div>
+
+          <div class="sec-guard-box">
+            <div class="bento-head-row" style="align-items:center;">
+              <span class="caption-4" style="color:var(--ink-muted);">Daily drawdown cap</span>
+              <span class="body-4 mono" style="color:var(--down);">-2.0% HARD STOP</span>
+            </div>
+            <div class="sec-gauge" aria-hidden="true">
+              <span class="sec-gauge-seg safe"></span>
+              <span class="sec-gauge-seg safe"></span>
+              <span class="sec-gauge-seg safe"></span>
+              <span class="sec-gauge-seg safe"></span>
+              <span class="sec-gauge-seg safe"></span>
+              <span class="sec-gauge-seg safe"></span>
+              <span class="sec-gauge-seg warn"></span>
+              <span class="sec-gauge-seg warn"></span>
+              <span class="sec-gauge-seg warn"></span>
+              <span class="sec-gauge-seg stop"></span>
+              <span class="sec-gauge-seg stop"></span>
+              <span class="sec-gauge-seg stop"></span>
+            </div>
+            <div class="sec-spec-grid">
+              <div class="sec-spec-tile">
+                <span class="caption-5" style="color:var(--ink-subtle);">Max position margin</span>
+                <span class="title-4 mono" style="color:var(--ink);">25% equity</span>
+              </div>
+              <div class="sec-spec-tile">
+                <span class="caption-5" style="color:var(--ink-subtle);">Auto trailing SL</span>
+                <span class="title-4 mono" style="color:var(--up);">Locks after TP1</span>
+              </div>
+            </div>
+          </div>
         </article>
 
-        <article class="card">
-          <h3 class="title-2">Protected session cookies</h3>
-          <p class="body-6 card-muted">Authenticated sessions use HMAC signed HttpOnly cookies with per IP rate limiting and isolated account storage.</p>
+        <!-- Row 2 Right: Zero-Trust VM Sandbox & Rust Core -->
+        <article class="sec-card sec-span-6">
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div class="bento-head-row" style="align-items:center;">
+              <span class="caption-3" style="color:#C4B5FD;">Execution Isolation</span>
+              <span class="badge caption-5 mono" style="color:#C4B5FD;border-color:rgba(196,181,253,0.38);background:rgba(91,33,182,0.2);">ZERO TRUST</span>
+            </div>
+            <h3 class="heading-6">Sandboxed VM and partitioned vaults</h3>
+            <p class="body-6 card-muted">Custom JavaScript strategies execute inside an isolated 250ms VM with zero filesystem access, paired with Rust WebAssembly parsing and per account storage.</p>
+          </div>
+
+          <div class="sec-spec-grid">
+            <div class="sec-spec-tile">
+              <span class="caption-5" style="color:var(--ink-subtle);">Strategy VM timeout</span>
+              <span class="title-4 mono" style="color:#C4B5FD;">250ms isolated</span>
+            </div>
+            <div class="sec-spec-tile">
+              <span class="caption-5" style="color:var(--ink-subtle);">Orderbook runtime</span>
+              <span class="title-4 mono" style="color:#7DD3FC;">Rust WASM</span>
+            </div>
+            <div class="sec-spec-tile">
+              <span class="caption-5" style="color:var(--ink-subtle);">Replay shield</span>
+              <span class="title-4 mono" style="color:var(--up);">5m nonce TTL</span>
+            </div>
+            <div class="sec-spec-tile">
+              <span class="caption-5" style="color:var(--ink-subtle);">Account journals</span>
+              <span class="title-4 mono" style="color:var(--ink);">Partitioned</span>
+            </div>
+          </div>
         </article>
       </div>
     </section>
@@ -3701,7 +3923,7 @@ function getLoginPageHtml(config = {}) {
         }, { passive: true });
 
         // Track card radial sheen coordinates
-        const sheenCards = document.querySelectorAll('.auth-card, .panel, .card, .bento-card, .hiw-card, .ticker-card, .cta-card, details.faq-item');
+        const sheenCards = document.querySelectorAll('.auth-card, .panel, .card, .bento-card, .hiw-card, .sec-card, .ticker-card, .cta-card, details.faq-item');
         sheenCards.forEach(function (card) {
           card.addEventListener('pointermove', function (e) {
             const rect = card.getBoundingClientRect();
