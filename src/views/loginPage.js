@@ -492,6 +492,7 @@ function getLoginPageHtml(config = {}) {
     .auth-card,
     .panel,
     .card,
+    .bento-card,
     .ticker-card,
     .cta-card,
     footer.site-footer,
@@ -506,6 +507,7 @@ function getLoginPageHtml(config = {}) {
     .auth-card::before,
     .panel::before,
     .card::before,
+    .bento-card::before,
     .ticker-card::before,
     .cta-card::before,
     details.faq-item::before {
@@ -523,6 +525,7 @@ function getLoginPageHtml(config = {}) {
     .auth-card:hover::before,
     .panel:hover::before,
     .card:hover::before,
+    .bento-card:hover::before,
     .ticker-card:hover::before,
     .cta-card:hover::before,
     details.faq-item:hover::before {
@@ -532,6 +535,7 @@ function getLoginPageHtml(config = {}) {
     .auth-card > *,
     .panel > *,
     .card > *,
+    .bento-card > *,
     .ticker-card > *,
     .cta-card > *,
     details.faq-item > * {
@@ -961,6 +965,230 @@ function getLoginPageHtml(config = {}) {
       gap: 16px;
     }
 
+    /* Bento Visual Showcase (Why Hyperview — Mẫu 1) */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .bento-span-7 { grid-column: span 7; }
+    .bento-span-5 { grid-column: span 5; }
+    .bento-span-6 { grid-column: span 6; }
+
+    .bento-card {
+      padding: 24px;
+      border-radius: 24px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      min-width: 0;
+      transition: border-color 300ms var(--ease-out), background-color 300ms var(--ease-out);
+    }
+    .bento-card:hover {
+      border-color: rgba(205, 239, 255, 0.24);
+    }
+    .bento-head-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .bento-strat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .bento-strat-item {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+      transition: border-color 300ms var(--ease-out), background-color 300ms var(--ease-out);
+    }
+    .bento-strat-item.is-on {
+      border-color: rgba(52, 211, 153, 0.42);
+      background: rgba(16, 185, 129, 0.08);
+    }
+    .bento-toggle {
+      width: 36px;
+      height: 20px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 240ms var(--ease-out), border-color 240ms var(--ease-out);
+    }
+    .bento-toggle::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #CBD5E1;
+      transition: transform 240ms var(--ease-out), background-color 240ms var(--ease-out);
+    }
+    .bento-toggle.on {
+      background: rgba(52, 211, 153, 0.24);
+      border-color: rgba(52, 211, 153, 0.65);
+    }
+    .bento-toggle.on::after {
+      transform: translateX(16px);
+      background: #34D399;
+    }
+    .bento-chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .bento-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .bento-chip {
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+    .bento-kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      text-align: center;
+    }
+    .bento-kpi-box {
+      padding: 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.45);
+      min-width: 0;
+    }
+    .bento-cal-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .bento-cal-cell {
+      border-radius: 8px;
+      padding: 8px 4px;
+      text-align: center;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ink-muted);
+      cursor: pointer;
+      min-width: 0;
+      transition: transform 200ms var(--ease-out), border-color 200ms var(--ease-out);
+    }
+    .bento-cal-cell:hover {
+      transform: translateY(-2px);
+      border-color: rgba(205, 239, 255, 0.5);
+    }
+    .bento-cal-cell.is-selected {
+      outline: 2px solid var(--ink);
+      outline-offset: 1px;
+    }
+    .bento-cal-cell.win-1 { background: rgba(16, 185, 129, 0.16); border-color: rgba(52, 211, 153, 0.3); color: #A7F3D0; }
+    .bento-cal-cell.win-2 { background: rgba(16, 185, 129, 0.28); border-color: rgba(52, 211, 153, 0.45); color: #D1FAE5; }
+    .bento-cal-cell.win-3 { background: rgba(16, 185, 129, 0.42); border-color: rgba(52, 211, 153, 0.7); color: #FFFFFF; }
+    .bento-cal-cell.loss { background: rgba(248, 113, 113, 0.16); border-color: rgba(248, 113, 113, 0.36); color: #FECACA; }
+    .bento-cal-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.45);
+      color: var(--ink-muted);
+    }
+    .bento-radar-box {
+      position: relative;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.58);
+      padding: 16px;
+      overflow: hidden;
+    }
+    .bento-radar-beam {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 28%;
+      background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.24), rgba(63, 242, 197, 0.14), transparent);
+      animation: bentoScanSweep 3.4s var(--ease-out) infinite;
+      pointer-events: none;
+    }
+    @keyframes bentoScanSweep {
+      0% { transform: translateX(-100%); opacity: 0; }
+      20%, 80% { opacity: 0.9; }
+      100% { transform: translateX(360%); opacity: 0; }
+    }
+    .bento-ob-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .bento-ob-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .bento-ob-row {
+      position: relative;
+      border-radius: 6px;
+      padding: 4px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      overflow: hidden;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .bento-depth-ask {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 0;
+      background: rgba(248, 113, 113, 0.2);
+      transform-origin: right center;
+      animation: bentoDepthBreath 2.6s var(--ease-out) infinite;
+      pointer-events: none;
+    }
+    .bento-depth-bid {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      background: rgba(52, 211, 153, 0.2);
+      transform-origin: left center;
+      animation: bentoDepthBreath 2.3s var(--ease-out) infinite;
+      pointer-events: none;
+    }
+    @keyframes bentoDepthBreath {
+      0%, 100% { transform: scaleX(1); }
+      50% { transform: scaleX(0.82); }
+    }
+
     .grid-3 {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1356,6 +1584,27 @@ function getLoginPageHtml(config = {}) {
       .grid-3 {
         grid-template-columns: 1fr;
       }
+      .bento-span-7,
+      .bento-span-5,
+      .bento-span-6 {
+        grid-column: span 12;
+      }
+      .bento-card {
+        padding: 16px;
+      }
+      .bento-strat-grid {
+        grid-template-columns: 1fr;
+      }
+      .bento-cal-grid {
+        gap: 4px;
+      }
+      .bento-cal-cell {
+        padding: 4px 2px;
+      }
+      .bento-kpi-row {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+      }
       .heatmap-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
@@ -1401,8 +1650,15 @@ function getLoginPageHtml(config = {}) {
       }
       .skeleton-line,
       .live-dot::after,
-      .brand-status-dot::after {
+      .brand-status-dot::after,
+      .bento-radar-beam,
+      .bento-depth-ask,
+      .bento-depth-bid {
         animation: none;
+      }
+      .live-dot::after,
+      .brand-status-dot::after,
+      .bento-radar-beam {
         display: none;
       }
     }
@@ -1598,45 +1854,170 @@ function getLoginPageHtml(config = {}) {
       </div>
     </section>
 
-    <!-- Benefits -->
-    <section class="band scroll-reveal" id="benefits" aria-label="Key benefits">
+    <!-- Benefits: Bento Visual Showcase (Mẫu 1) -->
+    <section class="band scroll-reveal" id="benefits" aria-label="Why Hyperview">
       <div class="section-head">
-        <span class="caption-3 section-kicker">Why Hyperview</span>
-        <h2 class="heading-3">Built for traders who check structure before clicking buy</h2>
-        <p class="body-3 section-desc">Fast market telemetry, direct wallet custody, and isolated journaling in one calm dark workspace.</p>
+        <div class="eyebrow-pill caption-4" style="width:fit-content;">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span>Built to hunt asymmetric setups 24/7</span>
+        </div>
+        <h2 class="heading-3">Your automated trading desk, without the guesswork</h2>
+        <p class="body-3 section-desc">Run multi strategy automation, inspect green streak daily PnL calendars, and route orders directly from your own wallet.</p>
       </div>
 
-      <div class="grid-4">
-        <article class="card">
-          <div class="icon-box">
-            <svg width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M215.79,118.17a8,8,0,0,0-5-5.66L153.18,90.9l14.66-73.33a8,8,0,0,0-13.69-7l-112,120a8,8,0,0,0,3,13l57.63,21.61L88.16,238.43a8,8,0,0,0,13.69,7l112-120A8,8,0,0,0,215.79,118.17ZM109.37,214l10.47-52.38a8,8,0,0,0-5-9.06L62,132.71l84.62-90.66L136.16,94.43a8,8,0,0,0,5,9.06l52.8,19.8Z"/></svg>
+      <div class="bento-grid">
+        <!-- Bento 1: Multi-Strategy Auto-Trade -->
+        <article class="bento-card bento-span-7">
+          <div class="bento-head-row">
+            <div style="display:flex;flex-direction:column;gap:4px;max-width:440px;">
+              <span class="caption-3" style="color:#7DD3FC;">Auto Trade Engine 24/7</span>
+              <h3 class="heading-5">Multi strategy bots with disciplined exits</h3>
+              <p class="body-6 card-muted">Toggle built in playbooks with one switch or run your own sandboxed JavaScript strategy code.</p>
+            </div>
+            <span class="badge up caption-3 mono" style="gap:8px;">
+              <span class="live-dot" style="width:6px;height:6px;" aria-hidden="true"></span>
+              <span id="bento-active-count">3 ACTIVE</span>
+            </span>
           </div>
-          <h3 class="title-2">Low latency orderbook</h3>
-          <p class="body-6 card-muted">Direct WebSocket order flow paired with a Rust WebAssembly engine renders smooth L2 depth updates.</p>
+
+          <div class="bento-strat-grid" id="bento-strats"></div>
+
+          <div class="bento-chip-row">
+            <div class="bento-chips">
+              <span class="bento-chip caption-5">Auto Trailing SL</span>
+              <span class="bento-chip caption-5">2.0% Daily Stop Guard</span>
+              <span class="bento-chip caption-5">Telegram Alerts</span>
+            </div>
+            <span class="caption-4 mono" style="color:var(--up);">Hyperliquid and Variational</span>
+          </div>
         </article>
 
-        <article class="card">
-          <div class="icon-box">
-            <svg width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.27,47,25.53a8,8,0,0,0,4.2,0c1-.26,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112V56H208ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z"/></svg>
+        <!-- Bento 2: Daily PnL Journal Green Streak Calendar -->
+        <article class="bento-card bento-span-5">
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div class="bento-head-row" style="align-items:center;">
+              <span class="caption-3" style="color:var(--up);">Daily PnL Journal</span>
+              <span class="badge caption-5">Sample preview</span>
+            </div>
+            <h3 class="heading-6">Green streak calendar by month</h3>
           </div>
-          <h3 class="title-2">Self custodial routing</h3>
-          <p class="body-6 card-muted">Sign in with your EVM wallet using zero gas EIP 4361 messages. Funds stay on chain under your keys.</p>
+
+          <div class="bento-kpi-row">
+            <div class="bento-kpi-box">
+              <div class="caption-5" style="color:var(--ink-subtle);">Monthly PnL</div>
+              <div class="body-4 mono" style="color:var(--up);">+$6,480</div>
+            </div>
+            <div class="bento-kpi-box">
+              <div class="caption-5" style="color:var(--ink-subtle);">Win rate</div>
+              <div class="body-4 mono" style="color:var(--ink);">71.4%</div>
+            </div>
+            <div class="bento-kpi-box">
+              <div class="caption-5" style="color:var(--ink-subtle);">Green days</div>
+              <div class="body-4 mono" style="color:var(--up);">15 / 20</div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div class="bento-cal-grid" id="bento-cal-grid" role="group" aria-label="Sample monthly PnL calendar"></div>
+            <div class="bento-cal-bar caption-5">
+              <span id="bento-cal-detail">Select any day to preview closed trades</span>
+              <span id="bento-cal-pnl" class="mono" style="color:var(--up);font-weight:600;">+$615</span>
+            </div>
+          </div>
         </article>
 
-        <article class="card">
-          <div class="icon-box">
-            <svg width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm45.66-109.66a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,156.69l50.34-50.35A8,8,0,0,1,173.66,106.34Z"/></svg>
+        <!-- Bento 3: Chart Radar and 3D Bias Compass -->
+        <article class="bento-card bento-span-6">
+          <div class="bento-head-row">
+            <div style="display:flex;flex-direction:column;gap:4px;max-width:360px;">
+              <span class="caption-3" style="color:#C4B5FD;">Chart Radar and 3D Bias</span>
+              <h3 class="heading-6">Spot structure and Entry / TP / SL levels</h3>
+              <p class="body-6 card-muted">Closed candle Chan bias compass paired with live breakout scanning directly on the chart.</p>
+            </div>
+            <div style="text-align:right;">
+              <div class="caption-5" style="color:var(--ink-subtle);">Bias</div>
+              <div class="heading-6 mono" style="color:var(--up);">83% Long</div>
+            </div>
           </div>
-          <h3 class="title-2">Verified email access</h3>
-          <p class="body-6 card-muted">Sign in with verified Google OAuth or a single use 6 digit email OTP that expires in 5 minutes.</p>
+
+          <div class="bento-radar-box">
+            <div class="bento-radar-beam" aria-hidden="true"></div>
+            <svg viewBox="0 0 360 112" style="width:100%;height:auto;display:block;position:relative;z-index:1;" role="img" aria-label="Breakout setup radar preview">
+              <line x1="0" y1="26" x2="360" y2="26" stroke="rgba(52,211,153,0.45)" stroke-dasharray="4 4" />
+              <line x1="0" y1="62" x2="360" y2="62" stroke="rgba(56,189,248,0.55)" stroke-dasharray="4 4" />
+              <line x1="0" y1="90" x2="360" y2="90" stroke="rgba(248,113,113,0.45)" stroke-dasharray="4 4" />
+              <g stroke-width="2">
+                <line x1="28" y1="64" x2="28" y2="90" stroke="#F87171"/><rect x="23" y="70" width="10" height="14" rx="2" fill="#F87171"/>
+                <line x1="56" y1="60" x2="56" y2="86" stroke="#34D399"/><rect x="51" y="66" width="10" height="14" rx="2" fill="#34D399"/>
+                <line x1="84" y1="54" x2="84" y2="78" stroke="#34D399"/><rect x="79" y="58" width="10" height="14" rx="2" fill="#34D399"/>
+                <line x1="112" y1="50" x2="112" y2="72" stroke="#F87171"/><rect x="107" y="56" width="10" height="10" rx="2" fill="#F87171"/>
+                <line x1="140" y1="42" x2="140" y2="68" stroke="#34D399"/><rect x="135" y="48" width="10" height="15" rx="2" fill="#34D399"/>
+                <line x1="168" y1="30" x2="168" y2="58" stroke="#34D399"/><rect x="163" y="34" width="10" height="18" rx="2" fill="#34D399"/>
+                <line x1="196" y1="22" x2="196" y2="48" stroke="#34D399"/><rect x="191" y="28" width="10" height="14" rx="2" fill="#34D399"/>
+              </g>
+              <text x="232" y="20" fill="#34D399" font-size="12" font-family="Geist Mono, monospace">TP2 +4.5R</text>
+              <text x="232" y="56" fill="#7DD3FC" font-size="12" font-family="Geist Mono, monospace">ENTRY LONG</text>
+              <text x="232" y="104" fill="#F87171" font-size="12" font-family="Geist Mono, monospace">TRAILING SL</text>
+            </svg>
+          </div>
         </article>
 
-        <article class="card">
-          <div class="icon-box">
-            <svg width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z"/></svg>
+        <!-- Bento 4: Rust 60 FPS Orderbook and Multi-Asset -->
+        <article class="bento-card bento-span-6">
+          <div class="bento-head-row">
+            <div style="display:flex;flex-direction:column;gap:4px;max-width:360px;">
+              <span class="caption-3" style="color:#67E8F9;">Rust WebAssembly Engine</span>
+              <h3 class="heading-6">60 FPS orderbook across every market</h3>
+              <p class="body-6 card-muted">Direct WebSocket feeds for Crypto perpetuals, US stocks, and commodities in one screen.</p>
+            </div>
+            <span class="badge caption-3 mono" style="color:#67E8F9;border-color:rgba(103,232,249,0.38);background:rgba(14,116,144,0.2);">60 FPS</span>
           </div>
-          <h3 class="title-2">Isolated daily journal</h3>
-          <p class="body-6 card-muted">Every account receives its own private watchlist, realized PnL log, and CSV export workflow.</p>
+
+          <div class="bento-ob-grid caption-4 mono">
+            <div class="bento-ob-col">
+              <div class="bento-ob-row">
+                <span class="bento-depth-ask" style="width:82%;"></span>
+                <span style="position:relative;color:var(--down);">49,810.50</span>
+                <span style="position:relative;color:var(--ink);">14.2</span>
+              </div>
+              <div class="bento-ob-row">
+                <span class="bento-depth-ask" style="width:58%;animation-delay:0.4s;"></span>
+                <span style="position:relative;color:var(--down);">49,809.00</span>
+                <span style="position:relative;color:var(--ink);">8.4</span>
+              </div>
+              <div class="bento-ob-row">
+                <span class="bento-depth-ask" style="width:36%;animation-delay:0.8s;"></span>
+                <span style="position:relative;color:var(--down);">49,808.50</span>
+                <span style="position:relative;color:var(--ink);">3.9</span>
+              </div>
+            </div>
+            <div class="bento-ob-col">
+              <div class="bento-ob-row">
+                <span class="bento-depth-bid" style="width:88%;"></span>
+                <span style="position:relative;color:var(--up);">49,808.00</span>
+                <span style="position:relative;color:var(--ink);">21.6</span>
+              </div>
+              <div class="bento-ob-row">
+                <span class="bento-depth-bid" style="width:62%;animation-delay:0.35s;"></span>
+                <span style="position:relative;color:var(--up);">49,807.50</span>
+                <span style="position:relative;color:var(--ink);">11.0</span>
+              </div>
+              <div class="bento-ob-row">
+                <span class="bento-depth-bid" style="width:44%;animation-delay:0.7s;"></span>
+                <span style="position:relative;color:var(--up);">49,806.00</span>
+                <span style="position:relative;color:var(--ink);">6.7</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bento-chips">
+            <span class="bento-chip caption-5 mono">BTC</span>
+            <span class="bento-chip caption-5 mono">HYPE</span>
+            <span class="bento-chip caption-5 mono">NVDA</span>
+            <span class="bento-chip caption-5 mono">SPX</span>
+            <span class="bento-chip caption-5 mono">GOLD</span>
+            <span class="badge up caption-5">Self custodial DEX</span>
+          </div>
         </article>
       </div>
     </section>
@@ -3174,7 +3555,7 @@ function getLoginPageHtml(config = {}) {
         }, { passive: true });
 
         // Track card radial sheen coordinates
-        const sheenCards = document.querySelectorAll('.auth-card, .panel, .card, .ticker-card, .cta-card, details.faq-item');
+        const sheenCards = document.querySelectorAll('.auth-card, .panel, .card, .bento-card, .ticker-card, .cta-card, details.faq-item');
         sheenCards.forEach(function (card) {
           card.addEventListener('pointermove', function (e) {
             const rect = card.getBoundingClientRect();
@@ -3185,6 +3566,84 @@ function getLoginPageHtml(config = {}) {
           }, { passive: true });
         });
       }
+
+      // Bento Visual Showcase interactions (strategy toggles + green streak calendar)
+      (function initBentoShowcase() {
+        const stratWrap = document.getElementById('bento-strats');
+        const activeCountEl = document.getElementById('bento-active-count');
+        const bentoStrats = [
+          { name: 'Oliver Kell Cycle', meta: '15m / 1H · +2.4R avg', on: true },
+          { name: 'Astra Supertrend', meta: '5m / 15m · Trend', on: true },
+          { name: 'LuxAlgo SMC / FVG', meta: '15m / 1H · Order flow', on: true },
+          { name: 'Custom JS Studio', meta: 'Any TF · Sandbox', on: false }
+        ];
+
+        function renderBentoStrats() {
+          if (!stratWrap) return;
+          const onCount = bentoStrats.filter(function (s) { return s.on; }).length;
+          if (activeCountEl) activeCountEl.textContent = onCount + ' ACTIVE';
+          stratWrap.innerHTML = bentoStrats.map(function (s, idx) {
+            return '<div class="bento-strat-item' + (s.on ? ' is-on' : '') + '">'
+              + '<div style="min-width:0;">'
+              + '<div class="title-4" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escHtml(s.name) + '</div>'
+              + '<div class="caption-5 mono" style="color:var(--ink-subtle);">' + escHtml(s.meta) + '</div>'
+              + '</div>'
+              + '<button type="button" class="bento-toggle' + (s.on ? ' on' : '') + '" data-bento-idx="' + idx + '" aria-pressed="' + (s.on ? 'true' : 'false') + '" aria-label="Toggle ' + escHtml(s.name) + '"></button>'
+              + '</div>';
+          }).join('');
+          stratWrap.querySelectorAll('.bento-toggle').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              const i = Number(btn.getAttribute('data-bento-idx'));
+              if (!isNaN(i) && bentoStrats[i]) {
+                bentoStrats[i].on = !bentoStrats[i].on;
+                renderBentoStrats();
+              }
+            });
+          });
+        }
+        renderBentoStrats();
+
+        const calWrap = document.getElementById('bento-cal-grid');
+        const calDetail = document.getElementById('bento-cal-detail');
+        const calPnl = document.getElementById('bento-cal-pnl');
+        const sampleDays = [
+          { d: '02', pnl: 340, trades: 3 }, { d: '03', pnl: 615, trades: 4 }, { d: '04', pnl: -120, trades: 2 },
+          { d: '05', pnl: 490, trades: 3 }, { d: '06', pnl: 880, trades: 5 },
+          { d: '09', pnl: 210, trades: 2 }, { d: '10', pnl: 1120, trades: 6 }, { d: '11', pnl: 430, trades: 3 },
+          { d: '12', pnl: -95, trades: 1 }, { d: '13', pnl: 740, trades: 4 },
+          { d: '16', pnl: 560, trades: 3 }, { d: '17', pnl: 0, trades: 0 }, { d: '18', pnl: 390, trades: 2 },
+          { d: '19', pnl: 950, trades: 5 }, { d: '20', pnl: -165, trades: 2 },
+          { d: '23', pnl: 420, trades: 3 }, { d: '24', pnl: 680, trades: 4 }, { d: '25', pnl: 295, trades: 2 },
+          { d: '26', pnl: 510, trades: 3 }, { d: '27', pnl: 1030, trades: 5 }
+        ];
+        if (calWrap) {
+          calWrap.innerHTML = sampleDays.map(function (c, idx) {
+            let cls = '';
+            if (c.pnl >= 800) cls = 'win-3';
+            else if (c.pnl >= 450) cls = 'win-2';
+            else if (c.pnl > 0) cls = 'win-1';
+            else if (c.pnl < 0) cls = 'loss';
+            const txt = c.pnl > 0 ? ('+' + c.pnl) : (c.pnl < 0 ? String(c.pnl) : '0');
+            return '<button type="button" class="bento-cal-cell ' + cls + (idx === 1 ? ' is-selected' : '') + '" data-bento-cal="' + idx + '">'
+              + '<div class="caption-5" style="opacity:0.75;">' + c.d + '</div>'
+              + '<div class="caption-4 mono">' + txt + '</div>'
+              + '</button>';
+          }).join('');
+          calWrap.querySelectorAll('.bento-cal-cell').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              calWrap.querySelectorAll('.bento-cal-cell').forEach(function (b) { b.classList.remove('is-selected'); });
+              btn.classList.add('is-selected');
+              const c = sampleDays[Number(btn.getAttribute('data-bento-cal'))];
+              if (!c) return;
+              if (calDetail) calDetail.textContent = 'Day ' + c.d + ' · ' + c.trades + ' closed trades (sample preview)';
+              if (calPnl) {
+                calPnl.textContent = (c.pnl >= 0 ? '+$' : '-$') + Math.abs(c.pnl).toLocaleString('en-US');
+                calPnl.style.color = c.pnl >= 0 ? 'var(--up)' : 'var(--down)';
+              }
+            });
+          });
+        }
+      })();
 
       function drawFrame(now) {
         const t = now * 0.001;
