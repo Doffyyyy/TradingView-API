@@ -1601,6 +1601,11 @@ function getLoginPageHtml(config = {}) {
       .bento-cal-cell {
         padding: 4px 2px;
       }
+      .bento-cal-cell .mono {
+        font-size: 11px;
+        line-height: 14px;
+        white-space: nowrap;
+      }
       .bento-kpi-row {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 4px;
@@ -1897,7 +1902,6 @@ function getLoginPageHtml(config = {}) {
           <div style="display:flex;flex-direction:column;gap:8px;">
             <div class="bento-head-row" style="align-items:center;">
               <span class="caption-3" style="color:var(--up);">Daily PnL Journal</span>
-              <span class="badge caption-5">Sample preview</span>
             </div>
             <h3 class="heading-6">Green streak calendar by month</h3>
           </div>
@@ -3623,10 +3627,10 @@ function getLoginPageHtml(config = {}) {
             else if (c.pnl >= 450) cls = 'win-2';
             else if (c.pnl > 0) cls = 'win-1';
             else if (c.pnl < 0) cls = 'loss';
-            const txt = c.pnl > 0 ? ('+' + c.pnl) : (c.pnl < 0 ? String(c.pnl) : '0');
+            const txt = c.pnl > 0 ? ('+$' + c.pnl) : (c.pnl < 0 ? ('-$' + Math.abs(c.pnl)) : '$0');
             return '<button type="button" class="bento-cal-cell ' + cls + (idx === 1 ? ' is-selected' : '') + '" data-bento-cal="' + idx + '">'
               + '<div class="caption-5" style="opacity:0.75;">' + c.d + '</div>'
-              + '<div class="caption-4 mono">' + txt + '</div>'
+              + '<div class="caption-4 mono" style="white-space:nowrap;">' + txt + '</div>'
               + '</button>';
           }).join('');
           calWrap.querySelectorAll('.bento-cal-cell').forEach(function (btn) {
@@ -3635,7 +3639,7 @@ function getLoginPageHtml(config = {}) {
               btn.classList.add('is-selected');
               const c = sampleDays[Number(btn.getAttribute('data-bento-cal'))];
               if (!c) return;
-              if (calDetail) calDetail.textContent = 'Day ' + c.d + ' · ' + c.trades + ' closed trades (sample preview)';
+              if (calDetail) calDetail.textContent = 'Day ' + c.d + ' · ' + c.trades + ' closed trades';
               if (calPnl) {
                 calPnl.textContent = (c.pnl >= 0 ? '+$' : '-$') + Math.abs(c.pnl).toLocaleString('en-US');
                 calPnl.style.color = c.pnl >= 0 ? 'var(--up)' : 'var(--down)';
