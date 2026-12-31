@@ -493,6 +493,7 @@ function getLoginPageHtml(config = {}) {
     .panel,
     .card,
     .bento-card,
+    .hiw-card,
     .ticker-card,
     .cta-card,
     footer.site-footer,
@@ -508,6 +509,7 @@ function getLoginPageHtml(config = {}) {
     .panel::before,
     .card::before,
     .bento-card::before,
+    .hiw-card::before,
     .ticker-card::before,
     .cta-card::before,
     details.faq-item::before {
@@ -526,6 +528,7 @@ function getLoginPageHtml(config = {}) {
     .panel:hover::before,
     .card:hover::before,
     .bento-card:hover::before,
+    .hiw-card:hover::before,
     .ticker-card:hover::before,
     .cta-card:hover::before,
     details.faq-item:hover::before {
@@ -536,6 +539,7 @@ function getLoginPageHtml(config = {}) {
     .panel > *,
     .card > *,
     .bento-card > *,
+    .hiw-card > *,
     .ticker-card > *,
     .cta-card > *,
     details.faq-item > * {
@@ -1189,6 +1193,108 @@ function getLoginPageHtml(config = {}) {
       50% { transform: scaleX(0.82); }
     }
 
+    /* How It Works 3-step live signal pipeline */
+    .hiw-card {
+      padding: 24px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      min-width: 0;
+      transition: border-color 300ms var(--ease-out), transform 300ms var(--ease-out);
+    }
+    .hiw-card:hover {
+      border-color: var(--hiw-border, rgba(205, 239, 255, 0.28));
+      transform: translateY(-2px);
+    }
+    .hiw-step-amber {
+      --hiw-accent: #F6C85F;
+      --hiw-bg: rgba(246, 200, 95, 0.08);
+      --hiw-border: rgba(246, 200, 95, 0.36);
+      --hiw-rail: rgba(246, 200, 95, 0.28);
+    }
+    .hiw-step-cyan {
+      --hiw-accent: #38BDF8;
+      --hiw-bg: rgba(56, 189, 248, 0.08);
+      --hiw-border: rgba(56, 189, 248, 0.36);
+      --hiw-rail: rgba(56, 189, 248, 0.28);
+    }
+    .hiw-step-emerald {
+      --hiw-accent: #34D399;
+      --hiw-bg: rgba(52, 211, 153, 0.08);
+      --hiw-border: rgba(52, 211, 153, 0.36);
+      --hiw-rail: rgba(52, 211, 153, 0.28);
+    }
+    .hiw-top {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .hiw-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      border: 1px solid var(--hiw-border);
+      background: var(--hiw-bg);
+      color: var(--hiw-accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .hiw-track {
+      position: relative;
+      flex: 1;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      min-width: 40px;
+    }
+    .hiw-rail {
+      position: relative;
+      flex: 1;
+      height: 1px;
+      background: var(--hiw-rail);
+      overflow: hidden;
+    }
+    .hiw-pulse {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 42%;
+      background: linear-gradient(90deg, transparent, var(--hiw-accent), transparent);
+      animation: hiwPulseGlide 2.7s var(--ease-out) infinite;
+    }
+    @keyframes hiwPulseGlide {
+      0% { transform: translateX(-110%); opacity: 0; }
+      25%, 75% { opacity: 1; }
+      100% { transform: translateX(260%); opacity: 0; }
+    }
+    .hiw-arrow {
+      color: var(--hiw-accent);
+      opacity: 0.78;
+      margin-left: -4px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+    }
+    .hiw-end-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background: var(--hiw-accent);
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.75);
+      margin-left: 4px;
+      flex-shrink: 0;
+    }
+    .hiw-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
     .grid-3 {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1658,12 +1764,14 @@ function getLoginPageHtml(config = {}) {
       .brand-status-dot::after,
       .bento-radar-beam,
       .bento-depth-ask,
-      .bento-depth-bid {
+      .bento-depth-bid,
+      .hiw-pulse {
         animation: none;
       }
       .live-dot::after,
       .brand-status-dot::after,
-      .bento-radar-beam {
+      .bento-radar-beam,
+      .hiw-pulse {
         display: none;
       }
     }
@@ -2140,26 +2248,60 @@ function getLoginPageHtml(config = {}) {
     <section class="band scroll-reveal" id="how-it-works" aria-label="How it works">
       <div class="section-head">
         <span class="caption-3 section-kicker">How it works</span>
-        <h2 class="heading-3">From login to live chart in three steps</h2>
+        <h2 class="heading-3">From market noise to executed trade in seconds</h2>
       </div>
 
       <div class="grid-3">
-        <article class="card">
-          <span class="caption-3 mono" style="color:var(--ink-subtle);">01</span>
-          <h3 class="title-2">Verify your identity</h3>
-          <p class="body-6 card-muted">Sign in with an EVM wallet signature, verified Google account, or a single use 6 digit email OTP code.</p>
+        <article class="hiw-card hiw-step-amber">
+          <div class="hiw-top">
+            <div class="hiw-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 256 256" fill="currentColor"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,160H40V56H216V200ZM184,96a8,8,0,0,1-8,8H80a8,8,0,0,1,0-16h96A8,8,0,0,1,184,96Zm0,32a8,8,0,0,1-8,8H80a8,8,0,0,1,0-16h96A8,8,0,0,1,184,128Zm0,32a8,8,0,0,1-8,8H112a8,8,0,0,1,0-16h64A8,8,0,0,1,184,160Z"/></svg>
+            </div>
+            <div class="hiw-track" aria-hidden="true">
+              <div class="hiw-rail"><span class="hiw-pulse" style="animation-delay:0s;"></span></div>
+              <span class="hiw-arrow">
+                <svg width="14" height="14" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><polyline points="96 48 176 128 96 208"/></svg>
+              </span>
+            </div>
+          </div>
+          <div class="hiw-copy">
+            <h3 class="heading-5">Catalysts arrive.</h3>
+            <p class="body-6 card-muted">Macro releases, funding shifts, and live order flow stream in. Hyperview filters the noise and scores Long vs Short market bias.</p>
+          </div>
         </article>
 
-        <article class="card">
-          <span class="caption-3 mono" style="color:var(--ink-subtle);">02</span>
-          <h3 class="title-2">Read live structure</h3>
-          <p class="body-6 card-muted">Inspect real time candlestick feeds, Rust powered L2 orderbook depth, and upcoming macro catalysts.</p>
+        <article class="hiw-card hiw-step-cyan">
+          <div class="hiw-top">
+            <div class="hiw-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 256 256" fill="currentColor"><path d="M232,120h-8.34A96.14,96.14,0,0,0,136,32.34V24a8,8,0,0,0-16,0v8.34A96.14,96.14,0,0,0,32.34,120H24a8,8,0,0,0,0,16h8.34A96.14,96.14,0,0,0,120,223.66V232a8,8,0,0,0,16,0v-8.34A96.14,96.14,0,0,0,223.66,136H232a8,8,0,0,0,0-16Zm-96,87.6V200a8,8,0,0,0-16,0v7.6A80.15,80.15,0,0,1,48.4,136H56a8,8,0,0,0,0-16H48.4A80.15,80.15,0,0,1,120,48.4V56a8,8,0,0,0,16,0V48.4A80.15,80.15,0,0,1,207.6,120H200a8,8,0,0,0,0,16h7.6A80.15,80.15,0,0,1,136,207.6ZM128,88a40,40,0,1,0,40,40A40,40,0,0,0,128,88Zm0,64a24,24,0,1,1,24-24A24,24,0,0,1,128,152Z"/></svg>
+            </div>
+            <div class="hiw-track" aria-hidden="true">
+              <div class="hiw-rail"><span class="hiw-pulse" style="animation-delay:0.9s;"></span></div>
+              <span class="hiw-arrow">
+                <svg width="14" height="14" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><polyline points="96 48 176 128 96 208"/></svg>
+              </span>
+            </div>
+          </div>
+          <div class="hiw-copy">
+            <h3 class="heading-5">Confluence locks.</h3>
+            <p class="body-6 card-muted">Multi strategy rules across Oliver Kell, Supertrend, and SMC confirm closed candles and plot Entry, Take Profit, and Trailing Stop on chart.</p>
+          </div>
         </article>
 
-        <article class="card">
-          <span class="caption-3 mono" style="color:var(--ink-subtle);">03</span>
-          <h3 class="title-2">Execute and record</h3>
-          <p class="body-6 card-muted">Route orders directly to your connected DEX venue and track realized results in your private daily journal.</p>
+        <article class="hiw-card hiw-step-emerald">
+          <div class="hiw-top">
+            <div class="hiw-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 256 256" fill="currentColor"><path d="M215.79,118.17a8,8,0,0,0-5-5.66L153.18,90.9l14.66-73.33a8,8,0,0,0-13.69-7l-112,120a8,8,0,0,0,3,13l57.63,21.61L88.16,238.43a8,8,0,0,0,13.69,7l112-120A8,8,0,0,0,215.79,118.17ZM109.37,214l10.47-52.38a8,8,0,0,0-5-9.06L62,132.71l84.62-90.66L136.16,94.43a8,8,0,0,0,5,9.06l52.8,19.8Z"/></svg>
+            </div>
+            <div class="hiw-track" aria-hidden="true">
+              <div class="hiw-rail"><span class="hiw-pulse" style="animation-delay:1.8s;"></span></div>
+              <span class="hiw-end-dot"></span>
+            </div>
+          </div>
+          <div class="hiw-copy">
+            <h3 class="heading-5">Orders fire.</h3>
+            <p class="body-6 card-muted">Execution routes straight to Hyperliquid or Variational Omni from your own wallet, and every closed fill logs straight to your daily PnL journal.</p>
+          </div>
         </article>
       </div>
     </section>
@@ -3559,7 +3701,7 @@ function getLoginPageHtml(config = {}) {
         }, { passive: true });
 
         // Track card radial sheen coordinates
-        const sheenCards = document.querySelectorAll('.auth-card, .panel, .card, .bento-card, .ticker-card, .cta-card, details.faq-item');
+        const sheenCards = document.querySelectorAll('.auth-card, .panel, .card, .bento-card, .hiw-card, .ticker-card, .cta-card, details.faq-item');
         sheenCards.forEach(function (card) {
           card.addEventListener('pointermove', function (e) {
             const rect = card.getBoundingClientRect();
