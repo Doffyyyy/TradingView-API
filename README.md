@@ -1,148 +1,192 @@
-# HYPERVIEW — Institutional-Grade Quantitative Crypto Trading Terminal
+# Hyperview Terminal
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![Web3 SIWE](https://img.shields.io/badge/Web3-EIP--4361%20SIWE-emerald)](https://eips.ethereum.org/EIPS/eip-4361)
-[![Hyperliquid API](https://img.shields.io/badge/Exchange-Hyperliquid%20L1-purple)](https://hyperliquid.xyz)
-[![Node.js](https://img.shields.io/badge/Node.js-v18%2B-green.svg)](https://nodejs.org/)
+**Real-time quantitative trading terminal for crypto perpetuals, equities, and commodities — powered by a Rust WebAssembly core, 60 FPS L2 orderbook, self-custodial DEX routing, and multi-strategy automation.**
 
-**Hyperview** là nền tảng phân tích định lượng và giao dịch phái sinh tiền mã hóa thời gian thực (Real-time Quantitative Terminal), tích hợp sâu với sàn phi tập trung **Hyperliquid L1**. Nền tảng kết hợp các chu kỳ giá vô địch của **Oliver Kell**, 26 mô hình đồng thuận kỹ thuật (Technical Consensus Models), kiến trúc bảo mật **Zero-Trust Web3 (SIWE EIP-4361)** và môi trường **Strategy Studio Sandbox** cho phép người dùng tự viết mã thuật toán cá nhân.
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933.svg)](https://nodejs.org/)
+[![Rust WASM](https://img.shields.io/badge/Core-Rust%20WebAssembly-orange.svg)](rust-core/)
+[![Web3 SIWE](https://img.shields.io/badge/Auth-EIP--4361%20%7C%20Google%20%7C%20OTP-10b981.svg)](https://eips.ethereum.org/EIPS/eip-4361)
+[![DEX](https://img.shields.io/badge/DEX-Hyperliquid%20%7C%20Variational-8b5cf6.svg)](https://hyperliquid.xyz)
 
----
-
-## 📑 Mục Lục
-1. [Tính Năng Nổi Bật](#-tính-năng-nổi-bật)
-2. [Kiến Trúc An Ninh & Cam Kết Non-Custodial](#-kiến-trúc-an-ninh--cam-kết-non-custodial)
-3. [Hướng Dẫn Thiết Lập Hyperliquid API Agent Wallet (Auto-Trading Bot)](#-hướng-dẫn-thiết-lập-hyperliquid-api-agent-wallet-auto-trading-bot)
-4. [Tự Viết Chiến Lược Trong Strategy Studio](#-tự-viết-chiến-lược-trong-strategy-studio)
-5. [Cài Đặt & Chạy Cục Bộ (Local Deployment)](#-cài-đặt--chạy-cục-bộ-local-deployment)
-6. [Bản Quyền & Miễn Trừ Trách Nhiệm](#-bản-quyền--miễn-trừ-trách-nhiệm)
+![Hyperview Live Trading Terminal](docs/screenshots/terminal-live-chart.png)
 
 ---
 
-## 🌟 Tính Năng Nổi Bật
+## Core Capabilities
 
-- **Realtime Charting & Multi-Layout:** Khung đồ thị độ trễ thấp (<18ms), hỗ trợ chia màn hình đa khung thời gian (1 Chart, 2 Split Vertical, 2 Split Horizontal).
-- **Kho Chỉ Báo Định Chế (Indicators Repository):**
-  - *FiboRadar [Mr_Rakun]:* Tự động xác định các vùng Fibonacci thoái lui và mở rộng động.
-  - *Galton Volume Profile & Footprint:* Mô hình phân bổ khối lượng nhị thức và Imbalance delta flow.
-  - *LuxAlgo Signals & Overlays (v6.1 Clone):* Smart Trail ATR và Reversal Zones thích ứng.
-  - *EMA30 Band Breakout [EL COBER]:* Phát hiện đột phá dải động lượng kèm bộ lọc Spike Volume $\ge 1.15x$.
-- **Zero-Trust Multi-Tenant Architecture:**
-  - Watchlist và Live Journal lưu trữ độc lập theo từng tài khoản (`data/user_watchlists/`, `data/user_portfolios/`).
-  - Cấp tài khoản Paper Trading $10,000 USD ban đầu cho mỗi người dùng tự giao dịch hoặc chạy bot cá nhân.
-  - Tài khoản Live tự động tính toán tổng Equity thời gian thực từ ví kết nối (Hyperliquid Perp + Spot USDC + Arbitrum Native USDC).
-- **Quản Trị Rủi Ro Tương Quan Vốn (Equity-Correlated Risk Engine):**
-  - Khóa dừng lỗ ngày (Daily Stop Loss Circuit Breaker) cứng ở mức **2.0% Equity** (Ví dụ: -$200 trên vốn $10,000; -$20 trên vốn $1,000).
-  - Khóa chốt lời bảo toàn lợi nhuận ngày ở mức **3.0% Equity**.
-  - Giới hạn ký quỹ tối đa mỗi vị thế ở mức **25.0% Equity**.
+- **Multi-Asset Live Charting**: Streams real-time candlestick and trade data across Binance Vision, Hyperliquid L1 perpetuals, and HIP-3 US equities/indices/commodities (`NVDA`, `SPX`, `GOLD`). Supports multi-chart layouts, drawing tools, Replay Studio, and institutional overlays:
+  - *EMA30 Band Breakout* with volume-spike filtering
+  - *LuxAlgo Smart Trail & Reversal Zones*
+  - *Galton Volume Profile & Footprint Imbalance*
+  - *FiboRadar* dynamic retracement and extension zones
+  - *Live Chart Scanner* with radar sweep and plotted Entry / TP / Trailing SL markers
+- **Rust WebAssembly Engine (`rust-core/`)**: Offloads L2 orderbook aggregation, candle math, and indicator calculations to a compiled WASM core driving a 60 FPS High-DPI `<canvas>` orderbook and live trade tape directly in the browser.
+- **3D Orbital Long/Short Bias Compass**: Evaluates closed-candle Chan structural bias (`Center ZG/ZD`, `Segment`, `Stroke`, and `MACD`) memoized per closed bar so intra-bar ticks incur zero recalculation overhead.
+- **Standalone Multi-Strategy Auto-Trade**: Toggleable per-account automation routing directly to **Hyperliquid L1** or **Variational Omni** with built-in playbooks (*Oliver Kell Price Cycle*, *Astra-Supertrend*, *LuxAlgo SMC/FVG*, *Sniper Momentum*) plus a sandboxed custom JavaScript Strategy Studio.
+- **Per-Account Daily PnL Journal**: Isolated personal performance dashboard tracking win rate, profit factor, drawdown, cumulative PnL, monthly calendars, and one-click CSV/Excel exports.
+- **Live Macro Economic Calendar**: Tracks upcoming high-impact catalysts (FOMC, CPI, NFP, PMI) with countdown timers and currency/impact filters.
 
 ---
 
-## 🔒 Kiến Trúc An Ninh & Cam Kết Non-Custodial
+## Inside the Terminal
 
-### 1. Không Bao Giờ Chạm Vào Private Key
-Hệ thống **hoàn toàn không lưu trữ** khóa bí mật (Private Key) hay cụm từ khôi phục (Seed Phrase) của ví chính. Toàn bộ tài sản luôn nằm dưới sự kiểm soát 100% của người dùng trong ví cá nhân (MetaMask, Rabby, Phantom).
+| Live Chart, 3D Bias Compass & 60 FPS Orderbook | DEX Execution & Multi-Strategy Auto-Trade |
+| :---: | :---: |
+| ![Live Chart, Bias Compass and L2 Orderbook](docs/screenshots/terminal-live-chart.png) | ![DEX & Positions and Auto Trade Bot](docs/screenshots/terminal-dex-positions.png) |
 
-### 2. Xác Thực Thuần Văn Bản (EIP-4361 SIWE)
-Khi kết nối ví, nền tảng chỉ yêu cầu ký thông điệp đọc hiểu được (`personal_sign`):
-- **Không tốn phí Gas.**
-- **Không phải là giao dịch chuyển tiền trên Blockchain (`eth_sendTransaction`).**
-- **Zero Token Approvals:** Nền tảng tuyệt đối không yêu cầu cấp quyền `approve()` hay `setApprovalForAll()` cho bất kỳ Smart Contract lạ nào.
-
-### 3. Safe VM Sandbox Cho Code Người Dùng
-Khi người dùng dán mã nguồn JavaScript chiến lược vào Strategy Studio:
-- Mã được thẩm định cú pháp (AST Syntax Verification) trước khi lưu.
-- Thực thi hoàn toàn trong môi trường cô lập `vm.createContext()` của Node.js với thời gian timeout tối đa 250ms.
-- Triệt tiêu hoàn toàn quyền truy cập vào các module nhạy cảm (`process`, `require`, `fs`, `child_process`).
+| Daily PnL Journal | Macro Economic Calendar |
+| :---: | :---: |
+| ![Daily PnL Journal](docs/screenshots/terminal-pnl-journal.png) | ![Macro Economic Calendar](docs/screenshots/terminal-macro-calendar.png) |
 
 ---
 
-## 🔑 Hướng Dẫn Thiết Lập Hyperliquid API Agent Wallet (Auto-Trading Bot)
+## Security & Non-Custodial Architecture
 
-Để bot tự động mở/đóng lệnh trên Hyperliquid mà **KHÔNG CẦN** đưa Private Key của ví chính, Hyperliquid cung cấp giải pháp bảo mật tiêu chuẩn định chế: **API Agent Wallet (Delegated Signer)**.
-
-### 💡 Tại sao cơ chế Agent Wallet lại an toàn tuyệt đối?
-1. **Chỉ Có Quyền Giao Dịch (Trade-Only):** Agent Wallet được ví chính ủy quyền trực tiếp trên Hyperliquid L1 để ký mở lệnh (Market/Limit), chốt lời/cắt lỗ (TP/SL) và đóng vị thế.
-2. **CẤM RÚT TIỀN (Withdrawal Forbidden):** Agent Wallet **hoàn toàn không có quyền rút tiền** hoặc chuyển tài sản sang ví khác. Kể cả trong trường hợp xấu nhất máy chủ bot bị lộ key Agent, hacker **cũng không thể rút được 1 xu** từ tài khoản của bạn.
-3. **Thu hồi quyền tức thì (Revoke):** Bạn có thể hủy quyền của Agent bất kỳ lúc nào chỉ bằng 1 cú click chuột trên sàn Hyperliquid.
+1. **Trade-Only Delegated Signers (Zero Withdrawal Power)**
+   - Your master private key and seed phrase never leave MetaMask, Rabby, Phantom, or your hardware wallet.
+   - Hyperliquid API Agent Wallets are restricted on-chain to placing and canceling orders only — withdrawals and transfers are blocked at the protocol level and can be revoked in one click on Hyperliquid.
+2. **Hardened Multi-Method Authentication**
+   - **Web3 Wallet (EIP-4361 SIWE)**: Zero-gas `personal_sign` challenge with single-use 5-minute nonces to block replay attacks.
+   - **Google Identity Services (OAuth)**: Verifies `aud`, `iss`, `exp`, and `email_verified` claims server-side (`GOOGLE_CLIENT_ID` required).
+   - **6-Digit Email OTP**: Single-use codes stored solely as salted SHA-256 hashes (5-minute TTL, 60s resend cooldown, 5-attempt lockout, per-IP rate limiting). Supports Resend HTTPS API and direct Gmail SMTP TLS with automatic fallback.
+   - Unverified direct email login (`/api/auth/direct-login`) is disabled by default (`403`).
+3. **Equity-Correlated Risk Engine & VM Sandbox**
+   - Hard **2.0% Daily Circuit Breaker** pauses new entries when daily drawdown touches the limit.
+   - **25% Max Position Margin** cap per trade and automated Trailing Stop Loss after TP1.
+   - Custom Strategy Studio JavaScript executes inside an isolated Node.js `vm` context capped at **250ms** with no filesystem, network, or module access.
 
 ---
 
-### 🚀 Hướng Dẫn Từng Bước (Chỉ Mất 1 Phút)
+## Project Structure
 
-#### Bước 1: Truy Cập Sàn Hyperliquid
-- Mở trình duyệt và truy cập trang chủ chính thức: **[https://app.hyperliquid.xyz/trade](https://app.hyperliquid.xyz/trade)**.
-- Kết nối ví chính của bạn (MetaMask, Rabby hoặc Phantom).
-
-#### Bước 2: Mở Cài Đặt API
-- Bấm vào biểu tượng **Bánh răng Cài đặt (⚙️ Settings)** ở góc trên cùng bên phải giao diện.
-- Trong menu cài đặt, chuyển sang tab **API**.
-
-#### Bước 3: Tạo Khóa API Agent Mới
-- Tại mục **API Wallets / Agent Keys**, nhập tên gợi nhớ cho bot (ví dụ: `Hyperview_Bot_Alpha` hoặc `AutoTrader`).
-- Bấm nút **Create API Key** (hoặc **Approve Agent**).
-
-#### Bước 4: Ký Xác Nhận Trên Ví Web3
-- Cửa sổ ví MetaMask/Rabby sẽ hiện thông báo yêu cầu bạn ký giao dịch ủy quyền Agent cho Hyperliquid L1.
-- Kiểm tra nội dung thông điệp (chỉ là ủy quyền Agent Trading) và bấm **Confirm / Sign**.
-
-#### Bước 5: Lưu Lại Khóa Bí Mật Của Agent (API Secret)
-Sau khi ký thành công, giao diện Hyperliquid sẽ hiển thị hộp thoại chứa thông tin khóa:
-1. **API Wallet Address:** Địa chỉ công khai của Agent.
-2. **API Secret (Private Key của Agent):** Chuỗi ký tự khóa bí mật bắt đầu bằng `0x...`.
-
-> ⚠️ **LƯU Ý:** Sao chép và lưu trữ `API Secret` vào nơi an toàn. Khóa này chỉ xuất hiện 1 lần duy nhất sau khi tạo.
-
-#### Bước 6: Cấu Hình Vào Bot / File Môi Trường
-Điền khóa Agent vừa lấy vào file cấu hình bot hoặc biến môi trường:
-```bash
-# Cấu hình bot tự động ký lệnh trên Hyperliquid
-HL_USER_ADDRESS="0x<ĐỊA_CHỈ_VÍ_CHÍNH_CỦA_BẠN>"
-HL_AGENT_PRIVATE_KEY="0x<API_SECRET_CỦA_AGENT_WALLET>"
+```text
+TradingView-API/
+├── server.js                  # HTTP/SSE server, API routes, and Terminal UI
+├── main.js                    # TradingView API library entrypoint
+├── cli.js                     # Command-line utility
+├── package.json               # Dependencies and npm scripts
+├── .env.sample                # Environment variable template
+├── docs/
+│   ├── DOCS.md                # API reference notes
+│   └── screenshots/           # Terminal UI screenshots
+├── public/                    # Frontend runtime assets only
+│   ├── biasDial.js            # 3D orbital Bias compass & Chan scoring engine
+│   ├── chartScannerOverlay.js # Live chart radar & trade markers
+│   ├── drawingTools.js        # Chart drawing & measurement tools
+│   ├── favicon.svg            # Brand icon
+│   ├── lightweight-charts.js  # Charting library
+│   ├── multiChart.js          # Multi-layout chart manager
+│   ├── orderbookCanvas.js     # 60 FPS High-DPI canvas L2 orderbook
+│   └── replayStudio.js        # Historical bar replay engine
+├── rust-core/                 # Rust WebAssembly core (orderbook, candles, indicators)
+├── scripts/
+│   └── keepAlive.js           # Optional keep-alive ping script
+├── src/
+│   ├── extensions/            # Auth, Email OTP, DEX routing, Auto-Trade, Indicators
+│   ├── strategy_v2/           # Strategy scoring, risk, and execution engines
+│   ├── views/loginPage.js     # Landing page & authentication gateway
+│   ├── chart/                 # Chart session & study parser
+│   ├── classes/               # Pine & Built-in indicators
+│   └── rustBridge.js          # Node.js WASM loader
+├── examples/                  # TradingView-API usage examples
+└── tests/                     # Test suite and Rust parity benchmark
 ```
 
-#### Bước 7: Cách Hủy Ủy Quyền Khẩn Cấp (Revoke Key)
-Bất cứ khi nào bạn muốn dừng bot hoặc nghi ngờ lộ khóa Agent:
-1. Vào lại **Settings (⚙️) -> API** trên Hyperliquid.
-2. Tìm đến tên Agent đã tạo và bấm nút **Revoke / Delete (Thùng rác)**.
-3. Xác nhận trên ví. Ngay lập tức, Agent Key cũ sẽ bị vô hiệu hóa vĩnh viễn trên blockchain Hyperliquid.
+---
+
+## Quick Start
+
+### Prerequisites
+- **Node.js** `>= 18.0.0`
+- **Rust + `wasm32-unknown-unknown` target** *(optional — only needed to recompile `rust-core/tradingview_rust_core.wasm`)*
+
+### 1. Install
+```bash
+git clone https://github.com/Doffyyyy/TradingView-API.git
+cd TradingView-API
+npm install
+```
+
+### 2. Configure Environment
+Copy `.env.sample` to `.env` (never commit `.env` — it is gitignored):
+
+```env
+PORT=8095
+APP_DOMAIN=hyperview.ai.id
+COOKIE_SECRET=<random-64-hex-string>
+
+# Google Sign-In (OAuth 2.0 Web Client ID)
+GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
+
+# Email OTP — Option A: Resend HTTPS API (recommended for Cloud Run)
+RESEND_API_KEY=re_xxxxxxxxxxxx
+EMAIL_FROM=Hyperview <no-reply@yourdomain.com>
+
+# Email OTP — Option B: Gmail SMTP (16-char App Password)
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_USER=yourgmail@gmail.com
+SMTP_PASS=xxxxxxxxxxxxxxxx
+
+# Optional Admin Access Control (comma-separated)
+ADMIN_EMAILS=
+ADMIN_WALLETS=
+ADMIN_MASTER_KEY=
+```
+
+> **Note:** On `http://localhost:8095`, if neither `RESEND_API_KEY` nor `SMTP_USER`/`SMTP_PASS` is set, OTP codes are printed strictly to the server console (never returned in HTTP responses). In production/Cloud Run, an unconfigured email provider fails closed with `503`.
+
+### 3. Run
+```bash
+npm start
+```
+- Landing & Sign-In Gateway: **`http://localhost:8095/login`**
+- Trading Terminal: **`http://localhost:8095/terminal`**
+
+### Rebuild Rust WASM Core *(optional)*
+```bash
+npm run build:rust
+```
 
 ---
 
-## 🧠 Tự Viết Chiến Lược Trong Strategy Studio
+## Hyperliquid API Agent Wallet Setup
 
-Trong menu **Indicators (`fx`)**, cuộn xuống dưới cùng và click vào nút **`➕ Add Strategy (Code Engine)`** để mở bảng điều khiển.
+1. Open [app.hyperliquid.xyz/trade](https://app.hyperliquid.xyz/trade) and connect your wallet.
+2. Go to **Settings -> API -> API Wallets / Agent Keys**.
+3. Name your key (e.g., `Hyperview_Bot`), click **Create API Key / Approve Agent**, and sign the authorization in your wallet.
+4. Copy the **Agent Private Key (`0x...`)** — shown once — and save it inside **DEX & Positions -> Hyperliquid API Settings** in the terminal (or as `HL_USER_ADDRESS` / `HL_AGENT_PRIVATE_KEY` in your environment).
+5. To disable access at any time, click **Revoke / Delete** on Hyperliquid.
 
-### Quy Chuẩn Hàm `onTick(market, portfolio)`
-Mỗi chiến lược tùy biến chỉ cần cài đặt hàm chuẩn sau:
+---
+
+## Custom Strategy Studio (`onTick`)
+
+Open **DEX & Positions -> Strategy Studio** (or **Indicators -> Add Strategy**) to write custom strategies executed inside the isolated VM sandbox:
 
 ```javascript
 /**
- * @param {Object} market - Dữ liệu thị trường thời gian thực
- *   { symbol, price, high, low, volume, rsi, ema10, ema20, ema50, supertrend, macd }
- * @param {Object} portfolio - Dữ liệu tài khoản của chính bạn
- *   { balance, cash, equity, openPositions }
- * @returns {Object|null} - Lệnh cần thực thi hoặc null nếu giữ nguyên
+ * @param {Object} market    - { symbol, price, high, low, volume, rsi, ema10, ema20, ema50, supertrend, macd }
+ * @param {Object} portfolio - { balance, cash, equity, openPositions }
+ * @returns {Object|null}    - { action: 'BUY'|'SELL'|'CLOSE', symbol, sizePct, tp, sl, reason } or null
  */
 function onTick(market, portfolio) {
   const { symbol, price, rsi, ema10, ema20 } = market;
   const hasPos = (portfolio.openPositions || []).some(p => p.symbol === symbol);
 
-  // Ví dụ: Bắt đáy RSI < 30 khi EMA10 cắt lên EMA20
-  if (!hasPos && rsi < 30 && ema10 >= ema20) {
+  if (!hasPos && rsi < 32 && ema10 >= ema20) {
     return {
       action: 'BUY',
-      symbol: symbol,
-      sizePct: 20, // Tự động quy đổi ra 20% vốn theo Equity thực tế
-      tp: Math.round(price * 1.03 * 100) / 100, // Chốt lời +3%
-      sl: Math.round(price * 0.985 * 100) / 100, // Cắt lỗ -1.5%
-      reason: 'RSI Oversold Crossover'
+      symbol,
+      sizePct: 20,
+      tp: Math.round(price * 1.03 * 100) / 100,
+      sl: Math.round(price * 0.985 * 100) / 100,
+      reason: 'RSI oversold with EMA10 crossover'
     };
   }
 
-  // Chốt lời vị thế khi RSI vượt quá mua (> 70)
   if (hasPos && rsi > 70) {
-    return { action: 'CLOSE', symbol: symbol, reason: 'RSI Overbought TP' };
+    return { action: 'CLOSE', symbol, reason: 'RSI overbought take profit' };
   }
 
   return null;
@@ -151,32 +195,7 @@ function onTick(market, portfolio) {
 
 ---
 
-## 💻 Cài Đặt & Chạy Cục Bộ (Local Deployment)
+## License & Disclaimer
 
-### Yêu Cầu Hệ Thống
-- Node.js phiên bản **18.x** trở lên.
-- Trình quản lý gói: `npm` hoặc `pnpm`.
-
-### Khởi Chạy
-```bash
-# 1. Clone mã nguồn
-git clone https://github.com/Doffyyyy/TradingView-API.git
-cd TradingView-API
-
-# 2. Cài đặt thư viện phụ thuộc
-npm install
-
-# 3. Khởi chạy máy chủ giao dịch
-node server.js
-```
-Mở trình duyệt và truy cập: **`http://localhost:8095`** (hoặc `http://localhost:8095/terminal` để vào trực tiếp bàn làm việc Trading Terminal).
-
----
-
-## 📜 Bản Quyền & Miễn Trừ Trách Nhiệm
-
-- **Phần mềm mã nguồn mở:** Phát hành theo giấy phép [MIT License](LICENSE).
-- **Miễn trừ rủi ro:** Giao dịch tài sản tiền mã hóa và phái sinh tiềm ẩn mức độ rủi ro cao đối với nguồn vốn của bạn. Hãy đảm bảo bạn hiểu rõ các nguyên tắc quản trị vốn và chỉ giao dịch với số tiền bạn có khả năng chấp nhận rủi ro.
-
----
-*Built with passion by Hyperview Labs. Powered by Hyperliquid L1 & EIP-4361 SIWE.*
+- Released under the [MIT License](LICENSE).
+- **Risk Disclaimer:** Trading cryptocurrency perpetuals, equities, and leveraged derivatives carries substantial risk of loss. Charts, indicators, bias scores, and automation tools are provided for informational and execution purposes only and do not constitute financial advice.

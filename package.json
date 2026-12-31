@@ -1,7 +1,7 @@
 {
-  "name": "@mathieuc/tradingview",
+  "name": "hyperview-terminal",
   "version": "3.5.2",
-  "description": "Tradingview instant stocks API, indicator alerts, trading bot, and more !",
+  "description": "Real-time quantitative crypto and equities trading terminal with Rust WebAssembly engine, 60 FPS L2 orderbook, self-custodial DEX routing, and EIP-4361 / Google / Email OTP auth.",
   "main": "main.js",
   "scripts": {
     "start": "node server.js",
@@ -14,23 +14,25 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Mathieu2301/TradingView-API.git"
+    "url": "git+https://github.com/Doffyyyy/TradingView-API.git"
   },
   "engines": {
-    "node": ">=14.0.0"
+    "node": ">=18.0.0"
   },
   "keywords": [
-    "tradingwiew",
-    "market",
-    "stocks",
+    "trading-terminal",
+    "hyperliquid",
+    "rust",
+    "webassembly",
+    "orderbook",
     "crypto",
-    "forex",
-    "indicator",
-    "bitcoin",
-    "api"
+    "equities",
+    "siwe",
+    "quant",
+    "algorithmic-trading"
   ],
-  "author": "Mathieu Colmon",
-  "license": "ISC",
+  "author": "Hyperview",
+  "license": "MIT",
   "dependencies": {
     "axios": "^1.5.0",
     "ethers": "^6.13.2",
