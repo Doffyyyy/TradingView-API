@@ -383,7 +383,7 @@ const htmlContent = `<!DOCTYPE html>
   <script src="/public/drawingTools.js"></script>
   <script src="/public/replayStudio.js"></script>
   <script src="/public/multiChart.js"></script>
-  <script src="/public/chartScannerOverlay.js?v=5"></script>
+  <script src="/public/chartScannerOverlay.js?v=6"></script>
   <script src="/public/orderbookCanvas.js?v=4"></script>
   <script src="/public/biasDial.js?v=1"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -12270,6 +12270,20 @@ const htmlContent = `<!DOCTYPE html>
         });
       });
 
+      const varioTpMap = {};
+      const varioSlMap = {};
+      varioOrdersRaw.forEach(o => {
+        if (!o || !o.symbol) return;
+        const status = String(o.status || '').toLowerCase();
+        if (status && status !== 'untriggered' && status !== 'open' && status !== 'pending') return;
+        const trig = parseFloat(o.trigger_price || '0');
+        if (!isFinite(trig) || trig <= 0) return;
+        const sym = String(o.symbol).toUpperCase();
+        if (o.type === 'take_profit' && !varioTpMap[sym]) varioTpMap[sym] = trig;
+        if (o.type === 'stop_loss' && !varioSlMap[sym]) varioSlMap[sym] = trig;
+      });
+
+      const varioOverlayPos = [];
       varioPosRaw.forEach(p => {
         const rawSym = String(p.symbol || '').toUpperCase();
         const base = rawSym.replace(/[-_]?(USDC|USDT|USD|PERP)$/i, '');
@@ -12277,6 +12291,8 @@ const htmlContent = `<!DOCTYPE html>
         if (!rawSym || sz === 0) return;
         const side = sz >= 0 ? 'LONG' : 'SHORT';
         const upnl = Number(p.unrealized_pnl ?? p.unrealizedPnl ?? 0);
+        const entryPx = Number(p.entry_price ?? p.entryPrice ?? 0);
+        const markPx = Number(p.mark_price ?? p.currentPrice ?? p.entry_price ?? 0);
         totalUpnl += upnl;
         unified.push({
           dex: 'VARIATIONAL',
@@ -12286,9 +12302,22 @@ const htmlContent = `<!DOCTYPE html>
           side,
           leverage: p.leverage || 1,
           sizeText: Math.abs(sz).toString(),
-          entryPrice: Number(p.entry_price ?? p.entryPrice ?? 0),
-          markPrice: Number(p.mark_price ?? p.currentPrice ?? p.entry_price ?? 0),
+          entryPrice: entryPx,
+          markPrice: markPx,
           unrealizedPnl: upnl,
+        });
+        varioOverlayPos.push({
+          source: 'VARIATIONAL',
+          symbol: rawSym,
+          side,
+          size: Math.abs(sz),
+          leverage: Number(p.leverage || 1),
+          entryPrice: entryPx,
+          currentPrice: markPx,
+          unrealizedPnl: upnl,
+          takeProfit: varioTpMap[rawSym] || null,
+          stopLoss: varioSlMap[rawSym] || null,
+          entryTime: p.opened_at ?? p.entryTime ?? null,
         });
       });
 
@@ -12299,7 +12328,7 @@ const htmlContent = `<!DOCTYPE html>
       // Sync to chart scanner overlay buckets
       if (window.chartScannerOverlay) {
         window.chartScannerOverlay.setPositions(hlPosRaw, currentSymbol, 'live');
-        window.chartScannerOverlay.setPositions(varioPosRaw, currentSymbol, 'vario');
+        window.chartScannerOverlay.setPositions(varioOverlayPos, currentSymbol, 'vario');
       }
 
       // Update KPI cards
@@ -16131,7 +16160,7 @@ const server = http.createServer(async (req, res) => {
           vario: await variationalConnector.getLivePositionsSnapshot(rawVarioId, {
             forceRefresh: forceVario,
             ttlMs: 10000,
-            allowGuestFallback: false,
+            allowGuestFallback: !session || session.role === 'ADMIN',
           }),
         };
       } catch (e) {

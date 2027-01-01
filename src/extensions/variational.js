@@ -1258,6 +1258,8 @@ class VariationalConnector {
         const openOrders = ordRes.status === 'fulfilled' && Array.isArray(ordRes.value?.results) ? ordRes.value.results : [];
         for (const o of openOrders) {
           if (!o || !o.symbol) continue;
+          const status = String(o.status || '').toLowerCase();
+          if (status && status !== 'untriggered' && status !== 'open' && status !== 'pending') continue;
           const trig = parseFloat(o.trigger_price || '0');
           if (!Number.isFinite(trig) || trig <= 0) continue;
           if (o.type === 'take_profit' && !tpMap[o.symbol]) tpMap[o.symbol] = trig;
@@ -1289,6 +1291,7 @@ class VariationalConnector {
             marginMode: p.margin_mode || 'cross',
             entryPrice,
             currentPrice: markPrice,
+            entryTime: p.opened_at || p.updated_at || null,
             takeProfit: tpMap[p.symbol] || null,
             stopLoss: slMap[p.symbol] || null,
             margin: effectiveMargin,

@@ -290,18 +290,24 @@
         if (!p) return null;
         const coin = cleanCoin(p.symbol || p.coin);
         if (!coin) return null;
-        const entryPrice = Number(p.entryPrice ?? p.entry_price ?? p.avgEntryPrice);
+        const entryPrice = Number(p.entryPrice ?? p.entry_price ?? p.entryPx ?? p.entry_px ?? p.avgEntryPrice);
         if (!isFinite(entryPrice) || entryPrice <= 0) return null;
         const rawSize = Number(p.size ?? p.szi ?? 0);
         const side = p.side || (rawSize >= 0 ? 'LONG' : 'SHORT');
-        const stopLoss = Number(p.stopLoss ?? p.sl ?? 0);
-        const takeProfit = Number(p.takeProfit ?? p.tp ?? 0);
+        const stopLoss = Number(p.stopLoss ?? p.stop_loss ?? p.sl ?? 0);
+        const takeProfit = Number(p.takeProfit ?? p.take_profit ?? p.tp ?? 0);
+        const hasUpnl = p.unrealizedPnl !== undefined || p.unrealized_pnl !== undefined;
+        const rawUpnl = hasUpnl ? Number(p.unrealizedPnl ?? p.unrealized_pnl) : NaN;
+        const currentPriceNum = Number(p.currentPrice ?? p.markPrice ?? p.mark_price ?? 0);
         return {
           ...p,
           entryPrice,
           side,
           stopLoss: isFinite(stopLoss) ? stopLoss : 0,
           takeProfit: isFinite(takeProfit) ? takeProfit : 0,
+          unrealizedPnl: (hasUpnl && isFinite(rawUpnl)) ? rawUpnl : undefined,
+          entryTime: p.entryTime ?? p.opened_at ?? p.created_at ?? null,
+          currentPrice: (isFinite(currentPriceNum) && currentPriceNum > 0) ? currentPriceNum : undefined,
         };
       };
 
@@ -577,12 +583,18 @@
       const sl = Number(pos.stopLoss) || 0;
       if (!isFinite(entry) || entry <= 0) return;
 
-      const hasExplicitLevels = sl > 0 || Number(pos.takeProfit) > 0 || Number(pos.initialStopDist) > 0;
-      const stopDist = hasExplicitLevels
-        ? (Number(pos.initialStopDist) || Math.max(entry * 0.008, Math.abs(entry - sl)))
-        : 0;
-      const tp1 = hasExplicitLevels ? (entry + dir * stopDist * 1.5) : 0;
-      const tp2 = hasExplicitLevels ? (Number(pos.takeProfit) || (entry + dir * stopDist * 4.5)) : 0;
+      const explicitTp = Number(pos.takeProfit) || 0;
+      const isMultiStage = Number(pos.initialStopDist) > 0 || pos.stage1Taken !== undefined || pos.isBreakeven !== undefined;
+      let tp1 = 0;
+      let tp2 = 0;
+      let singleTp = 0;
+      if (isMultiStage) {
+        const stopDist = Number(pos.initialStopDist) || (sl > 0 ? Math.abs(entry - sl) : entry * 0.008);
+        tp1 = entry + dir * stopDist * 1.5;
+        tp2 = explicitTp > 0 ? explicitTp : (entry + dir * stopDist * 4.5);
+      } else if (explicitTp > 0) {
+        singleTp = explicitTp;
+      }
 
       const priceToY = (p) => {
         if (!isFinite(p) || p <= 0) return null;
@@ -598,6 +610,7 @@
       const slY = sl > 0 ? priceToY(sl) : null;
       const tp1Y = tp1 > 0 ? priceToY(tp1) : null;
       const tp2Y = tp2 > 0 ? priceToY(tp2) : null;
+      const singleTpY = singleTp > 0 ? priceToY(singleTp) : null;
       if (entryY === null) return;
 
       const cardW = 166;
@@ -609,10 +622,11 @@
 
       // Subtle shaded R:R zones between entryX and cardLeft
       const zoneW = Math.max(0, cardLeft - entryX);
+      const topTargetY = tp2Y !== null ? tp2Y : (singleTpY !== null ? singleTpY : tp1Y);
       if (zoneW > 4) {
-        if (tp2Y !== null) {
-          const topP = Math.min(entryY, tp2Y);
-          const hP = Math.abs(entryY - tp2Y);
+        if (topTargetY !== null) {
+          const topP = Math.min(entryY, topTargetY);
+          const hP = Math.abs(entryY - topTargetY);
           ctx.fillStyle = 'rgba(16, 185, 129, 0.06)';
           ctx.fillRect(entryX, topP, zoneW, hP);
         }
@@ -638,29 +652,43 @@
       const tp1Label = pos.stage1Taken ? '✓ Đã chốt 50% (+1.5R)' : 'Chốt lời 1 (+1.5R)';
 
       const rawCards = [];
-      if (tp2Y !== null) {
+      if (isMultiStage) {
+        if (tp2Y !== null) {
+          rawCards.push({
+            key: 'tp2',
+            label: 'Chốt lời 2 (+4.5R)',
+            price: tp2,
+            priceY: tp2Y,
+            border: '#10b981',
+            bg: 'rgba(6, 38, 30, 0.86)',
+            labelColor: '#6ee7b7',
+            lineColor: 'rgba(16, 185, 129, 0.72)',
+            priceColor: '#ecfdf5',
+          });
+        }
+        if (tp1Y !== null) {
+          rawCards.push({
+            key: 'tp1',
+            label: tp1Label,
+            price: tp1,
+            priceY: tp1Y,
+            border: '#34d399',
+            bg: 'rgba(6, 44, 36, 0.86)',
+            labelColor: '#a7f3d0',
+            lineColor: 'rgba(52, 211, 153, 0.70)',
+            priceColor: '#ecfdf5',
+          });
+        }
+      } else if (singleTpY !== null) {
         rawCards.push({
-          key: 'tp2',
-          label: 'Chốt lời 2 (+4.5R)',
-          price: tp2,
-          priceY: tp2Y,
+          key: 'tp',
+          label: 'Chốt lời (TP)',
+          price: singleTp,
+          priceY: singleTpY,
           border: '#10b981',
           bg: 'rgba(6, 38, 30, 0.86)',
           labelColor: '#6ee7b7',
           lineColor: 'rgba(16, 185, 129, 0.72)',
-          priceColor: '#ecfdf5',
-        });
-      }
-      if (tp1Y !== null) {
-        rawCards.push({
-          key: 'tp1',
-          label: tp1Label,
-          price: tp1,
-          priceY: tp1Y,
-          border: '#34d399',
-          bg: 'rgba(6, 44, 36, 0.86)',
-          labelColor: '#a7f3d0',
-          lineColor: 'rgba(52, 211, 153, 0.70)',
           priceColor: '#ecfdf5',
         });
       }
@@ -678,7 +706,7 @@
       if (slY !== null) {
         rawCards.push({
           key: 'sl',
-          label: slLabel,
+          label: isMultiStage ? slLabel : 'Cắt lỗ (SL)',
           price: sl,
           priceY: slY,
           border: slIsProtected ? '#fbbf24' : '#f87171',
@@ -686,6 +714,20 @@
           labelColor: slIsProtected ? '#fde68a' : '#fca5a5',
           lineColor: slIsProtected ? 'rgba(251, 191, 36, 0.76)' : 'rgba(248, 113, 113, 0.76)',
           priceColor: '#fff5f5',
+        });
+      }
+      if (!isMultiStage && singleTpY === null && slY === null) {
+        rawCards.push({
+          key: 'noTpSl',
+          isNote: true,
+          noLine: true,
+          label: 'Chưa đặt TP / SL',
+          subtext: 'Chưa có lệnh trên sàn',
+          priceY: entryY + cardH,
+          border: '#64748b',
+          bg: 'rgba(15, 23, 42, 0.82)',
+          labelColor: '#cbd5e1',
+          priceColor: '#94a3b8',
         });
       }
 
@@ -727,6 +769,7 @@
 
       // Draw dashed horizontal price levels & elbow connectors to each card
       rawCards.forEach(card => {
+        if (card.noLine) return;
         const clampedLineY = Math.max(plotTop + 2, Math.min(plotBottom - 2, card.priceY));
         const cardMidY = card.top + cardH / 2;
         const elbowX = Math.max(entryX + 8, cardLeft - 14);
@@ -817,9 +860,15 @@
         ctx.fillStyle = card.labelColor;
         ctx.fillText(card.label, cardLeft + 9, card.top + 6, cardW - 16);
 
-        ctx.font = '700 11.5px Inter, -apple-system, monospace';
-        ctx.fillStyle = card.priceColor;
-        ctx.fillText('$' + formatPrice(card.price), cardLeft + 9, card.top + 19, cardW - 16);
+        if (card.isNote) {
+          ctx.font = '600 10.5px Inter, -apple-system, sans-serif';
+          ctx.fillStyle = card.priceColor;
+          ctx.fillText(card.subtext || '', cardLeft + 9, card.top + 19, cardW - 16);
+        } else {
+          ctx.font = '700 11.5px Inter, -apple-system, monospace';
+          ctx.fillStyle = card.priceColor;
+          ctx.fillText('$' + formatPrice(card.price), cardLeft + 9, card.top + 19, cardW - 16);
+        }
         ctx.restore();
       });
     }
