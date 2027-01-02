@@ -1,27 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="hv-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#13142a"/>
-      <stop offset="100%" stop-color="#070812"/>
-    </linearGradient>
-    <linearGradient id="hv-border" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#3c3f6e"/>
-      <stop offset="100%" stop-color="#38bdf8"/>
-    </linearGradient>
-    <linearGradient id="hv-top" x1="14" y1="34" x2="49" y2="16" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#67e8f9"/>
-      <stop offset="50%" stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#6366f1"/>
-    </linearGradient>
-    <linearGradient id="hv-bot" x1="14" y1="34" x2="49" y2="16" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#c084fc"/>
-      <stop offset="55%" stop-color="#818cf8"/>
-      <stop offset="100%" stop-color="#38bdf8"/>
-    </linearGradient>
+    <path id="b" d="M 42.2 32 C 48.67 34.05 53.38 42.9 49.36 54.22 C 50.17 45.44 46.86 38.46 41.91 34.43 A 10.2 10.2 0 0 0 42.2 32 Z"/>
   </defs>
-  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#hv-bg)" stroke="url(#hv-border)" stroke-width="2"/>
-  <path d="M 14 34 C 14 17 28 11 43 14 C 48 15 51 19 49 23 C 45 21 38 19 31 22 C 25 24 22 29 22 35 C 22 37 14 38 14 34 Z" fill="url(#hv-top)"/>
-  <path d="M 14 34 C 14 17 28 11 43 14 C 48 15 51 19 49 23 C 45 21 38 19 31 22 C 25 24 22 29 22 35 C 22 37 14 38 14 34 Z" fill="url(#hv-bot)" transform="rotate(180 32 32)"/>
-  <circle cx="32" cy="32" r="8.5" fill="#38bdf8" fill-opacity="0.25"/>
-  <circle cx="32" cy="32" r="4.5" fill="#ffffff"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="14" fill="#060503" stroke="#E8A838" stroke-opacity="0.45" stroke-width="1.5"/>
+  <g fill="#F7F3EB">
+    <use href="#b"/>
+    <use href="#b" transform="rotate(22.5 32 32)"/>
+    <use href="#b" transform="rotate(45 32 32)"/>
+    <use href="#b" transform="rotate(67.5 32 32)"/>
+    <use href="#b" transform="rotate(90 32 32)"/>
+    <use href="#b" transform="rotate(112.5 32 32)"/>
+    <use href="#b" transform="rotate(135 32 32)"/>
+    <use href="#b" transform="rotate(157.5 32 32)"/>
+    <use href="#b" transform="rotate(180 32 32)"/>
+    <use href="#b" transform="rotate(202.5 32 32)"/>
+    <use href="#b" transform="rotate(225 32 32)"/>
+    <use href="#b" transform="rotate(247.5 32 32)"/>
+    <use href="#b" transform="rotate(270 32 32)"/>
+    <use href="#b" transform="rotate(292.5 32 32)"/>
+    <use href="#b" transform="rotate(315 32 32)"/>
+    <use href="#b" transform="rotate(337.5 32 32)"/>
+  </g>
 </svg>

@@ -32,8 +32,8 @@ function getLoginPageHtml(config = {}) {
   <meta property="og:title" content="Hyperview: Precision charts and direct DEX execution">
   <meta property="og:description" content="Non custodial crypto trading terminal with live Rust orderbook depth, verified Google or email OTP access, and direct DEX routing.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="/public/favicon.svg?v=3">
-  <link rel="icon" type="image/svg+xml" href="/public/favicon.svg?v=3">
+  <meta property="og:image" content="/public/favicon.svg?v=4">
+  <link rel="icon" type="image/svg+xml" href="/public/favicon.svg?v=4">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -42,15 +42,19 @@ function getLoginPageHtml(config = {}) {
 
   <style>
     :root {
-      --bg: #000000;
-      --surface: #181818;
-      --surface-warm: #131209;
-      --surface-hover: #1F1F1F;
-      --border: #272727;
-      --border-strong: #313131;
-      --ink: #FFFFFF;
-      --ink-muted: #9B9B9B;
-      --ink-subtle: #6E6E6E;
+      --bg: #060503;
+      --surface: #0E0B07;
+      --surface-warm: #14100A;
+      --surface-hover: #1B150D;
+      --border: rgba(232, 168, 56, 0.20);
+      --border-strong: rgba(255, 213, 122, 0.36);
+      --ink: #F7F3EB;
+      --ink-muted: #A69782;
+      --ink-subtle: #6E6253;
+      --accent: #E8A838;
+      --accent-bright: #FFD57A;
+      --accent-cream: #FFF8DE;
+      --accent-tint: rgba(232, 168, 56, 0.12);
       --up: #34D399;
       --up-bg: #102A22;
       --up-border: #1C4D3D;
@@ -193,11 +197,15 @@ function getLoginPageHtml(config = {}) {
       gap: 24px;
       padding: 8px;
       border-radius: 16px;
-      background: rgba(24, 24, 24, 0.84);
+      background: rgba(10, 8, 5, 0.82);
       border: 1px solid var(--border);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       max-width: 100%;
+      transition: border-color 300ms var(--ease-out);
+    }
+    .nav-bar:hover {
+      border-color: var(--border-strong);
     }
 
     .nav-brand {
@@ -215,6 +223,14 @@ function getLoginPageHtml(config = {}) {
       height: 24px;
       border-radius: 6px;
       display: block;
+      transition: transform 600ms var(--ease-out);
+    }
+    .nav-brand:hover img {
+      transform: rotate(45deg);
+    }
+    .nav-brand .title-4 {
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
     }
 
     .brand-status-dot {
@@ -275,8 +291,8 @@ function getLoginPageHtml(config = {}) {
       transition: background-color 300ms var(--ease-out), border-color 300ms var(--ease-out), transform 300ms var(--ease-out), opacity 300ms var(--ease-out);
     }
     .btn-primary:hover {
-      background: #E5E5E5;
-      border-color: #E5E5E5;
+      background: var(--accent-bright);
+      border-color: var(--accent-bright);
     }
     .btn-primary:active {
       transform: scale(0.98);
@@ -303,8 +319,8 @@ function getLoginPageHtml(config = {}) {
       transition: background-color 300ms var(--ease-out), border-color 300ms var(--ease-out), transform 300ms var(--ease-out), opacity 300ms var(--ease-out);
     }
     .btn-secondary:hover {
-      background: var(--border);
-      border-color: #404040;
+      background: rgba(232, 168, 56, 0.14);
+      border-color: var(--border-strong);
     }
     .btn-secondary:active {
       transform: scale(0.98);
@@ -354,7 +370,7 @@ function getLoginPageHtml(config = {}) {
       position: fixed;
       inset: 0;
       z-index: 98;
-      background: #000000;
+      background: #060503;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -391,7 +407,40 @@ function getLoginPageHtml(config = {}) {
     .mobile-drawer.open a:nth-child(5) { transition-delay: 240ms; }
     .mobile-drawer.open a:nth-child(6) { transition-delay: 300ms; }
 
-    /* Full-viewport interactive dark aurora & order-flow grid canvas */
+    /* Signature Lapse Vertical Editorial Rail */
+    .editorial-rail {
+      position: fixed;
+      left: 24px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      pointer-events: none;
+      z-index: 5;
+      opacity: 0.56;
+    }
+    .editorial-rail-text {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 400;
+      letter-spacing: 0.38em;
+      color: var(--ink);
+      text-transform: uppercase;
+    }
+    .editorial-rail-line {
+      width: 1px;
+      height: 52px;
+      background: var(--border-strong);
+    }
+    @media (max-width: 1279px) {
+      .editorial-rail { display: none; }
+    }
+
+    /* Full-viewport Lapse Molten Gold orbital eclipse canvas */
     #hv-bg-canvas {
       position: fixed;
       inset: 0;
@@ -477,7 +526,7 @@ function getLoginPageHtml(config = {}) {
 
     .hero-title {
       max-width: 680px;
-      background: linear-gradient(90deg, #FFFFFF 0%, #9B9B9B 100%);
+      background: linear-gradient(90deg, #FFF9EB 0%, #F4C86A 55%, #A88346 100%);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
@@ -501,7 +550,7 @@ function getLoginPageHtml(config = {}) {
     details.faq-item {
       position: relative;
       overflow: hidden;
-      background: rgba(16, 18, 26, 0.72);
+      background: rgba(14, 11, 7, 0.82);
       backdrop-filter: blur(18px) saturate(145%);
       -webkit-backdrop-filter: blur(18px) saturate(145%);
     }
@@ -522,7 +571,7 @@ function getLoginPageHtml(config = {}) {
       pointer-events: none;
       opacity: 0;
       transition: opacity 350ms var(--ease-out);
-      background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 20%), rgba(205, 239, 255, 0.09), transparent 65%);
+      background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 20%), rgba(255, 213, 122, 0.10), transparent 65%);
       z-index: 0;
     }
 
@@ -557,8 +606,8 @@ function getLoginPageHtml(config = {}) {
       max-width: 520px;
       padding: 16px;
       border-radius: 24px;
-      border: 1px solid rgba(205, 239, 255, 0.16);
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(56, 189, 248, 0.06);
+      border: 1px solid rgba(255, 213, 122, 0.30);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(232, 168, 56, 0.08);
       display: flex;
       flex-direction: column;
       gap: 16px;
@@ -995,7 +1044,7 @@ function getLoginPageHtml(config = {}) {
       transition: border-color 300ms var(--ease-out), background-color 300ms var(--ease-out);
     }
     .bento-card:hover {
-      border-color: rgba(205, 239, 255, 0.24);
+      border-color: rgba(255, 213, 122, 0.38);
     }
     .bento-head-row {
       display: flex;
@@ -1106,7 +1155,7 @@ function getLoginPageHtml(config = {}) {
     }
     .bento-cal-cell:hover {
       transform: translateY(-2px);
-      border-color: rgba(205, 239, 255, 0.5);
+      border-color: rgba(255, 213, 122, 0.55);
     }
     .bento-cal-cell.is-selected {
       outline: 2px solid var(--ink);
@@ -1141,7 +1190,7 @@ function getLoginPageHtml(config = {}) {
       bottom: 0;
       left: 0;
       width: 28%;
-      background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.24), rgba(63, 242, 197, 0.14), transparent);
+      background: linear-gradient(90deg, transparent, rgba(232, 168, 56, 0.24), rgba(255, 213, 122, 0.14), transparent);
       animation: bentoScanSweep 3.4s var(--ease-out) infinite;
       pointer-events: none;
     }
@@ -1209,7 +1258,7 @@ function getLoginPageHtml(config = {}) {
       transition: border-color 300ms var(--ease-out), transform 300ms var(--ease-out);
     }
     .hiw-card:hover {
-      border-color: var(--hiw-border, rgba(205, 239, 255, 0.28));
+      border-color: var(--hiw-border, rgba(255, 213, 122, 0.38));
       transform: translateY(-2px);
     }
     .hiw-step-amber {
@@ -1219,10 +1268,10 @@ function getLoginPageHtml(config = {}) {
       --hiw-rail: rgba(246, 200, 95, 0.28);
     }
     .hiw-step-cyan {
-      --hiw-accent: #38BDF8;
-      --hiw-bg: rgba(56, 189, 248, 0.08);
-      --hiw-border: rgba(56, 189, 248, 0.36);
-      --hiw-rail: rgba(56, 189, 248, 0.28);
+      --hiw-accent: #F7F3EB;
+      --hiw-bg: rgba(247, 243, 235, 0.08);
+      --hiw-border: rgba(247, 243, 235, 0.34);
+      --hiw-rail: rgba(247, 243, 235, 0.26);
     }
     .hiw-step-emerald {
       --hiw-accent: #34D399;
@@ -1320,7 +1369,7 @@ function getLoginPageHtml(config = {}) {
       transition: border-color 300ms var(--ease-out), background-color 300ms var(--ease-out);
     }
     .sec-card:hover {
-      border-color: rgba(205, 239, 255, 0.24);
+      border-color: rgba(255, 213, 122, 0.38);
     }
     .sec-hero-split {
       display: grid;
@@ -1889,12 +1938,16 @@ function getLoginPageHtml(config = {}) {
 </head>
 <body>
   <canvas id="hv-bg-canvas" aria-hidden="true"></canvas>
+  <aside class="editorial-rail" aria-hidden="true">
+    <span class="editorial-rail-text">Hyperview</span>
+    <span class="editorial-rail-line"></span>
+  </aside>
   <a href="#main-content" class="skip-link button-sm">Skip to content</a>
 
   <div class="nav-shell">
     <header class="nav-bar" aria-label="Primary navigation">
       <a href="#top" class="nav-brand">
-        <img src="/public/favicon.svg?v=3" alt="Hyperview logo">
+        <img src="/public/favicon.svg?v=4" alt="Hyperview logo">
         <span class="title-4">Hyperview</span>
         <span class="brand-status-dot" title="Core operational" role="img" aria-label="System operational"></span>
       </a>
@@ -2627,7 +2680,7 @@ function getLoginPageHtml(config = {}) {
     <!-- Footer -->
     <footer class="site-footer" id="contact">
       <div style="display:flex;align-items:center;gap:12px;">
-        <img src="/public/favicon.svg?v=3" alt="Hyperview logo" style="width:24px;height:24px;border-radius:6px;">
+        <img src="/public/favicon.svg?v=4" alt="Hyperview logo" style="width:24px;height:24px;border-radius:6px;">
         <span class="caption-1" style="color:var(--ink);">Hyperview</span>
         <span class="caption-5" style="color:var(--ink-subtle);">${domain.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>
       </div>
@@ -3734,23 +3787,23 @@ function getLoginPageHtml(config = {}) {
           width: container.clientWidth || 640,
           height: container.clientHeight || 360,
           layout: {
-            background: { type: 'solid', color: '#000000' },
-            textColor: '#9B9B9B',
+            background: { type: 'solid', color: '#060503' },
+            textColor: '#A69782',
             fontFamily: 'Geist Mono, monospace',
             fontSize: 12
           },
           grid: {
-            vertLines: { color: '#1F1F1F' },
-            horzLines: { color: '#1F1F1F' }
+            vertLines: { color: 'rgba(232, 168, 56, 0.08)' },
+            horzLines: { color: 'rgba(232, 168, 56, 0.08)' }
           },
           crosshair: {
             mode: window.LightweightCharts.CrosshairMode ? window.LightweightCharts.CrosshairMode.Normal : 0
           },
           rightPriceScale: {
-            borderColor: '#272727'
+            borderColor: 'rgba(232, 168, 56, 0.20)'
           },
           timeScale: {
-            borderColor: '#272727',
+            borderColor: 'rgba(232, 168, 56, 0.20)',
             timeVisible: true,
             secondsVisible: false
           }
@@ -3848,7 +3901,7 @@ function getLoginPageHtml(config = {}) {
       }
     }, 60000);
 
-    // 9. Interactive Aurora + Order-Flow Grid Canvas Background
+    // 9. Lapse Molten Gold Orbital Eclipse Canvas Background (Flow motion)
     (function initBgCanvas() {
       const canvas = document.getElementById('hv-bg-canvas');
       if (!canvas) return;
@@ -3859,38 +3912,46 @@ function getLoginPageHtml(config = {}) {
       let width = 0;
       let height = 0;
       let dpr = 1;
-      const gridSize = 52;
+      let phase = 0;
       const mouse = { x: -9999, y: -9999, tx: -9999, ty: -9999, active: false };
-      const ripples = [];
-      const beams = [];
 
-      const orbs = [
-        { rx: 0.22, ry: 0.18, r: 420, color: [56, 189, 248], alpha: 0.16, vx: 0.00028, vy: 0.00019, phase: 0.0 },
-        { rx: 0.78, ry: 0.26, r: 460, color: [167, 139, 250], alpha: 0.14, vx: -0.00022, vy: 0.00025, phase: 2.1 },
-        { rx: 0.52, ry: 0.72, r: 440, color: [63, 242, 197], alpha: 0.10, vx: 0.00018, vy: -0.00021, phase: 4.3 },
-        { rx: 0.18, ry: 0.84, r: 360, color: [205, 239, 255], alpha: 0.08, vx: 0.00016, vy: -0.00014, phase: 1.2 }
-      ];
+      const arcs = [];
+      for (let i = 0; i < 34; i++) {
+        const t = i / 33;
+        arcs.push({
+          radiusOffset: Math.pow(t, 1.38) * 520,
+          thickness: 0.7 + (1 - t) * 3.8 + (i % 4 === 0 ? 1.1 : 0),
+          alpha: (1 - t * 0.88) * (0.28 + (i % 3 === 0 ? 0.24 : 0.08)),
+          spanStart: 0.55 + (i % 7) * 0.09,
+          spanLength: 2.3 + (i % 5) * 0.24,
+          hueShift: t
+        });
+      }
 
-      function spawnBeam() {
-        const horiz = Math.random() > 0.42;
-        const speed = 1.6 + Math.random() * 2.4;
-        const len = 110 + Math.random() * 140;
-        const palette = [
-          'rgba(56, 189, 248, 0.55)',
-          'rgba(63, 242, 197, 0.48)',
-          'rgba(167, 139, 250, 0.45)',
-          'rgba(205, 239, 255, 0.42)'
-        ];
-        const col = palette[Math.floor(Math.random() * palette.length)];
-        if (horiz) {
-          const row = Math.floor(Math.random() * Math.max(1, Math.floor(height / gridSize)));
-          const dir = Math.random() > 0.5 ? 1 : -1;
-          beams.push({ horiz: true, x: dir > 0 ? -len : width + len, y: row * gridSize, dir: dir, speed: speed, len: len, color: col });
-        } else {
-          const colIdx = Math.floor(Math.random() * Math.max(1, Math.floor(width / gridSize)));
-          const dir = Math.random() > 0.5 ? 1 : -1;
-          beams.push({ horiz: false, x: colIdx * gridSize, y: dir > 0 ? -len : height + len, dir: dir, speed: speed, len: len, color: col });
+      const particles = [];
+      for (let i = 0; i < 165; i++) {
+        const t = Math.pow(Math.random(), 1.35);
+        particles.push({
+          rOffset: t * 500 + (Math.random() - 0.5) * 28,
+          angle: Math.PI * (0.55 + Math.random() * 0.90),
+          speed: (0.00018 + (1 - t) * 0.00048) * (0.7 + Math.random() * 0.8),
+          size: 0.55 + Math.random() * 1.45,
+          alpha: (0.20 + Math.random() * 0.65) * (1 - t * 0.68),
+          twinklePhase: Math.random() * Math.PI * 2
+        });
+      }
+
+      function rgbForRing(t, alpha) {
+        if (t < 0.2) {
+          const k = t / 0.2;
+          return 'rgba(255,' + Math.round(248 - k * 35) + ',' + Math.round(220 - k * 98) + ',' + alpha.toFixed(3) + ')';
         }
+        if (t < 0.58) {
+          const k = (t - 0.2) / 0.38;
+          return 'rgba(' + Math.round(232 - k * 48) + ',' + Math.round(168 - k * 53) + ',' + Math.round(56 - k * 26) + ',' + alpha.toFixed(3) + ')';
+        }
+        const k = (t - 0.58) / 0.42;
+        return 'rgba(' + Math.round(122 - k * 78) + ',' + Math.round(72 - k * 48) + ',' + Math.round(20 - k * 14) + ',' + alpha.toFixed(3) + ')';
       }
 
       function resize() {
@@ -3900,11 +3961,10 @@ function getLoginPageHtml(config = {}) {
         canvas.width = Math.floor(width * dpr);
         canvas.height = Math.floor(height * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (reduced) drawFrame(0);
       }
 
       resize();
-      for (let i = 0; i < 8; i++) spawnBeam();
-
       window.addEventListener('resize', resize, { passive: true });
       if (!reduced) {
         window.addEventListener('pointermove', function (e) {
@@ -3915,11 +3975,6 @@ function getLoginPageHtml(config = {}) {
 
         window.addEventListener('pointerleave', function () {
           mouse.active = false;
-        }, { passive: true });
-
-        window.addEventListener('pointerdown', function (e) {
-          if (ripples.length > 5) ripples.shift();
-          ripples.push({ x: e.clientX, y: e.clientY, r: 8, maxR: 260, alpha: 0.42 });
         }, { passive: true });
 
         // Track card radial sheen coordinates
@@ -4013,135 +4068,95 @@ function getLoginPageHtml(config = {}) {
         }
       })();
 
+      let lastTime = performance.now();
       function drawFrame(now) {
-        const t = now * 0.001;
+        const dt = reduced ? 0 : Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+        phase += dt;
+
         ctx.clearRect(0, 0, width, height);
-        ctx.fillStyle = '#03050A';
+        ctx.fillStyle = '#060503';
         ctx.fillRect(0, 0, width, height);
 
-        // 1. Volumetric drifting aurora orbs
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        for (let i = 0; i < orbs.length; i++) {
-          const o = orbs[i];
-          const ox = (o.rx + Math.sin(t * 0.22 + o.phase) * 0.08) * width;
-          const oy = (o.ry + Math.cos(t * 0.18 + o.phase * 1.3) * 0.07) * height;
-          const grad = ctx.createRadialGradient(ox, oy, 0, ox, oy, o.r);
-          grad.addColorStop(0, 'rgba(' + o.color[0] + ',' + o.color[1] + ',' + o.color[2] + ',' + o.alpha + ')');
-          grad.addColorStop(0.5, 'rgba(' + o.color[0] + ',' + o.color[1] + ',' + o.color[2] + ',' + (o.alpha * 0.28).toFixed(3) + ')');
-          grad.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = grad;
+        const mobile = width < 768;
+        const cx = mobile ? width * 1.12 : width * 0.94;
+        const cy = mobile ? height * 0.44 : height * 0.50;
+        const baseR = mobile ? Math.min(width, height) * 0.46 : Math.min(width, height) * 0.42;
+
+        // Ambient warm golden halo
+        const halo = ctx.createRadialGradient(cx, cy, baseR * 0.85, cx, cy, baseR + 520);
+        halo.addColorStop(0, 'rgba(255, 224, 148, 0.34)');
+        halo.addColorStop(0.18, 'rgba(232, 168, 56, 0.16)');
+        halo.addColorStop(0.46, 'rgba(122, 72, 20, 0.07)');
+        halo.addColorStop(1, 'rgba(6, 5, 3, 0)');
+        ctx.fillStyle = halo;
+        ctx.fillRect(0, 0, width, height);
+
+        // Subtle warm cursor ambient glow (desktop only)
+        if (!reduced && !mobile) {
+          if (mouse.active) {
+            if (mouse.x < -1000) { mouse.x = mouse.tx; mouse.y = mouse.ty; }
+            mouse.x += (mouse.tx - mouse.x) * 0.12;
+            mouse.y += (mouse.ty - mouse.y) * 0.12;
+            const mg = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 240);
+            mg.addColorStop(0, 'rgba(255, 213, 122, 0.065)');
+            mg.addColorStop(1, 'rgba(6, 5, 3, 0)');
+            ctx.fillStyle = mg;
+            ctx.fillRect(mouse.x - 240, mouse.y - 240, 480, 480);
+          } else {
+            mouse.x = -9999;
+            mouse.y = -9999;
+          }
+        }
+
+        // 34 concentric sweeping Molten Gold orbital arcs
+        ctx.lineCap = 'round';
+        for (let i = 0; i < arcs.length; i++) {
+          const a = arcs[i];
+          const r = baseR + a.radiusOffset;
+          const sway = Math.sin(phase * 0.45 + i * 0.35) * 0.06;
+          const start = Math.PI * a.spanStart + sway;
+          const end = start + Math.PI * (a.spanLength * 0.45);
           ctx.beginPath();
-          ctx.arc(ox, oy, o.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-
-        // Smooth cursor tracking
-        if (mouse.active) {
-          if (mouse.x < -1000) { mouse.x = mouse.tx; mouse.y = mouse.ty; }
-          mouse.x += (mouse.tx - mouse.x) * 0.14;
-          mouse.y += (mouse.ty - mouse.y) * 0.14;
-        } else {
-          mouse.x += (-9999 - mouse.x) * 0.04;
-          mouse.y += (-9999 - mouse.y) * 0.04;
+          ctx.arc(cx, cy, r, start, end);
+          ctx.strokeStyle = rgbForRing(a.hueShift, a.alpha);
+          ctx.lineWidth = a.thickness;
+          ctx.stroke();
         }
 
-        // 2. Subtle architectural grid lines
-        ctx.strokeStyle = 'rgba(205, 239, 255, 0.045)';
-        ctx.lineWidth = 1;
+        // Blazing inner champagne rim
+        const rimGrad = ctx.createRadialGradient(cx, cy, baseR - 2, cx, cy, baseR + 18);
+        rimGrad.addColorStop(0, 'rgba(255, 248, 222, 0.95)');
+        rimGrad.addColorStop(0.28, 'rgba(255, 213, 122, 0.52)');
+        rimGrad.addColorStop(1, 'rgba(6, 5, 3, 0)');
         ctx.beginPath();
-        for (let x = 0; x <= width; x += gridSize) {
-          ctx.moveTo(x + 0.5, 0);
-          ctx.lineTo(x + 0.5, height);
-        }
-        for (let y = 0; y <= height; y += gridSize) {
-          ctx.moveTo(0, y + 0.5);
-          ctx.lineTo(width, y + 0.5);
-        }
+        ctx.arc(cx, cy, baseR + 5, Math.PI * 0.52, Math.PI * 1.48);
+        ctx.strokeStyle = rimGrad;
+        ctx.lineWidth = 10;
         ctx.stroke();
 
-        // 3. Illuminated grid intersection nodes & cursor spotlight filaments
-        const spotR = 230;
-        const spotRSq = spotR * spotR;
-        for (let x = gridSize; x < width; x += gridSize) {
-          for (let y = gridSize; y < height; y += gridSize) {
-            const dx = x - mouse.x;
-            const dy = y - mouse.y;
-            const dSq = dx * dx + dy * dy;
-            if (mouse.active && dSq < spotRSq) {
-              const k = 1 - Math.sqrt(dSq) / spotR;
-              ctx.fillStyle = 'rgba(205, 239, 255, ' + (0.14 + k * 0.55).toFixed(3) + ')';
-              ctx.beginPath();
-              ctx.arc(x, y, 1.3 + k * 1.4, 0, Math.PI * 2);
-              ctx.fill();
-              if (dSq < 140 * 140) {
-                ctx.strokeStyle = 'rgba(56, 189, 248, ' + (k * 0.24).toFixed(3) + ')';
-                ctx.beginPath();
-                ctx.moveTo(x, y);
-                ctx.lineTo(mouse.x, mouse.y);
-                ctx.stroke();
-              }
-            } else {
-              ctx.fillStyle = 'rgba(205, 239, 255, 0.10)';
-              ctx.fillRect(x - 0.5, y - 0.5, 2, 2);
-            }
-          }
-        }
+        // Dark eclipse core interior
+        ctx.beginPath();
+        ctx.arc(cx, cy, baseR, 0, Math.PI * 2);
+        ctx.fillStyle = '#020201';
+        ctx.fill();
 
-        // 4. Live order-flow light beams gliding along grid tracks
-        for (let i = beams.length - 1; i >= 0; i--) {
-          const b = beams[i];
-          if (!reduced) {
-            if (b.horiz) b.x += b.dir * b.speed;
-            else b.y += b.dir * b.speed;
+        // 165 drifting golden stardust particles
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (!reduced && dt > 0) {
+            p.angle += p.speed * (dt * 60);
+            if (p.angle > Math.PI * 1.52) p.angle = Math.PI * 0.48;
           }
-          let grad;
-          if (b.horiz) {
-            grad = ctx.createLinearGradient(b.x, b.y, b.x - b.dir * b.len, b.y);
-            grad.addColorStop(0, b.color);
-            grad.addColorStop(1, 'rgba(0,0,0,0)');
-            ctx.strokeStyle = grad;
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(b.x, b.y + 0.5);
-            ctx.lineTo(b.x - b.dir * b.len, b.y + 0.5);
-            ctx.stroke();
-            if (b.x > width + b.len + 40 || b.x < -b.len - 40) {
-              beams.splice(i, 1);
-              spawnBeam();
-            }
-          } else {
-            grad = ctx.createLinearGradient(b.x, b.y, b.x, b.y - b.dir * b.len);
-            grad.addColorStop(0, b.color);
-            grad.addColorStop(1, 'rgba(0,0,0,0)');
-            ctx.strokeStyle = grad;
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(b.x + 0.5, b.y);
-            ctx.lineTo(b.x + 0.5, b.y - b.dir * b.len);
-            ctx.stroke();
-            if (b.y > height + b.len + 40 || b.y < -b.len - 40) {
-              beams.splice(i, 1);
-              spawnBeam();
-            }
-          }
-        }
-
-        // 5. Soft click shockwave ripples
-        for (let i = ripples.length - 1; i >= 0; i--) {
-          const rp = ripples[i];
-          rp.r += 5.5;
-          rp.alpha *= 0.94;
-          if (rp.r >= rp.maxR || rp.alpha < 0.015) {
-            ripples.splice(i, 1);
-            continue;
-          }
-          ctx.strokeStyle = 'rgba(205, 239, 255, ' + rp.alpha.toFixed(3) + ')';
-          ctx.lineWidth = 1.2;
+          const r = baseR + p.rOffset;
+          const x = cx + Math.cos(p.angle) * r;
+          const y = cy + Math.sin(p.angle) * r;
+          if (x < -10 || x > width + 10 || y < -10 || y > height + 10) continue;
+          const twinkle = 0.65 + 0.35 * Math.sin(phase * 2.1 + p.twinklePhase);
+          ctx.fillStyle = 'rgba(255, 226, 150, ' + (p.alpha * twinkle).toFixed(3) + ')';
           ctx.beginPath();
-          ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-          ctx.stroke();
+          ctx.arc(x, y, p.size, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
 

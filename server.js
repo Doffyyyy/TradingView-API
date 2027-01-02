@@ -374,8 +374,8 @@ const htmlContent = `<!DOCTYPE html>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title id="page-title">Hyperview</title>
-  <link id="page-favicon" rel="icon" type="image/svg+xml" href="/public/favicon.svg?v=3">
-  <link rel="alternate icon" href="/public/favicon.svg?v=3">
+  <link id="page-favicon" rel="icon" type="image/svg+xml" href="/public/favicon.svg?v=4">
+  <link rel="alternate icon" href="/public/favicon.svg?v=4">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -2431,7 +2431,7 @@ const htmlContent = `<!DOCTYPE html>
   <header>
     <div class="brand-section">
       <strong class="brand-wordmark">
-        <img src="/public/favicon.svg?v=3" alt="Hyperview" style="width: 22px; height: 22px; border-radius: 5px; vertical-align: middle;">
+        <img src="/public/favicon.svg?v=4" alt="Hyperview" style="width: 22px; height: 22px; border-radius: 5px; vertical-align: middle;">
         <span>Hyperview</span>
       </strong>
     </div>
